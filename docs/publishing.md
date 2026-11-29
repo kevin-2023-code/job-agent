@@ -46,7 +46,7 @@ Order by reach and effort. Each needs the owner's account; everything else is pr
 - Needs a paid claude.ai plan (Pro is enough); the listing belongs to the organization you submit from.
 - **First the connector** (the MCP server): claude.ai/directory/manage → **Submit new** → **MCP connector** → URL `https://trueinterview.io/api/mcp`. Listing text, use cases, privacy/terms URLs, 7 compliance acknowledgments, Submit. Auto-scan, then listed as Community by default. Every tool needs a `title` and `readOnlyHint` / `destructiveHint` (check the Tools step for flags; fixes are on the server).
 - **Then the plugin**: same page → **Submit new** → plugin → the public GitHub repo `kevin-2023-code/job-agent` (plugin folder `plugins/claude`), paired with the connector. (From the 11-14 research; check the form's current fields when you get there.)
-- Details and the full field list: `research/mcp-launch-2026-11-22/first-party-routes.md` §1.
+- The form's fields change; read them on the submit page rather than from notes.
 
 ### OpenAI: plugin directory (ChatGPT and Codex)
 - One upload covers both. Owner: identity verification in OpenAI org settings, then platform.openai.com/plugins → **Upload new plugin**.
@@ -75,7 +75,7 @@ Order by reach and effort. Each needs the owner's account; everything else is pr
 
 ## 3. The MCP server on its own
 
-Already done for TrueInterview (2026-11-22): the official MCP Registry entry `io.trueinterview/trueinterview` (bump `server.json` and re-publish after server changes), plus PRs to Docker's catalog and awesome lists. Remaining owner-only items (Claude connector, OpenAI, Google Connected Console, GitHub registry nomination, web-form directories) are in `research/reports/2026-11-22_MCP上架_手动操作清单.pdf`.
+Already done for TrueInterview (2026-11-22): the official MCP Registry entry `io.trueinterview/trueinterview` (bump `server.json` and re-publish after server changes), plus PRs to Docker's catalog and awesome lists. Remaining maintainer-only items: the Claude connector, OpenAI, Google Connected Console, the GitHub registry nomination and web-form directories (each needs the maintainer's own account).
 
 For people who want only the server, the install links that need no listing:
 - Cursor: `cursor://anysphere.cursor-deeplink/mcp/install?name=trueinterview&config=eyJ1cmwiOiJodHRwczovL3RydWVpbnRlcnZpZXcuaW8vYXBpL21jcCJ9`
