@@ -31,8 +31,8 @@ const PACK_REWRITES = [
   ['- **Connected, but `get_shortlist` isn\'t in your tool list** (an older server): use the defaults below and keep the list in `data/apply-list.tsv` (`job-agent list`).',
     "- **`get_shortlist` isn't in your tool list** (an older server): use the defaults below, and keep the to-apply list in this conversation's notes."],
   [/- \*\*Local:\*\* the `agent:` block[^\n]*\n/, ''],
-  [/Connected: `get_resume` \(and a résumé list, if the server offers one\)\. Local: [^\n]*?\. With more than one/,
-    '`get_resume` (and a résumé list, if the server offers one). With more than one'],
+  // The server picks the résumé per role; the local half (the workspace's files, picking by hand) goes.
+  [/Connected: (`get_resume`; its `resumes` [^\n]*?agent\/start\.) Local: [^\n]*?what it stresses\./, '$1'],
   [/- Connected: `recommend_jobs` \(([^\n]*?)\), and `job-agent scan` for companies in `portals\.yml`\.\n- Local: `job-agent scan`\.\n/,
     '- `recommend_jobs` ($1), and `search_jobs` for anything specific the candidate asked for.\n'],
   ['(`match_resume_to_job` / `screen_jobs`, or `docs/scoring.md` locally)', '(`match_resume_to_job` / `screen_jobs`)'],
@@ -42,6 +42,8 @@ const PACK_REWRITES = [
     'For each role, `prepare_application` gives the apply link, the résumé file and every field with its answer and status; `draft_answers` drafts open questions. Fill the form on the company site with those answers and the résumé from step 2.'],
   [/`report_application` with `submitted: true` \(connected; ([^)]*)\), or `job-agent track add[^\n]*?locally\./,
     '`report_application` with `submitted: true` ($1).'],
+  [' Local: one line offering `job-prep` for the roles they care most about.', ''],
+  ['connected, `get_company_intel` with the company', '`get_company_intel` with the company'],
   [/`update_shortlist` with `action: "could_not_apply"` and a note that starts with the kind \(connected; a role not on the list is put on it\), or locally [^\n]*?`job-agent list skip[^`]*`\./,
     '`update_shortlist` with `action: "could_not_apply"` and a note that starts with the kind (a role not on the list is put on it).'],
 ];
