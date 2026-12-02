@@ -207,9 +207,19 @@ const CLAUDE_REWRITES = {
     [/   - `apply_by: agent`: re-read every field[^\n]*\n   - Otherwise: scroll/, '   - Scroll'],
     [/7\. \*\*Log it\*\* right after your confirmed submission, or when they say it went in\./, '7. **Log it** when they say it went in.'],
     [
-      "Filling needs a browser tool: Claude in Chrome, a built-in browser, Cursor's browser, Chrome DevTools MCP or Playwright MCP. A browser where the candidate is already signed in to job sites is best. If you have none, offer to add one (`docs/browser.md` has a one-line command per agent) and, meanwhile, hand over the answer sheet from step 4 for them to paste.",
+      "Filling needs a browser tool: Claude in Chrome, a built-in browser, Cursor's browser, Chrome DevTools MCP or Playwright MCP. A browser where the candidate is already signed in to job sites is best. If you have none, offer to add one <!--local-->(`docs/browser.md` has a one-line command per agent)<!--/local--> and, meanwhile, hand over the answer sheet from step 4 for them to paste.",
       'Filling needs a browser tool you already have, such as Claude in Chrome or a built-in browser. A browser where the candidate is already signed in to job sites is best. If you have none, hand over the answer sheet from step 4 for them to paste.',
     ],
+    ['- fill_in_browser: the form being filled. By you: active, then completed. By the candidate: waiting,', '- fill_in_browser: the form being filled. Active while you fill it, then completed. When the candidate fills it: waiting,'],
+    ['- await_submit: completed when you submitted and saw the confirmation; otherwise waiting until they say it went in,', '- await_submit: waiting until they say it went in,'],
+    [/Connected: if they want you to send the forms and their setting is `me`[^\n]*\n/, 'If they want you to send the forms: in Claude the final Submit is always theirs; prepare each one so that pressing it is all that is left.\n'],
+  ],
+  // The sending half of the reference: in Claude the candidate always sends.
+  'skills/job-apply/references/submit-gate.md': [
+    [/Who sends an application is the candidate's choice on TrueInterview[^\n]*\n/, 'The candidate sends every application. You hand over the answer sheet below, or fill the form and stop before Submit, and they send it. TrueInterview itself never submits anything.\n'],
+    [/## Sending it yourself \(`apply_by: agent`\)\n[\s\S]*?\n(?=## )/, ''],
+    [' (If they\'d rather you send them, it is "Who sends" on `/agent/start`.)', ''],
+    [/- \*\*They ask you to fill it in or press Submit for them:\*\*[^\n]*\n/, '- **They ask you to press Submit for them:** that stays theirs here; offer to go through the sheet with them field by field.\n'],
   ],
 };
 
