@@ -9,6 +9,15 @@ a plugin, the docs), follow this section instead.
   and `distribution/` (`agents.json`, `plugin.source.json`, `PLUGIN_README.md`). Everything under `plugins/`,
   `agents/*.md` and `skills/job-agent/SKILL.md` is generated: never hand-edit it. After any source change run
   `npm run gen:plugins` and commit the regenerated files with it.
+- **Mark what only a local install can do.** The TrueInterview server serves `AGENTS.md` and the skills
+  as its playbooks, to agents that have the MCP tools and often no files or shell. Its generator removes a
+  `## Local` section and anything between `<!--local-->` and `<!--/local-->` (files and the command line) or
+  `<!--install-->` and `<!--/install-->` (what an installed Job Agent does that the server's playbook does not, such
+  as filling a form the candidate will submit), and fails on a `job-agent`
+  command or a workspace path left outside them. Wrap such a clause or block in the markers (never start a
+  line with an inline one), and write the sentence so it reads whole with and without it.
+- **Tool names are the server's.** `tests/tools.test.mjs` lists the TrueInterview tools; a skill or
+  reference that names another fails the suite.
 - **Test before every push:** `npm test` (unit tests in `tests/`, then `gen-plugins --check`, which fails if a
   generated file is stale). CI runs the same.
 - **Releases:** bump `version` in both `package.json` and `distribution/plugin.source.json`, regenerate, then

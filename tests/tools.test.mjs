@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 // and the two writing tools. When the server adds or renames a tool, change this list
 // and the skills together.
 const TOOLS = new Set([
-  'delete_application', 'delete_context_note', 'draft_answers', 'find_contacts', 'get_account',
+  'claim_setup_handoff', 'delete_application', 'delete_context_note', 'draft_answers', 'find_contacts', 'get_account',
   'get_application_checklist', 'get_company_intel', 'get_job', 'get_my_progress', 'get_playbook',
   'get_prep_plan', 'get_question', 'get_resume', 'get_shortlist', 'get_trueinterview_resource',
   'list_applications', 'list_contacts', 'list_context_notes', 'list_my_conversations',
@@ -26,7 +26,7 @@ const TOOLS = new Set([
 // A back-quoted name that starts like a tool call. Field names (`resume_used`, `apply_by`)
 // start with other words and are not checked; the two below only look like calls.
 const NOT_TOOLS = new Set(['list_only', 'track_set']);
-const CALL = /`((?:get|list|search|update|track|report|save|find|match|tailor|write|draft|prepare|skip|delete|pick|run|submit|recommend|screen|import|generate)_[a-z_]+)`/g;
+const CALL = /`((?:claim|get|list|search|update|track|report|save|find|match|tailor|write|draft|prepare|skip|delete|pick|run|submit|recommend|screen|import|generate)_[a-z_]+)`/g;
 
 // Node 18 has no import.meta.dirname.
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,7 +35,11 @@ const sources = [
   'docs/data-sources.md',
   ...readdirSync(join(root, 'skills'))
     .filter((name) => name !== 'job-agent')
-    .map((name) => `skills/${name}/SKILL.md`),
+    .flatMap((name) => {
+      const references = join(root, 'skills', name, 'references');
+      const extra = existsSync(references) ? readdirSync(references).map((file) => `skills/${name}/references/${file}`) : [];
+      return [`skills/${name}/SKILL.md`, ...extra];
+    }),
 ];
 
 test('the skills name only tools the TrueInterview server lists', () => {
