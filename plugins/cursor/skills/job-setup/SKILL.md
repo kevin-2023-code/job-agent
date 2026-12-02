@@ -43,7 +43,7 @@ Build one numbered message from what step 2 couldn't settle, phrasing each prefi
 - `setup.missing` items, word for word with their options (work authorization and sponsorship per country, address, phone, start date or notice period, relocation, in-person, salary range).
 - Target roles and level, places and remote/hybrid/on-site, if `suggested_search` didn't settle them (offer it as a yes).
 - Deal-breakers, and why they're looking (one line).
-- Preferences, each with the default in brackets: tailor the résumé per job [keywords], cover letters [when the form asks], self-identification questions [ask me each time / always decline], review the first tailored résumé [yes].
+- Preferences, each with the default in brackets: tailor the résumé per job [keywords], cover letters [when the form asks], self-identification questions [always decline / ask me each time], review the first tailored résumé [yes].
 Leave out anything already known.
 
 ## 5. Save everything in one pass

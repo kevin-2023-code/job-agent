@@ -11,7 +11,9 @@ a plugin, the docs), follow this section instead.
   `npm run gen:plugins` and commit the regenerated files with it.
 - **Mark what only a local install can do.** The TrueInterview server serves `AGENTS.md` and the skills
   as its playbooks, to agents that have the MCP tools and often no files or shell. Its generator removes a
-  `## Local` section and anything between `<!--local-->` and `<!--/local-->`, and fails on a `job-agent`
+  `## Local` section and anything between `<!--local-->` and `<!--/local-->` (files and the command line) or
+  `<!--install-->` and `<!--/install-->` (what an installed Job Agent does that the server's playbook does not, such
+  as filling a form the candidate will submit), and fails on a `job-agent`
   command or a workspace path left outside them. Wrap such a clause or block in the markers (never start a
   line with an inline one), and write the sentence so it reads whole with and without it.
 - **Tool names are the server's.** `tests/tools.test.mjs` lists the TrueInterview tools; a skill or

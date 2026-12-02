@@ -41,7 +41,7 @@ Compare what the posting says with what they asked for.
 
 ## 5. Knock-out questions
 
-Questions that can end the application by themselves (work authorization and sponsorship, location and in-office days, a clearance, citizenship or export control, minimum experience or a degree, salary, start date, having worked there before) come back from `prepare_application` filled from what the candidate saved, from a default, or as `ask_the_candidate`. Use the filled ones as given, and ask the open ones with the rest, in one message. Don't assume any of them from the résumé. If an honest answer disqualifies them, tell them plainly before they spend the time. Never suggest a dishonest one.
+Questions that can end the application by themselves (work authorization and sponsorship, location and in-office days, a clearance, citizenship or export control, minimum experience or a degree, salary, start date, having worked there before) come back from `prepare_application` filled from what the candidate saved, from a default, or as `ask_candidate`. Use the filled ones as given, and ask the open ones with the rest, in one message. Don't assume any of them from the résumé. If an honest answer disqualifies them, tell them plainly before they spend the time. Never suggest a dishonest one.
 
 ## Output
 

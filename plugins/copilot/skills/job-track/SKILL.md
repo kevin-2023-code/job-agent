@@ -46,7 +46,7 @@ Statuses: `evaluated`, `applied`, `screen`, `interview`, `offer`, `rejected`, `w
 Roles waiting to be applied to, and the ones the agent couldn't do. Read it with `get_shortlist` (`items`, each with `approved` and any could-not-apply note)<!--local--> when connected; locally, with `job-agent list` (`--all` shows done and skipped rows)<!--/local-->.
 
 - **Approving picks** is the candidate's: they approve on TrueInterview<!--local--> (connected) or say so and you run `job-agent list approve <id>` / `--all`<!--/local-->.
-- **Couldn't apply** (kinds `sign_in`, `not_a_fit`, `required_question`, `closed`, `other`): list them with the reason when they ask "what's stuck?". A `sign_in` row goes back once they've signed in to that site:<!--local--> `job-agent list back <id>` locally, or<!--/local--> put it back on TrueInterview.
+- **Couldn't apply** (kinds `sign_in`, `not_a_fit`, `required_question`, `closed`, `other`): list them with the reason when they ask "what's stuck?". A `sign_in` row goes back once they've signed in to that site:<!--local--> `job-agent list back <id>` locally, or<!--/local--> put it back with `update_shortlist` (`action: "put_back"`, `kind: "sign_in"`).
 - **Applied from the list**: log it in the tracker too (`report_application`<!--local--> / `job-agent track add … --status applied`<!--/local-->)<!--local-->, then `job-agent list done <id>` locally<!--/local-->; the server takes it off the list on its own.
 
 ## Both
