@@ -10,14 +10,14 @@ What it adds over local mode:
 
 | Area | Tools |
 | --- | --- |
-| Live jobs across companies, ranked for you | `recommend_jobs`, `search_jobs`, `screen_jobs`, `get_job`, `skip_job` |
+| Live jobs across companies, ranked for you | `search_jobs` (`for_me` for your own board), `get_job`, `skip_job` |
 | Fit against your résumé | `match_resume_to_job` |
 | How a company actually interviews | `get_company_intel`, `search_questions`, `search_site_content` |
 | What to practise next | `get_prep_plan`, `get_my_progress` |
-| Your résumé, kept in sync | `get_resume`, `import_resume`, `update_resume` |
-| Tailored résumé and cover letter, checked for invented facts | `tailor_resume`, `write_cover_letter`, `generate_application_documents` |
+| Your résumé, kept in sync | `get_resume`, `update_resume` |
+| Tailored résumé and cover letter, checked for invented facts | `tailor_resume`, `write_cover_letter` |
 | Application forms: every field read and answered from your records | `prepare_application`, `draft_answers`, `get_application_checklist`, `update_application_answers` |
-| Tracker shared with the website | `track_application`, `update_application`, `list_applications`, `report_application` |
+| Tracker shared with the website | `track_application`, `list_applications`, `report_application` |
 | People to reach | `list_contacts`, `find_contacts`, `update_contact` |
 | Memory across agents and devices | `save_context_note`, `list_context_notes`, `update_job_search` |
 

@@ -12,7 +12,7 @@ import { PATHS, ws, parseArgs } from './lib/paths.mjs';
 
 const STATE = ws('data', 'sync.json');
 const FILES = {
-  cv: { path: PATHS.cv, upload: 'import_resume (pass the whole file text)' },
+  cv: { path: PATHS.cv, upload: 'update_resume (pass the whole file text as `text`)' },
   profile: { path: PATHS.profile, upload: 'update_job_search (targets, location_prefs, compensation), update_application_answers (work_authorization, saved_answers, apply, links), save_context_note (why, deal_breakers)' },
 };
 const EXAMPLE_MARKERS = ['Acme Analytics', 'name: Alex Chen'];

@@ -26,7 +26,7 @@ Before any question, collect what already exists:
 
 ## 3. Résumé
 
-- A résumé file they point to, or a real `profile/cv.md` → `import_resume` with its full text. It returns the parsed résumé, a PDF link and often `suggested_search`.
+- A résumé file they point to, or a real `profile/cv.md` → `update_resume` with its full text as `text`. It returns the parsed résumé, a PDF link and often `suggested_search`.
 - None anywhere → ask for one (PDF, Word, pasted text, or a LinkedIn "Save to PDF"), then import it.
 - Show the parse in three or four lines; fix what they correct with `update_resume`.
 - `job-agent changed --mark cv` after an upload from `profile/cv.md`.
@@ -65,4 +65,4 @@ On a chat or desktop agent (Muse, Manus, Grok, Qwen, WorkBuddy), `job-agent agen
 
 ## 8. First results
 
-`recommend_jobs` and show the top five in a short table (company, role, place, fit). Offer: evaluate one, apply to one, or start practice for a company (`job-practice`). Mention `knowledge/` in one line: past interview notes and brag docs there make every answer better.
+`search_jobs` with `for_me: true`, and show the top five in a short table (company, role, place, fit). Offer: evaluate one, apply to one, or start practice for a company (`job-practice`). Mention `knowledge/` in one line: past interview notes and brag docs there make every answer better.

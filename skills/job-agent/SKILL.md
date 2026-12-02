@@ -27,16 +27,16 @@ Chat and desktop agents (Meta Muse, Manus, Grok, Qwen, WorkBuddy, …) have no s
 
 | Need | Connected | Local |
 | --- | --- | --- |
-| Find roles | `recommend_jobs` (ranked for them), `search_jobs`; plus `job-agent scan` for companies in `portals.yml` | `job-agent scan`, web search |
-| Read one posting | `get_job`, `screen_jobs` (up to 10 at once) | fetch the page |
+| Find roles | `search_jobs` (with `for_me: true`: ranked for them); plus `job-agent scan` for companies in `portals.yml` | `job-agent scan`, web search |
+| Read one posting | `get_job` (`job_ids`: up to 10 at once) | fetch the page |
 | Fit | `match_resume_to_job` + the scoring in `docs/scoring.md` | `docs/scoring.md` only |
 | Company interview process | `get_company_intel`, `search_site_content` (write-ups) | `knowledge/`, web |
-| Résumé | `get_resume`, `import_resume` (sync a local file), `update_resume` | `profile/cv.md` |
-| Tailored CV / cover letter | `tailor_resume`, `write_cover_letter`, `generate_application_documents` | write it yourself, `job-agent pdf` |
+| Résumé | `get_resume`, `update_resume` (`text`: sync a whole local file; or sections) | `profile/cv.md` |
+| Tailored CV / cover letter | `tailor_resume`, `write_cover_letter` | write it yourself, `job-agent pdf` |
 | Application form | `prepare_application` (every field with its answer and status), `draft_answers` | read the form yourself, answer from `profile/` |
 | Answers forms keep asking | `update_application_answers` | `saved_answers` in `profile/profile.yml` |
 | Goals, targets, constraints | `list_context_notes`, `save_context_note`, `update_job_search` | `profile/profile.yml` |
-| Tracker | `track_application`, `update_application`, `list_applications`, `report_application` | `job-agent track` |
+| Tracker | `track_application` (a new row, or a tracked one by `application_id`), `list_applications`, `report_application` | `job-agent track` |
 | Mode, who sends, caps; the to-apply list | `get_shortlist`, `update_shortlist` | `agent:` in `profile/profile.yml`, `job-agent list` |
 | Practice (what to solve next, by company, topic or weakness) | `get_prep_plan`, `search_questions`, `get_my_progress`, `search_site_content` (lessons, articles) | problems you set, a log in `knowledge/practice/` |
 | People to reach | `list_contacts`, `find_contacts`, `update_contact` | the candidate's own network notes in `knowledge/` |
@@ -49,9 +49,9 @@ The candidate's `knowledge/` folder is read in both modes: their own interview n
 Whenever you are unsure of something (a form field, a fact about the candidate, how a company interviews, whether a role is still open, whether they already applied), check the records before you ask the candidate, and never fill the gap with a guess. In order:
 
 1. **Connected, the server**, which usually has the answer already:
-   - About the candidate: `get_application_checklist` (what's on file and what's missing), `get_resume`, `list_context_notes`, `list_my_conversations` + `get_my_conversation` (what they already told TrueInterview's Co-pilot), `list_applications`.
+   - About the candidate: `get_application_checklist` (what's on file and what's missing), `get_resume`, `list_context_notes`, `list_my_conversations` (with `conversation_id`: what they already told TrueInterview's Co-pilot), `list_applications`.
    - About a form field: `prepare_application` again (with `job_url` for a page you're on); a field it marks `filled` is settled. An open question → `draft_answers`. A fact only the candidate has → ask them, then save it with `update_application_answers` so no form asks again.
-   - About a role or company: `get_job`, `screen_jobs`, `get_company_intel`, `search_site_content`.
+   - About a role or company: `get_job`, `get_company_intel`, `search_site_content`.
    - About how to run a task: `get_playbook` for that task.
 2. **Their files**: `job-agent kb search …`, `profile/`.
 3. **Only then ask the candidate**, all the open questions in one message, and keep the answer (server or `profile/`) so it's asked once.
@@ -66,12 +66,12 @@ Every skill ends by uploading what changed, as part of the task: save what the c
 
 | What changed | Upload with |
 | --- | --- |
-| Their résumé file (they edited it, or you edited it on their word) | `import_resume` with the whole file text; one or two sections: `update_resume` |
+| Their résumé file (they edited it, or you edited it on their word) | `update_resume` with `text` (the whole file); one or two sections: `update_resume` with those sections |
 | Roles, level, places, remote/hybrid/on-site, salary range | `update_job_search` |
 | Anything a form asks: work authorization, sponsorship, address, phone, links, start date, notice period, relocation, salary, self-ID handling, cover-letter and tailoring preferences | `update_application_answers` |
 | Goals, target companies, deal-breakers, constraints, preferences in their words | `save_context_note` (topic goals / target_companies / constraints / preferences) |
 | An application went in | `report_application` (`submitted: true`), else `track_application` |
-| A reply, interview, offer or rejection | `update_application` / `track_application` |
+| A reply, interview, offer or rejection | `track_application` (with `application_id` for a row already tracked) |
 | A contact they wrote to | `update_contact` |
 
 At the start of a connected session, run `job-agent changed`: it lists local profile files edited since their last upload. Upload them as above, then `job-agent changed --mark`. Never upload a self-identification answer, an ID or card number, or a password (the server refuses them anyway).

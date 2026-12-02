@@ -34,14 +34,14 @@ Connected: `get_resume`; its `resumes` lists every résumé the candidate keeps 
 
 ## 3. Find roles (`auto` and `shortlist` only)
 
-- Connected: `recommend_jobs` (on a scheduled run, pass `last_run_at` from `get_shortlist` as `new_since`; leave it out when it is empty), and `job-agent scan` for companies in `portals.yml`.
+- Connected: `search_jobs` with `for_me: true` (on a scheduled run, pass `last_run_at` from `get_shortlist` as `new_since`; leave it out when it is empty), and `job-agent scan` for companies in `portals.yml`.
 - Local: `job-agent scan`.
-- Leave out what is already tracked, already on the list, or was marked could-not-apply in the last 7 days (connected, the server already leaves those out of `recommend_jobs`).
+- Leave out what is already tracked, already on the list, or was marked could-not-apply in the last 7 days (connected, the server already leaves those out of the `for_me` board).
 
 ## 4. Decide fit
 
 Read each posting against the chosen résumé and the candidate's targets and deal-breakers.
-- `min_match_score` set: only roles whose match (`match_resume_to_job` / `screen_jobs`, or `docs/scoring.md` locally) reaches it.
+- `min_match_score` set: only roles whose match (`match_resume_to_job`, with `job_ids` for several at once, or `docs/scoring.md` locally) reaches it.
 - Not set: judge it yourself; use a match check only when unsure.
 - Every role you look at and pass on: mark it could-not-apply (step 7) with kind `not_a_fit` and the reason, so the next runs leave it out for 7 days. (`skip_job` is the candidate's own "not interested" on the board; don't use it for this.)
 

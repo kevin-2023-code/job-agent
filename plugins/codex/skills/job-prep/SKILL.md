@@ -51,4 +51,4 @@ On request, play the interviewer for one round type at a time.
 ## 5. After the interview
 
 - Offer to write up what was asked into `knowledge/interviews/` — the most useful file they'll have for the next loop.
-- Update the tracker (`update_application` with the next `interview_round` / `next_interview_date`, or `job-agent track set`), and draft the thank-you note for them to send.
+- Update the tracker (`track_application` with the row's `application_id` and the next `interview_round` / `next_interview_date`, or `job-agent track set`), and draft the thank-you note for them to send.
