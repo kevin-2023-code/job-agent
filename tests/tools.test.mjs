@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // The TrueInterview MCP tools the skills may name (server 1.31). A skill that names a tool
 // the server does not list sends a connected agent after something that is not there:
@@ -27,7 +28,8 @@ const TOOLS = new Set([
 const NOT_TOOLS = new Set(['list_only', 'track_set']);
 const CALL = /`((?:get|list|search|update|track|report|save|find|match|tailor|write|draft|prepare|skip|delete|pick|run|submit|recommend|screen|import|generate)_[a-z_]+)`/g;
 
-const root = join(import.meta.dirname, '..');
+// Node 18 has no import.meta.dirname.
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sources = [
   'AGENTS.md',
   'docs/data-sources.md',
