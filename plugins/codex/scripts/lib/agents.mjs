@@ -33,9 +33,9 @@ const PACK_REWRITES = [
   [/- \*\*Local:\*\* the `agent:` block[^\n]*\n/, ''],
   // The server picks the résumé per role; the local half (the workspace's files, picking by hand) goes.
   [/Connected: (`get_resume`; its `resumes` [^\n]*?agent\/start\.) Local: [^\n]*?what it stresses\./, '$1'],
-  [/- Connected: `recommend_jobs` \(([^\n]*?)\), and `job-agent scan` for companies in `portals\.yml`\.\n- Local: `job-agent scan`\.\n/,
-    '- `recommend_jobs` ($1), and `search_jobs` for anything specific the candidate asked for.\n'],
-  ['(`match_resume_to_job` / `screen_jobs`, or `docs/scoring.md` locally)', '(`match_resume_to_job` / `screen_jobs`)'],
+  [/- Connected: `search_jobs` with `for_me: true` \(([^\n]*?)\), and `job-agent scan` for companies in `portals\.yml`\.\n- Local: `job-agent scan`\.\n/,
+    '- `search_jobs` with `for_me: true` ($1), and `search_jobs` without it for anything specific the candidate asked for.\n'],
+  ['(`match_resume_to_job`, with `job_ids` for several at once, or `docs/scoring.md` locally)', '(`match_resume_to_job`, with `job_ids` for several at once)'],
   ['`update_shortlist` with `action: "add"` (connected) or `job-agent list add --by agent --note "…"`.',
     '`update_shortlist` with `action: "add"`.'],
   ['Follow `job-apply` for each role, with the résumé from step 2.',

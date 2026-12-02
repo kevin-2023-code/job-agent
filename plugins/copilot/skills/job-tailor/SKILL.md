@@ -11,10 +11,10 @@ Start from the evaluation report in `reports/` if there is one; its "Angle for t
 
 ## Connected
 
-1. **Both documents in one call** when a letter is wanted: `generate_application_documents` (`job_id`, or `job_description` + `company` + `role`; `instruction` for the letter, e.g. "lead with the Kafka migration"; `keywords` for posting terms they want surfaced; `intensity` from their saved `resume_tailoring`, default `rewrite`). Résumé only: `tailor_resume`. Letter only: `write_cover_letter`.
+1. **One document a call.** The résumé: `tailor_resume` (`job_id`, or `job_description` + `company` + `role`; `keywords` for posting terms they want surfaced; `intensity` from their saved `resume_tailoring`, default `rewrite`). The letter: `write_cover_letter` (the same job; `instruction` to steer it, e.g. "lead with the Kafka migration"). When both are wanted, call the two side by side.
 2. **Show the changes** it returns (moved, reworded, cut) and the quality check. If the check flags anything, say what.
 3. **The file** is `resume_file` (a PDF link). Save a copy to `output/<company>-<role>/` if they want one locally.
-4. **Their saved résumé is not changed.** If they want a fix to carry over to every future application, that's `update_resume` (show the section first) or, if they keep a local file, edit it and sync with `import_resume`.
+4. **Their saved résumé is not changed.** If they want a fix to carry over to every future application, that's `update_resume` (show the section first) or, if they keep a local file, edit it and sync with `update_resume` (`text`).
 5. These use the monthly writing allowance; mention `writing_allowance` when it is low.
 
 ## Local

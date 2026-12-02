@@ -10,9 +10,9 @@ description: "Find roles worth the candidate's time. Connected, uses TrueIntervi
 ## Connected
 
 1. `list_context_notes` once per session: targets, constraints, companies.
-2. **Their board first**: `recommend_jobs` (ranked by fit to their résumé and saved search; pass the previous `checked_at` as `new_since` for "anything new?"). For a specific ask ("staff ML infra, remote US"), `search_jobs` with `query`, `location`, `seniority`, `work_mode`, `posted_within_days`.
+2. **Their board first**: `search_jobs` with `for_me: true` (ranked by fit to their résumé and saved search; pass the previous `checked_at` as `new_since` for "anything new?"). For a specific ask ("staff ML infra, remote US"), `search_jobs` without `for_me`: `query`, `location`, `seniority`, `work_mode`, `posted_within_days`.
 3. **Their watch list too**: run `job-agent scan` if `portals.yml` has companies. It catches roles at the exact companies they named, the day they go up.
-4. **Screen the shortlist**: `screen_jobs` with up to 10 ids and `match: true` gives facts, must-haves, fit and whether each is tracked in one call. For watch-list postings without an id, evaluate from the posting with `match_resume_to_job` (`job_description`).
+4. **Screen the shortlist**: `get_job` with up to 10 `job_ids` gives each role's facts, must-haves, stored match and whether it is tracked in one call; `match_resume_to_job` with the same `job_ids` scores the ones with no match yet. For watch-list postings without an id, evaluate from the posting with `match_resume_to_job` (`job_description`).
 5. **Show a short table**: company, role, place, fit, one-line keep/drop reason, link. At most 15 rows; say how many more.
 6. **On their word**: `skip_job` for roles they rule out (with `why`, so similar ones stop showing up), `update_shortlist` with `action: "add"` for ones they want applied to (it puts them on their to-apply list; `track_application` with `status: "saved"` on an older server), and `job-evaluate` for the ones they want a full read on.
 

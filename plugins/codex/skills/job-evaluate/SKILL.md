@@ -57,4 +57,4 @@ Process and rounds as reported (source), the topics that come up most. "No data"
 
 ## Several at once
 
-Connected: `screen_jobs` with up to 10 ids and `match: true`, then full reports only on the ones they pick. Local: quick pass on title, level, location and deal-breakers first.
+Connected: `match_resume_to_job` with up to 10 `job_ids` (a row each, best match first), then full reports only on the ones they pick. Local: quick pass on title, level, location and deal-breakers first.

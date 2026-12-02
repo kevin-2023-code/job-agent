@@ -13,7 +13,7 @@ Change a row only on the candidate's word. If an email or message suggests a cha
 
 - **Find the row**: `list_applications` (filter by `status`; paged, newest first, with counts per status).
 - **New row**: `track_application` with `company` + `role` (or `job_id`), `status` (`saved`, `prepared`, `applied`, `referral_sent`, `oa`, `interview`, `offer`, `rejected`), `channel` (e.g. "referral"), `applied_at`, `note`. Safe to repeat; never moves backwards on its own.
-- **Change a row**: `update_application` with `application_id`: `status` (any direction, on their word), `interview_round` (1–5), `next_interview_date`, `note` (who, what was said, range, next step).
+- **Change a row**: `track_application` with the row's `application_id`: `status` (any direction, on their word), `interview_round` (1–5), `next_interview_date`, `note` (who, what was said, range, next step).
 - An `oa` or `interview` → offer `job-prep` right away; the update's answer points at prep for that employer. An `offer` → offer to compare with their target comp and others in play.
 - A rejection → set it, note the stage, and say nothing more unless they want to talk about it.
 
