@@ -28,20 +28,24 @@ Offer three to five items with one line each on why, sized to the time they have
 - **Coaching rules**: ask for their approach before any code; give hints in steps (a nudge, then the pattern, then the key insight), never the full solution unless they ask after a real attempt. When they finish: correctness, complexity, edge cases they missed, and a cleaner version only if it teaches something.
 - **Review my solution**: read their code like an interviewer: does it work, complexity, edge cases, naming and structure, what an interviewer would push on next.
 
-## 3. Mock rounds
+## 3. Mock interviews
 
-Timed, one at a time, in chat:
-- **Coding (45 min)**: a problem at their level from the target company's reported topics (<!--local-->connected: <!--/local-->from `get_company_intel` / `search_questions` topics; the problem itself is yours). Let them think aloud; ask follow-ups on complexity and variations.
+Connected: mock interviews are on the site, not in the tools. Send them there through the company's `hub_url` (from `get_company_intel`) or a question's `url`. Don't run a mock interview in chat, and don't score one or give a hire/no-hire read.
+
+<!--local-->
+Local: timed mock rounds, one at a time, in chat:
+- **Coding (45 min)**: a problem at their level, on the topics the target company is known to ask; the problem itself is yours. Let them think aloud; ask follow-ups on complexity and variations.
 - **System design (45–60 min)**: a prompt matching the level; push on requirements, estimates, data model, scaling, failure modes and trade-offs.
 - **OOP / low-level design, SQL, AI coding**: the same, for that format.
 End each with what worked, the two fixes that matter most, and a hire / no-hire read with the reason. Honest beats encouraging.
+<!--/local-->
 
 ## 4. Keep score
 
-After each session, add to the practice log<!--local--> (`knowledge/practice/log.md`)<!--/local-->: date, items, outcome (solved / hint / stuck), the mistake pattern in a few words ("off-by-one in window shrink", "forgot capacity estimate"). Keep mock feedback too<!--local-->, in `knowledge/mocks/<yyyymmdd>-<topic>.md`<!--/local-->. Progress on site items is recorded by the site itself<!--local--> when connected<!--/local-->; `get_my_progress` shows it.
+After each session, add to the practice log<!--local--> (`knowledge/practice/log.md`)<!--/local-->: date, items, outcome (solved / hint / stuck), the mistake pattern in a few words ("off-by-one in window shrink", "forgot capacity estimate").<!--local--> Keep mock feedback too, in `knowledge/mocks/<yyyymmdd>-<topic>.md`.<!--/local--> Progress on site items is recorded by the site itself<!--local--> when connected<!--/local-->; `get_my_progress` shows it.
 
 Start the next session from the log and `get_my_progress`: repeat the patterns they got wrong until they stop getting them wrong. Before judging how it went, call `get_my_progress` again<!--local--> when connected<!--/local-->: what got done, what scored low. Don't praise or criticise from guesswork.
 
 ## Rhythm
 
-If they ask for a routine: 45–90 minutes a day; one revision item, one or two new items on the weakest topic, and one item for the nearest interview. A mock round every few days once an interview is booked.
+If they ask for a routine: 45–90 minutes a day; one revision item, one or two new items on the weakest topic, and one item for the nearest interview. A mock<!--local--> round (connected: a mock interview on the site)<!--/local--> every few days once an interview is booked.

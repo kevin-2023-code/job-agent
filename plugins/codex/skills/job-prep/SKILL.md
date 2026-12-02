@@ -40,7 +40,7 @@ Write the plan<!--local--> to `output/<company>-<role>/prep.md`<!--/local-->:
 - Story map: likely behavioral question → one of their stories<!--local--> from `profile/stories.md`<!--/local-->. Flag gaps and help draft a story from real experience.
 - Three questions for them to ask the interviewers.
 
-Order of the schedule: topics where the company's mix and their measured weak topics overlap first; then questions reported more than once and recently; a light check only on solid topics. System design and behavioral rounds get their own time. Under three days: cut hard to the top topics, a few questions and one mock, and tell them what to do today, not the reasoning. More than two weeks: add spaced review, a mock at the midpoint and one near the end, and only light review the day before. Say what you left out.
+Order of the schedule: topics where the company's mix and their measured weak topics overlap first; then questions reported more than once and recently; a light check only on solid topics. System design and behavioral rounds get their own time. Under three days: cut hard to the top topics, a few questions and one mock<!--local--> (connected: on the site)<!--/local-->, and tell them what to do today, not the reasoning. More than two weeks: add spaced review, a mock at the midpoint and one near the end, and only light review the day before. Say what you left out.
 
 Stories: five to eight (situation, what they did, the result with a real number, what they learned), from<!--local--> `profile/stories.md`,<!--/local--> their résumé (`get_resume`<!--local--> when connected<!--/local-->) and what they tell you. Never invent a story or a metric; a missing number is a question for them.
 
@@ -48,15 +48,17 @@ Stories: five to eight (situation, what they did, the result with a real number,
 
 The plan's practice days run through `job-practice`: it picks the next problems (from `get_prep_plan` for this company<!--local--> when connected<!--/local-->), runs them, and logs results.
 
-## 4. Mock rounds
+## 4. Mock interviews
 
-On request, play the interviewer for one round type at a time.
-- **Coding**: a problem at the right level (<!--local-->connected: <!--/local-->pick from the company's reported topics); let them think aloud; probe complexity and edge cases; never hand over the answer.
+Connected: mock interviews are on the site, not in the tools. Send them there through `company.hub_url` or a question's `url`. Don't run a mock interview in chat, and don't score one or give a hire/no-hire read. A casual "ask me behavioral questions" in chat is fine, as long as you say it isn't scored.
+
+<!--local-->
+Local: on request, play the interviewer for one round type at a time.
+- **Coding**: a problem at the right level; let them think aloud; probe complexity and edge cases; never hand over the answer.
 - **System design**: push on requirements, scale, trade-offs and failure modes.
 - **Behavioral**: ask, then probe ("what did *you* do?", "what would you change?").
-- End each: what worked, the two most important fixes, a hire/no-hire read with the reason. Honest beats encouraging. Keep the feedback for the next session<!--local-->: save it to `knowledge/mocks/<yyyymmdd>-<company>-<round>.md`<!--/local-->.
-
-Connected: TrueInterview's own mock interview is on the site, not in the tools; send them there through `company.hub_url` or a question's `url`. A mock you run in chat is yours: say it isn't TrueInterview's and isn't scored there.
+- End each: what worked, the two most important fixes, a hire/no-hire read with the reason. Honest beats encouraging. Keep the feedback for the next session: save it to `knowledge/mocks/<yyyymmdd>-<company>-<round>.md`.
+<!--/local-->
 
 Never help during a live interview. Prep before, debrief after.
 

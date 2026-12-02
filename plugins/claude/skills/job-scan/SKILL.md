@@ -19,11 +19,12 @@ description: "Find roles worth the candidate's time. Connected, uses TrueIntervi
 3. **Their watch list too**: run `job-agent scan` if `portals.yml` has companies. It catches roles at the exact companies they named, the day they go up.
 <!--/local-->
 4. **Screen the shortlist**: `get_job` with up to 10 `job_ids` gives each role's facts, must-haves, stored match and whether it is tracked in one call; `match_resume_to_job` with the same `job_ids` scores the ones with no match yet.<!--local--> For watch-list postings without an id, evaluate from the posting with `match_resume_to_job` (`job_description`).<!--/local-->
-5. **Show a short table**: company, role, place, fit, one-line keep/drop reason, link. At most 15 rows; say how many more.
-   - Pay: only when `pay` is present; when `stated_by_employer` is false, say "parsed from the posting". Never estimate one.
-   - Fit: `match.percent` when present; when `match.judged` is false, write it as an estimate ("about 70% (estimate)"). `reason` is a good one-liner.
+5. **Show them five at a time, one line each**:
+   > **Senior ML Engineer, Stripe** · Remote (US) · posted 2 days ago · $210k-$280k (stated by employer) · 84% match · [work on it](board_url) · [employer page](apply_url)
+   - Pay: only when `pay` is present; when `stated_by_employer` is false, say "parsed from the posting". No pay means no pay: don't estimate one.
+   - Match: `match.percent` when present; when `match.judged` is false, write "about 70% (estimate)". `reason` is a good one-liner.
    - Links: `board_url` is where they rank, tailor and track; `apply_url` is the employer; `job_url` is the public page to share.
-   - Offer the next page when `page.has_more` is true. Never say "that's everything" when it isn't.
+   - Say how many there are and offer the next page when `page.has_more` is true. Never say "that's everything" when it isn't.
    - "Tell me more about #2": `get_job`. Show the requirements, link `apply_url` for the prose, and don't invent a description.
 6. **On their word**: `skip_job` for roles they rule out (with `why`, so similar ones stop showing up), `update_shortlist` with `action: "add"` for ones they want applied to (it puts them on their to-apply list; `track_application` with `status: "saved"` on an older server), and `job-evaluate` for the ones they want a full read on ("am I a fit?"). Say what happened after each write. "Apply" → `job-apply`.
 
