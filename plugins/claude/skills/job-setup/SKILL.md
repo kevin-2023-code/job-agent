@@ -76,7 +76,7 @@ In Claude, the candidate always presses the final Submit; the agent fills the fo
 
 ## 8. First results
 
-`search_jobs` with `for_me: true`, and show the top five in a short table (company, role, place, fit). Offer: evaluate one, apply to one, or start practice for a company (`job-practice`). <!--local-->Mention `knowledge/` in one line: past interview notes and brag docs there make every answer better.<!--/local-->
+`search_jobs` with `for_me: true`, and show the top five one line each (company, role, place, fit). Connected: end with one question or one offer, not a menu: the one next step, picked in step 9's order. <!--local-->Local: offer to evaluate one, apply to one, or start practice for a company (`job-practice`). Mention `knowledge/` in one line: past interview notes and brag docs there make every answer better.<!--/local-->
 
 ## 9. Already set up: "where am I?"
 
