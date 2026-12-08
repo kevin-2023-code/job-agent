@@ -2,7 +2,10 @@
 // Check that job-agent is ready to use.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { pkg, PATHS, WORKSPACE, readYaml } from './lib/paths.mjs';
+import { hhmm, localStamp } from './lib/schedule.mjs';
 
 let problems = 0;
 const ok = (m) => console.log(`  ok    ${m}`);
@@ -44,6 +47,15 @@ const chrome = ['ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA'].some((k) =>
   || ['/Applications/Google Chrome.app', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].some(existsSync)
   || existsSync(pkg('node_modules', 'playwright')) || Boolean(process.env.CHROME_PATH);
 chrome ? ok('PDF backend found') : warn('no Chrome/Edge/Playwright found: `job-agent pdf` will only write HTML');
+
+const scheduleFile = join(homedir(), '.job-agent', 'schedule.json');
+if (existsSync(scheduleFile)) {
+  try {
+    const s = JSON.parse(readFileSync(scheduleFile, 'utf8'));
+    const last = s.lastRun ? `; last run ${localStamp(s.lastRun.started)}${s.lastRun.exitCode === 0 ? '' : ` ended with code ${s.lastRun.exitCode}`}` : '; no run yet';
+    ok(`daily run ${s.days === 'weekdays' ? 'on weekdays' : 'every day'} at ${hhmm(s.time)} with ${s.agent} (${s.mechanism})${last}`);
+  } catch { warn('~/.job-agent/schedule.json is unreadable: run `job-agent schedule install` again'); }
+} else warn('no daily run on this machine (optional): `job-agent schedule install --time 9:00`, or your agent\'s own scheduled tasks');
 
 console.log("\nTrueInterview: these scripts can't see your agent's MCP connection; ask your agent to call get_account.");
 console.log(problems ? `\n${problems} thing(s) to fix.` : '\nReady.');

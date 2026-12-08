@@ -28,6 +28,12 @@ deal_breakers:                 # any one of these caps a role at grade D
   - No visa sponsorship
   - Pure frontend role
 
+culture:                       # what a team must have; a role that contradicts one scores at most 6/15 on Company & team
+  - Ships to production at least weekly
+  - Engineers own what they build in production
+
+blocked_companies: []          # never suggested and never applied to (a hard stop)
+
 compensation:
   currency: USD
   base_min: 180000
@@ -59,6 +65,14 @@ agent:
   apply_by: me                 # agent (it presses Submit) | me (it stops before Submit)
   min_match_score: ""          # 0-100, empty for none
   max_applications_per_day: "" # 1-20, empty for none
+
+# When to follow up (job-followup): business days unless noted. Leave a line out for the default.
+follow_ups:
+  after_applying: 5            # the first follow-up, and the gap between follow-ups
+  after_interview: 5           # when they gave no timeline (otherwise 2 past it)
+  max: 2                       # follow-ups before an application counts as silent
+  quiet_after_interview: 30    # calendar days with no word after the last interview
+  remind: true                 # false: list follow-ups only when asked
 
 # Answers forms keep asking. The agent fills these in for you over time, on your word.
 saved_answers:

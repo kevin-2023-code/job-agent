@@ -1,8 +1,8 @@
-# job-agent
+# Job Agent by TrueInterview
 
 开源求职技能包，装进你已经在用的 AI agent 就能用：Claude Code、Codex、Cursor、VS Code / GitHub Copilot、Gemini CLI、Windsurf、OpenCode。
 
-告诉它你想找什么，它会：找出值得投的岗位，按你的目标逐个打分；改简历，但不编造任何内容；按你的设置在公司官网投递（由 agent 提交，或填好停在提交按钮前等你）；维护投递记录；找能帮你内推的人；再帮你准备接下来的面试，每天针对你的薄弱点刷题。
+告诉它你想找什么，它会：找出值得投的岗位，先确认岗位真实存在、仍在招人，再按你的目标逐个打分；改简历，但不编造任何内容；按你的设置在公司官网投递（由 agent 提交，或填好停在提交按钮前等你），愿意的话每天在你自己的电脑上定时跑一遍；维护投递记录、按时提醒跟进；调研公司、找能帮你内推的人；帮你准备接下来的面试，每天针对你的薄弱点刷题；拿到 offer 后帮你看条款、比薪资、起草谈判回复。
 
 [English](README.md)
 
@@ -60,6 +60,26 @@ agent 会自己判断当前是哪种模式，不会因为没连服务就停下�
 - 设置消息：`job-agent agent qwen --message --time 9:00am` 打印，或从对应页面复制。
 - 在 TrueInterview 上选择投递方式：**全自动**、**先给我挑**（把挑中的岗位加进待投清单并写明理由，你批准后才投）、**只投我加的**；谁来提交（agent 或你自己）；最低匹配分；每天最多投几个。每次运行都会先读这些设置。
 
+## 每天在自己电脑上自动运行
+
+命令行类 agent（Claude Code、Codex、Gemini CLI、Copilot CLI、OpenCode、Cursor 的 agent）用你电脑自带的定时器每天跑一次：macOS 用 launchd，Linux 用 systemd 用户定时器（或 cron），Windows 用任务计划程序。一行设置：
+
+```bash
+job-agent schedule install --agent claude --time 8:00
+```
+
+每天到点它会在后台启动你的 agent，带上运行流程，只放行一次运行需要的工具（不会一键全部放行），日志和 agent 的总结写进 `~/job-agent/runs/`。电脑睡眠或关机错过的那次，会在当天晚些时候补跑一次。`job-agent schedule status` 查看下次运行时间和上次结果，`schedule run --now` 立即跑一次，`schedule remove` 取消。每次运行做什么，取决于你在 TrueInterview 上选的投递方式（不连 TrueInterview 时看 `profile/profile.yml` 里的 `agent:`）。
+
+## 更多技能
+
+- `job-evaluate`：先确认岗位仍在招、并且能在公司官网找到同一个岗位，再评估匹配度；另外单独判断这个岗位是否真实（是不是幽灵岗位或骗局），附公司真实的面试记录。
+- `job-compare`：几个岗位或几个 offer 并排比较，给出投递顺序和理由。
+- `job-research`：调研公司的业务、近期动向、工程文化、可能的挑战和危险信号，每条都注明来源。
+- `job-followup`：按阶段和你自己定的节奏告诉你该跟进谁，起草跟进消息，标出已经没有回音的申请。
+- `job-offer`：逐条解读合同条款，同口径比较薪资，列出要问律师的问题，起草谈判回复由你发送。
+- `job-insights`：从你的投递结果里找规律，推荐相邻职位名称，统计岗位最常要求的技能，检查打分能否预测回复。
+- `job-profile`、`job-retro`、`job-pitch`、`job-learn`：用你已有的材料补全个人资料；把你的纠正变成长期规则；向还没发布岗位的公司提案；评估课程、证书和作品集项目值不值得做。
+
 ## 刷题与练习
 
 `job-practice`：按优先级告诉你下一步练什么（到期复习、你在投公司的高频题、你的薄弱题型），只给提示不直接给答案，做限时模拟面试（算法、系统设计、OOP、SQL、AI coding），并记录你错在哪里，下次重点练。连接模式下题目来自 TrueInterview 题库，附练习链接。
@@ -75,10 +95,10 @@ agent 会自己判断当前是哪种模式，不会因为没连服务就停下�
 
 ## 你的文件
 
-都在 `~/job-agent/`：简历和偏好（`profile/`）、知识库（`knowledge/`）、关注的公司（`portals.yml`）、本地投递记录（`data/`）、岗位评估（`reports/`）、生成的简历、答案单和备考计划（`output/`）。
+都在 `~/job-agent/`：简历、偏好和你定的规则（`profile/`）、知识库（`knowledge/`）、关注的公司（`portals.yml`）、本地投递记录（`data/`）、岗位评估（`reports/`）、生成的简历、答案单和备考计划（`output/`）、每日运行的日志和总结（`runs/`）。
 
 `knowledge/` 是越用越值钱的部分：以前的面试笔记、工作成果记录、绩效评价、朋友讲的团队情况。不管哪种模式，回答公司或你个人经历相关的问题前，agent 都会先搜这里。
 
 ## 许可
 
-MIT
+MIT。第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
