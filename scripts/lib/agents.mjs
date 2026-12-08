@@ -33,7 +33,7 @@ const PACK_REWRITES = [
   [/- \*\*Local:\*\* the `agent:` block[^\n]*\n/, ''],
   // The server picks the résumé per role; the local half (the workspace's files, picking by hand) goes.
   [/Connected: (`get_resume`; its `resumes` [^\n]*?agent\/start\.) Local: [^\n]*?what it stresses\./, '$1'],
-  [/- Connected: `search_jobs` with `for_me: true` \(([^\n]*?)\), and `job-agent scan` for companies in `portals\.yml`\.\n- Local: `job-agent scan`\.\n/,
+  [/- Connected: `search_jobs` with `for_me: true` \(([^\n]*?)\), and `job-agent scan` for companies in `portals\.yml`\.\n- Local: `job-agent scan`[^\n]*\n/,
     '- `search_jobs` with `for_me: true` ($1), and `search_jobs` without it for anything specific the candidate asked for.\n'],
   ['(`match_resume_to_job`, with `job_ids` for several at once, or `docs/scoring.md` locally)', '(`match_resume_to_job`, with `job_ids` for several at once)'],
   ['`update_shortlist` with `action: "add"` (connected) or `job-agent list add --by agent --note "…"`.',
@@ -48,14 +48,24 @@ const PACK_REWRITES = [
     '`update_shortlist` with `action: "could_not_apply"` and a note that starts with the kind (a role not on the list is put on it).'],
 ];
 
+// What the skill marks as local only (<!--local-->…<!--/local-->: a block on its own lines,
+// a whole line, or a clause) is dropped first, the same way the TrueInterview server drops
+// it from its playbooks.
+export function dropLocal(text) {
+  return text
+    .replace(/^[ \t]*<!--local-->[ \t]*\n(?:(?!<!--local-->)[\s\S])*?\n[ \t]*<!--\/local-->[ \t]*\n/gm, '')
+    .replace(/^[ \t]*<!--local-->(?:(?!<!--)[^\n])*<!--\/local-->[ \t]*\n/gm, '')
+    .replace(/ ?<!--local-->[\s\S]*?<!--\/local-->/g, '');
+}
+
 export function packRunProcedure(root = PKG_ROOT) {
-  let body = stripFrontmatter(read('skills/job-run/SKILL.md', root));
+  let body = dropLocal(stripFrontmatter(read('skills/job-run/SKILL.md', root)));
   for (const [from, to] of PACK_REWRITES) {
     const found = from instanceof RegExp ? from.test(body) : body.includes(from);
     if (!found) throw new Error(`skill pack: text to rewrite not found in skills/job-run/SKILL.md: ${String(from).slice(0, 70)}…`);
     body = from instanceof RegExp ? body.replace(from, to) : body.replace(from, () => to);
   }
-  if (/job-agent (list|scan|track|pdf|kb|init)\b|`job-apply`|portals\.yml/.test(body)) {
+  if (/job-agent (list|scan|track|pdf|kb|init|schedule|check|discover|changed|where|doctor)\b|`job-(apply|evaluate|scan)`|portals\.yml|<!--|`(profile|data|knowledge|output|reports)\//.test(body)) {
     throw new Error('skill pack: the run procedure still names a local command or skill a chat agent does not have');
   }
   return body.trim().replace(/^## /gm, '### ');
@@ -111,6 +121,16 @@ export function keyConfigText(agent, { key = KEY_PLACEHOLDER, url = KEY_MCP_URL 
 
 const fence = (lang, s) => `\`\`\`${lang}\n${s}\n\`\`\``;
 
+// The daily run of a command-line agent: the computer's own scheduler starts it (`job-agent schedule`).
+function computerSchedule(agent) {
+  return [
+    fence('bash', `npx -y github:kevin-2023-code/job-agent schedule install --agent ${agent.scheduleAgent} --time 9:00`),
+    '',
+    `Or say "run my job search every day at 9" and ${agent.label} sets it up. It registers one daily run with your computer's own scheduler (launchd on a Mac, a systemd timer or cron on Linux, Task Scheduler on Windows). Each run starts ${agent.label} without a window, allows only the tools a run needs (TrueInterview, a browser, your workspace's files and the job-agent commands), stops after two hours, and leaves its log and summary in \`runs/\` in your workspace. A run missed while the computer slept catches up later that day; the computer has to be on and you signed in to it. \`schedule status\` shows it, \`schedule run --now\` tries it once, \`schedule remove\` deletes it.`,
+    ...(agent.scheduleNote ? ['', agent.scheduleNote] : []),
+  ];
+}
+
 // agents/<id>.md: the steps for one agent, for people reading the repository.
 export function agentDoc(agent, registry, { root = PKG_ROOT } = {}) {
   const k = agent.keyConfig ?? {};
@@ -121,6 +141,7 @@ export function agentDoc(agent, registry, { root = PKG_ROOT } = {}) {
     lines.push(stepH('Install the skills and the TrueInterview connection'), '', fence('bash', agent.install), '', 'It copies the skills into this agent\'s skills folder and registers the TrueInterview MCP server at user level.', '');
     lines.push(stepH('Sign in'), '', agent.signIn, '', `Prefer a key, for example on a machine where the browser sign-in doesn't work? Make one for ${agent.label} on ${registry.keyPage} (shown once; available as that page rolls out). ${k.where}`, '', fence(k.format === 'command' ? 'bash' : k.format, keyConfigText(agent)), '', 'Keep the key out of chats and repositories. A new key for the same agent replaces the old one.', '');
     lines.push(stepH('Run it'), '', `Say: \`${agent.runPrompt}\` The \`job-run\` skill reads your mode and caps from your TrueInterview account each run.`, '');
+    if (agent.schedule === 'computer') lines.push(stepH('Make it daily'), '', ...computerSchedule(agent), '');
   } else {
     if (k.text) {
       lines.push(stepH('Add the TrueInterview connector'), '', `Make a key for ${agent.label} on ${registry.keyPage} (shown once). ${k.where}`, '', fence(k.format, keyConfigText(agent)), '');
@@ -135,7 +156,7 @@ export function agentDoc(agent, registry, { root = PKG_ROOT } = {}) {
 }
 
 export function agentsIndex(registry) {
-  const rows = registry.agents.map((a) => `| [${a.label}](${a.id}.md) | ${a.skills === 'folder' ? 'skills folder (installed)' : 'setup message (skill pack)'} | ${a.schedule === 'daily' ? `daily, ${a.zone}` : 'when you ask'} |`);
+  const rows = registry.agents.map((a) => `| [${a.label}](${a.id}.md) | ${a.skills === 'folder' ? 'skills folder (installed)' : 'setup message (skill pack)'} | ${a.schedule === 'daily' ? `daily, ${a.zone}` : a.schedule === 'computer' ? 'when you ask, or daily on your computer' : 'when you ask'} |`);
   return [
     '# Agents',
     '',

@@ -1,8 +1,8 @@
-# job-agent
+# Job Agent by TrueInterview
 
 Open-source job-search skills for the AI agent you already use: Claude Code, Codex, Cursor, VS Code / GitHub Copilot, Gemini CLI, Windsurf, OpenCode, and chat agents such as Meta Muse, Manus, Grok, Qwen (千问办公) and WorkBuddy.
 
-Tell it what you want and it finds the roles worth your time, scores each against your goals, tailors your résumé without inventing anything, applies on company sites the way you set it (it submits, or stops at the Submit button for you), keeps your tracker current, finds someone to refer you, preps you for the loop that follows, and drills you every day on what you're weakest at.
+Tell it what you want and it finds the roles worth your time, checks that each posting is real and still open, scores each against your goals, tailors your résumé without inventing anything, applies on company sites the way you set it (it submits, or stops at the Submit button for you), and runs that every day on your own computer if you like. It keeps your tracker current and your follow-ups on time, researches the company, finds someone to refer you, preps you for the loop that follows, helps you weigh and negotiate the offer, and drills you every day on what you're weakest at.
 
 [中文说明](README.zh-CN.md)
 
@@ -97,7 +97,7 @@ Chat and desktop agents have no skills folder, so job-agent gives each one **a s
 | Qwen (千问办公) | [agents/qwen.md](agents/qwen.md) | every day while your computer is on |
 | WorkBuddy | [agents/workbuddy.md](agents/workbuddy.md) | every day while your computer is on |
 | Any other MCP agent | [agents/other.md](agents/other.md) | daily, or when you ask |
-| Claude Code, Codex, Cursor, Gemini CLI, OpenCode | [agents/](agents/README.md) | when you ask (skills installed by the one-line install) |
+| Claude Code, Codex, Cursor, Copilot CLI, Gemini CLI, OpenCode | [agents/](agents/README.md) | every day with `job-agent schedule` (below), or when you ask |
 
 The pattern for each:
 
@@ -107,6 +107,16 @@ The pattern for each:
 
 Each run ends with a short summary: what it applied to, what it prepared for you, picks waiting for your approval, and what it couldn't do and why (a site that needs you signed in, a question only you can answer, a closed role).
 
+## Run it every day on your computer
+
+Command-line agents (Claude Code, Codex, Gemini CLI, Copilot CLI, OpenCode, Cursor's agent) get their daily run from your computer's own scheduler: launchd on macOS, a systemd user timer (or cron) on Linux, Task Scheduler on Windows. One line sets it up:
+
+```bash
+job-agent schedule install --agent claude --time 8:00
+```
+
+Each day at that time it starts your agent without a window, with the run procedure and only the tools a run needs (no blanket approval), and writes the log and the agent's summary to `~/job-agent/runs/`. A run missed while the computer was asleep or off is caught up once, later the same day. `job-agent schedule status` shows the next run and the last result, `schedule run --now` runs it right away, and `schedule remove` takes it off. What each run does is your mode on TrueInterview (or `agent:` in `profile/profile.yml` without it), as above.
+
 ## Skills
 
 | You say | Skill | What happens |
@@ -114,13 +124,22 @@ Each run ends with a short summary: what it applied to, what it prepared for you
 | "Set me up" | `job-setup` | Signs you in, then saves your résumé, job search, every application-form answer and your goals to your account in one pass; drafts STAR stories |
 | "I updated my résumé" / "sync" | `job-sync` | Uploads whatever changed (résumé file, preferences, answers, tracker) |
 | "Run my job search" (or a daily schedule) | `job-run` | The whole loop by your mode: new roles, fit, your to-apply list, applications with the résumé that fits each role, a log of what it couldn't do, your daily cap, a short summary |
-| "Find me roles" / "anything new?" | `job-scan` | Ranked roles across companies plus new postings at your watch list, screened and triaged in one table |
-| "Is this worth it?" + a link | `job-evaluate` | A–F grade on six weighted dimensions, every must-have mapped to your résumé, the company's interview record, a two-minute report |
-| "Tailor my résumé" | `job-tailor` | A tailored résumé (and letter) with every change shown, nothing invented, as an upload-ready PDF |
+| "Find me roles" / "anything new?" | `job-scan` | Ranked roles across companies plus new postings at your watch list, screened and triaged in one table; reposts and suspicious listings flagged |
+| "Is this worth it?" + a link | `job-evaluate` | First, is it still open and listed by the employer itself; then the fit (TrueInterview's match score, or locally an A–F grade on six weighted dimensions with every requirement mapped to your résumé), a separate verdict on whether the posting is real, the company's interview record and a two-minute report |
+| "Which of these should I go for?" | `job-compare` | Two or more roles or offers side by side, an order to apply in, and why |
+| "Tell me about this company" / "is it safe to join?" | `job-research` | The business, recent moves, engineering culture, likely challenges and red flags, each with its source, plus the questions to ask |
+| "Tailor my résumé" | `job-tailor` | A tailored résumé (and letter, or application email) with every change shown, nothing invented, as an upload-ready PDF; an ATS check and an optional hiring manager's read |
 | "Apply to this" | `job-apply` | Every field answered from your records, open questions drafted, the form filled in your browser and the résumé that fits the role attached. Submitted by your agent or left for you to press, as you set it |
-| "I heard back from…" | `job-track` | Tracker updated, follow-ups drafted, honest weekly numbers |
+| "I heard back from…" | `job-track` | Tracker updated with each outcome and its reason, honest weekly numbers |
+| "Who should I follow up with?" | `job-followup` | What is due, by stage and your own numbers, a short draft for each, and what has gone silent |
 | "Prep me for the onsite" | `job-prep` | The loop round by round, a day-by-day plan with practice links, story map, mock interviews with real feedback |
 | "Who can refer me at…?" | `job-outreach` | The right two or three people and a short note for you to send |
+| "I got an offer" | `job-offer` | What the contract says, clause by clause, the pay compared like with like, the questions for a lawyer, and a negotiation reply for you to send |
+| "Why am I not getting interviews?" | `job-insights` | Patterns in your outcomes, adjacent titles to search, the skills your pipeline asks for most, and whether the scores predict replies |
+| "You missed my experience in…" | `job-profile` | Builds out your profile from documents you already have, with each addition shown and its source, saved only on your word |
+| "Stop doing that" / "remember this" | `job-retro` | Turns a correction into a standing rule you approve, so every later task follows it |
+| "Pitch a role they haven't posted" | `job-pitch` | An evidenced need at the company, a role thesis and a pitch for you to send; freelance and contract proposals too |
+| "Is this course worth it?" | `job-learn` | Courses, certificates and portfolio projects weighed against the roles you want |
 | "Give me a problem" / "mock me" | `job-practice` | What to practise next (due revision, your pipeline's companies, your weak topics), coaching with hints instead of answers, timed mock rounds, and a log of the mistakes to fix next |
 
 ## Data and services
@@ -131,7 +150,8 @@ What the skills talk to, and what goes there:
 | --- | --- | --- |
 | TrueInterview MCP (`https://trueinterview.io/api/mcp`) | Connected mode (the default) | What you ask about (a role, a company, a form), and what you ask it to save: résumé, job-search preferences, application-form answers, notes, tracker updates. Never self-identification answers, ID or card numbers, or passwords. [Privacy policy](https://trueinterview.io/privacy) |
 | Employer application pages (in your agent's browser) | When you ask it to apply, or on a run in a mode that applies | The answers for that form and your résumé file; submitted by your agent only when you've set it to send |
-| Public job-board APIs (Greenhouse, Lever, Ashby, SmartRecruiters) | `job-agent scan` | Nothing about you: it only reads public postings for the companies in `portals.yml` |
+| Public job-board APIs (Greenhouse, Lever, Ashby, SmartRecruiters; `check` also Workable and Recruitee) | `job-agent scan`, `check`, `discover` | Nothing about you: it reads public postings for the companies in `portals.yml`, one posting's status, or a company's board name |
+| Your computer's scheduler (launchd, systemd or cron, Task Scheduler) | `job-agent schedule install` | Nothing leaves your computer: one entry that starts your agent at the time you chose |
 | GitHub (raw.githubusercontent.com, npm via npx) | Only when you run the installer | Nothing about you: it downloads job-agent |
 
 Your `knowledge/` folder, reports, stories and local files are never uploaded by job-agent. Your AI provider sees what your agent reads, under its own terms.
@@ -153,12 +173,13 @@ Filling forms needs a browser tool in your agent; [`docs/browser.md`](docs/brows
 
 ```
 ~/job-agent/
-  profile/     cv.md, profile.yml, stories.md, resumes/ (one per kind of role or language)
+  profile/     cv.md, profile.yml, stories.md, career.md, rules.md, resumes/ (one per kind of role or language)
   knowledge/   interview notes, research, recruiter emails, reviews
   portals.yml  companies whose job boards to watch
   data/        local tracker, to-apply list, new postings
   reports/     one evaluation per posting
   output/      tailored résumés, letters, answer sheets, prep plans
+  runs/        each daily run's log and summary
 ```
 
 `knowledge/` is where it compounds: the agent searches it before answering anything about a company or your history, in both modes.
@@ -169,6 +190,9 @@ The skills run these; so can you (`node ~/.job-agent/bin/job-agent.mjs <command>
 
 ```bash
 job-agent scan [--company stripe] [--days 7]   # new postings at your companies
+job-agent check '<posting url>'                  # still open? its age, and earlier sightings
+job-agent discover "Acme Robotics" [--write]     # find a company's job board for portals.yml
+job-agent schedule install --agent claude        # a daily run from your computer's scheduler
 job-agent track list | due | stats              # local tracker
 job-agent list | add | approve | skip | back     # local to-apply list
 job-agent agent muse --message --time 8:00am    # setup message for a chat agent
@@ -189,4 +213,4 @@ Issues and pull requests welcome: ATS fetchers, résumé templates, installer su
 
 ## License
 
-MIT
+MIT. Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -24,7 +24,7 @@ Run `job-agent init` in both modes: the local workspace holds `knowledge/`, `por
 
 Before any question, collect what already exists:
 - `get_account` (`profile.next_in_chat` says what's missing), `get_application_checklist` (`setup.missing` with the exact questions and options, `setup.prefill` with what the résumé already says), `get_resume`, `list_context_notes`, `list_my_conversations` (what they told the site's Co-pilot).
-- Local: `profile/cv.md` and `profile/profile.yml` if they're not the example person, any résumé file they point to, `knowledge/` (brag docs, reviews, recruiter emails), `job-agent changed`.
+- Local: `profile/cv.md` and `profile/profile.yml` if they're not the example person, any résumé file they point to, `knowledge/` (brag docs, reviews, recruiter emails), `job-agent changed`. Several documents to mine (old résumés, a LinkedIn export, reviews): `job-profile` proposes what to add from them, each line with its source.
 
 ## 3. Résumé
 
@@ -43,6 +43,7 @@ Build one numbered message from what step 2 couldn't settle, phrasing each prefi
 - `setup.missing` items, word for word with their options (work authorization and sponsorship per country, address, phone, start date or notice period, relocation, in-person, salary range).
 - Target roles and level, places and remote/hybrid/on-site, if `suggested_search` didn't settle them (offer it as a yes).
 - Deal-breakers, and why they're looking (one line).
+- Optional, one line each: companies never to apply to, and what a team must have (for example "ships weekly", "no on-call").
 - Preferences, each with the default in brackets: tailor the résumé per job [keywords], cover letters [when the form asks], self-identification questions [always decline / ask me each time], review the first tailored résumé [yes].
 Leave out anything already known.
 
@@ -50,11 +51,11 @@ Leave out anything already known.
 
 - `update_job_search`: roles (main first), seniority, places, work mode, salary range.
 - `update_application_answers`: every form answer they gave, plus `resume_tailoring`, `cover_letter`, `voluntary_disclosures`, `review_first_resume`. `answer_mode: full_auto` only if they agree to the sentence `prepare_application` gives for it, read word for word.
-- `save_context_note`: goals and the why (`goals`), target companies (`target_companies`), deal-breakers and constraints (`constraints`), other preferences (`preferences`), in their words.
+- `save_context_note`: goals and the why (`goals`), target companies (`target_companies`), deal-breakers, companies never to apply to and other constraints (`constraints`), what a team must have and other preferences (`preferences`), in their words.
 - Then `get_application_checklist` once more: `setup.complete` should be true. Ask anything still missing.
 - Tell them in a short list what is now on their account.
 <!--local-->
-- If they keep a local `profile/profile.yml`, update it to match and run `job-agent changed --mark`.
+- If they keep a local `profile/profile.yml`, update it to match (`deal_breakers`, `blocked_companies`, `culture` included) and run `job-agent changed --mark`.
 <!--/local-->
 
 ## 6. Stories<!--local--> and companies to watch<!--/local-->
@@ -70,6 +71,8 @@ Ask once, with the default in brackets, and save it (on TrueInterview at https:/
 - Mode [pick for my approval]: find and apply on its own (`auto`), find and add picks for me to approve (`shortlist`), or only the roles I add (`list_only`).
 - Who sends [me]: my agent submits (`agent`) or I press Submit (`me`).
 - Minimum match score [none] and applications per day [none].
+
+In `auto` or `shortlist`, set up the daily run now (`job-run` says how): ask the time [9:00], set it up, and tell them how to change or remove it.
 
 <!--local-->
 On a chat or desktop agent (Muse, Manus, Grok, Qwen, WorkBuddy), `job-agent agent <id>` prints the setup message that teaches it the rules and the run, with a daily schedule.
@@ -89,7 +92,7 @@ When the résumé and job search are on file and they ask where they stand, or y
   1. An interview or online assessment within two weeks → `job-prep`.
   2. Saved roles nobody decided on → triage them (`job-evaluate`).
   3. Few active applications → `job-scan`.
-  4. Applications older than two weeks with no movement → ask whether they heard back; offer to check (`job-track`, `references/inbox.md`).
+  4. Applications older than two weeks with no movement → ask whether they heard back (`job-track`), then who is due a follow-up and the drafts (`job-followup`).
   5. Nothing urgent → Connected: suggest the top of `get_prep_plan`. <!--local-->Local: `job-practice`.<!--/local-->
 - Ask one question or make one offer, not a menu of five.
 - Don't list the tools you have. Don't lecture about an empty tracker: that is a normal first day.
