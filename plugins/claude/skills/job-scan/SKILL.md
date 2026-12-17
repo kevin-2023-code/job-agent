@@ -39,6 +39,8 @@ description: "Find roles worth the candidate's time. Connected, uses TrueIntervi
 
 ## Either way
 
-- Never sign in to a job board or scrape a page behind a login.
+- Never sign in to a job board or scrape a page behind a login. If a page comes back as a sign-in wall, say so and skip it; it is not a posting.
+- Read location wording by meaning: "Fully remote", "100% remote" and "remote-first" are remote, so they pass a remote filter; a city followed by "(Fully Remote)" is remote too, and the city may still matter if the employer limits hiring to it.
+- Don't drop a posting as closed because its Apply button is inside a frame or widget you can't see, or because its link redirects to the same posting under a new id.
 - Fewer good fits beat a spray. If they want to apply to 30 roles, offer to triage first; it's their call.
 - Suggest a rhythm once: two or three checks a week, evaluate keeps the same day. Postings get most of their attention in the first week.

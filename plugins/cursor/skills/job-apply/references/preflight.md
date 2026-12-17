@@ -8,6 +8,7 @@ When `form.source` is `employer_form`, `prepare_application` read the employer's
 
 - **Open:** the title, the job text and an Apply path are all there.
 - **Closed:** "no longer accepting applications", a 404, or a redirect to the general careers page. Tell the candidate. If it was tracked, offer a `note` on the row.
+- **Not closed just because you can't see Apply.** Many employer pages load the application system inside a frame, or build the Apply button inside a widget your page reader skips. A link that redirects to the same posting under a new id (some systems reissue ids, switching between a long code and a number) is the same open role, so follow it. Call a posting closed only on a closure notice, a 404, or a redirect to a general page. If the page shows a sign-in screen instead, say that: it says nothing about whether the role is open.
 - **Unclear:** say what you saw and ask. Don't draft against a page nobody has confirmed.
 
 A `get_job` row can be up to a few hours stale. The employer's page is the answer.
