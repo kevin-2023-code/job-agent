@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "about": "Open-source projects whose ideas job-agent adapts. Read by the weekly open-source upstream sync routine (schema and policy: kevin-2023-code/trueinterview docs/upstreams.md).",
+  "pr_base": "main",
+  "merge": "owner-only",
+  "entries": [
+    {
+      "id": "career-ops",
+      "name": "career-ops (job-search skills and scripts)",
+      "upstream": "https://github.com/career-ops-hq/career-ops",
+      "kind": "adapted",
+      "upstream_paths": ["modes/", "liveness-core.mjs", "liveness-browser.mjs", "lib/untrusted-input.mjs", "lib/location-normalize.mjs", "browser-extract.mjs"],
+      "local_paths": ["skills/", "AGENTS.md", "docs/"],
+      "pin": "540be9dd85a55de85a0855c60cbfeefb35552bab",
+      "version": "2.0.0",
+      "reviewed": "2026-12-17",
+      "pin_recorded_in": "docs/upstream-career-ops.md",
+      "license": "MIT",
+      "local_changes": "job-agent copies no career-ops text. Skills are our own wording; only ideas and fixes are ported, and job-agent's docs win where they disagree. The ledger lists each port and each decline.",
+      "update": "Read the upstream diff since the pin. Adapt relevant behaviour fixes into our own wording in skills/ and docs/ (never copy text), skip CLI scripts, web UI, translations and release chores, record each change or decline in docs/upstream-career-ops.md, then move the pin. Open one PR to main; the owner merges because a push to main is a release."
+    }
+  ],
+  "not_tracked": []
+}

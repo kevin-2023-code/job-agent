@@ -10,7 +10,7 @@ Every evaluation scores six dimensions out of 100, then maps the total to a grad
 | **Skills match** | 25 | Share of must-haves `met` with evidence, plus nice-to-haves. Each missing must-have costs more than a missing nice-to-have. |
 | **Odds** | 15 | Can they realistically get it? Work authorization and sponsorship, location eligibility, posting age (fresh is better), years-of-experience bar, signals of a hiring freeze, a referral path in `knowledge/`. |
 | **Company & team** | 15 | Against *their* stated priorities (`targets.industries`, `company_stage`, `why`): product, trajectory, stability, team, engineering culture where known. |
-| **Comp & logistics** | 10 | Posted or known range against `compensation`; remote/on-site against `location_prefs`. Unknown range scores the midpoint, not zero. |
+| **Comp & logistics** | 10 | Posted or known range against `compensation`; remote/on-site against `location_prefs` ("fully remote" and "100% remote" count as remote). Unknown range scores the midpoint, not zero. |
 | **Goals** | 10 | Does it move them toward `targets.why`? A role that pays well but is a step sideways scores low here. |
 
 ## Deal-breakers

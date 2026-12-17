@@ -37,6 +37,9 @@ Drives your own Chrome.
 
 ## What the agent does and doesn't do in the browser
 
+- Treats a sign-in or "join to view" page as a wall, not as the posting: it says so and asks you for the job text or the employer's own link.
+- Doesn't call a role closed because its Apply button sits inside a frame or widget, or because the link redirects to the same posting under a new id.
+
 - Fills text fields, dropdowns, checkboxes and multi-page forms; uploads your résumé and cover letter.
 - Stops and hands over at: the final Submit (unless you set your agent to send), any sign-in or account creation, CAPTCHAs, email or SMS codes, payment or ID-number fields, and self-identification questions you haven't told it to decline.
 - To turn filling off and always get an answer sheet instead: `apply.fill_forms: false` in `profile/profile.yml`, or just tell the agent.
