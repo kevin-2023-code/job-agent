@@ -35,7 +35,7 @@ description: "Find roles worth the candidate's time. Connected, uses TrueIntervi
 2. `job-agent scan` (flags: `--company <name>`, `--days <n>`, `--all`, `--json`, `--dry-run`). It prints a summary, appends new matches to `data/pipeline.md`, and remembers seen ids so the next scan shows only new ones.
 3. A `404` means the board name is wrong or the company moved systems: find the careers page and fix `portals.yml`.
 4. With a search tool, widen beyond the list on request. Dedupe against `job-agent track find`.
-5. Quick triage (title, level, location, deal-breakers) in a short table; offer full `job-evaluate` on the keeps.
+5. Quick triage (title, level, location, deal-breakers) in a short table; a location reading "Work from Home", "WFH" or "Telecommute" is remote; offer full `job-evaluate` on the keeps.
 6. Keeps they want applied to: `job-agent list add --company … --role … --url …` (the candidate's own adds are approved; your picks take `--by agent --note "…"` and wait for `job-agent list approve`).
 
 ## Either way

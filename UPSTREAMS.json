@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "career-ops",
+      "name": "career-ops (behaviour adapted into the skills, never copied)",
+      "upstream": "https://github.com/career-ops-hq/career-ops",
+      "kind": "adapted",
+      "pin": "15d4c1faf5625dc6d405875568c7e7f27e6463c7",
+      "pin_recorded_in": "UPSTREAMS.json (this file); reviewed ranges in docs/upstream-career-ops.md",
+      "license": "MIT",
+      "update": "Weekly: review upstream commits since the pin and adapt, in job-agent's own words, only what changes what a skill should do. job-agent's docs win where the two disagree. Nothing that sends the candidate's data to a third-party server."
+    }
+  ]
+}

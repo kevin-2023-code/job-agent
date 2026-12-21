@@ -23,6 +23,7 @@ Start from the evaluation report<!--local--> in `reports/`<!--/local--> if there
 2. Lead with the two or three experiences from the report's angle. Cut what doesn't serve this role; tailoring is mostly subtraction.
 3. Use the posting's words where they describe the same work truthfully. Rewrite the two-line summary for this role. Order skills by the posting's priorities.
 4. No new employers, titles, dates, degrees, numbers or technologies. A missing must-have stays missing: say so, and suggest how to handle it in the letter or interview.
+   Keep one date format for every range ("Jan 2020 – Mar 2023") and contact details as plain text, with no phone, mail or pin icons: applicant-tracking parsers drop the icons and can misread mixed dates.
 5. List the changes (moved / reworded old → new / cut) and wait for an OK.
 6. `job-agent pdf output/<company>-<role>/cv.md` → `cv.pdf` next to it. One page under ~8 years of experience, two at most.
 7. A letter (when `apply.cover_letter` is `always`, the form asks, or they ask): 200–300 words in `cover-letter.md`. A specific reason for this company; the one experience that best meets their biggest need, with the result; a gap handled honestly or a second proof point; a one-line close. No "I am writing to express my interest". Show it first.

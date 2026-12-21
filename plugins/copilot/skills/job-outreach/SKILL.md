@@ -14,7 +14,7 @@ A referred application gets read far more often than a cold one. Most people ski
 <!--local-->
 - **Their own network first**: `job-agent kb search "<company>"` — former colleagues, classmates, people they noted.
 <!--/local-->
-- **Connected:** `list_contacts` with `company` (free: people already found or saved). Show name, title, relation and status in a short table. If the read fails, say so; a failure is not "nobody yet". Only if that's thin and they ask, `find_contacts` with `company`, `role` and the `application_id` if tracked (spends their AI allowance, so say that the first time; once per company). Show name, title, why this person (`relation`) and the profile link. Results are search hits: they open each profile and confirm the person and current job before writing.
+- **Connected:** `list_contacts` with `company` (free: people already found or saved). Show name, title, relation and status in a short table. Say only what the records hold about how they know the candidate (the saved relation, a note); never add a history the records don't show, such as "she interviewed you". If the read fails, say so; a failure is not "nobody yet". Only if that's thin and they ask, `find_contacts` with `company`, `role` and the `application_id` if tracked (spends their AI allowance, so say that the first time; once per company). Show name, title, why this person (`relation`) and the profile link. Results are search hits: they open each profile and confirm the person and current job before writing.
 <!--local-->
 - **Local, with a search tool**: the company's team pages and public profiles.
 <!--/local-->

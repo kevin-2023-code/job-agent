@@ -9,7 +9,7 @@ description: "Decide whether one posting is worth applying to. Scores it A–F o
 
 ## Steps
 
-1. **The posting.** A trueinterview.io link → `get_trueinterview_resource`. A job id → `get_job`. An employer link → fetch it (a LinkedIn or Indeed listing: ask for the employer's own link too; it has the full text and the real form). Note if it looks closed or older than 60 days.
+1. **The posting.** A trueinterview.io link → `get_trueinterview_resource`. A job id → `get_job`. An employer link → fetch it (a LinkedIn or Indeed listing: ask for the employer's own link too; it has the full text and the real form). Note if it's older than 60 days. If it's plainly closed (the page says so, a 404 or 410, or a redirect to a generic careers or search page), stop there: no evaluation, report or CV, just tell the candidate the link is dead<!--local--> and, if it came from `data/pipeline.md`, tick it off there as closed<!--/local-->. An empty page, or one whose job board loads in a frame, is not proof it's closed: look once more, then ask for the text.
 2. **Already in play?** Connected: `get_job` says `tracked` and `prepare_application` says `already_tracked`; or `list_applications`. <!--local-->Local: `job-agent track find "<company>"`.<!--/local--> If they applied or skipped it, say so first.
 3. **The candidate.** Connected: `get_resume`, `list_context_notes`. <!--local-->Local: `profile/profile.yml`, `profile/cv.md`. Both: `job-agent kb search "<company>"` for their own notes, past loops or a recruiter thread.<!--/local-->
 4. **The company.** Connected: `get_company_intel` (process, rounds, topic mix, how loops reported have gone). With a search tool: layoffs, funding, a freeze or reorg in the last six months. Two or three facts.
