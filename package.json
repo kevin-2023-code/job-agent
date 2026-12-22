@@ -1,6 +1,6 @@
 {
   "name": "job-agent",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Job Agent by TrueInterview: open-source job-search skills for any AI agent. Find and score roles, check that postings are real and still open, tailor your résumé, apply on company sites (submitted by your agent or left for you, as you set it), run it every day on your own machine, weigh offers, track, follow up and prep. Uses the TrueInterview MCP when connected, your local files when not.",
   "type": "module",
   "license": "MIT",

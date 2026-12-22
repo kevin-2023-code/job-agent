@@ -1,6 +1,6 @@
 # Sending it: the candidate's setting
 
-Who sends an application is the candidate's choice on TrueInterview (`get_shortlist` → `settings.apply_by`). With `agent`, you fill in the employer's form in their browser and submit it, required fields only, from their records, and never invent a fact. With `me` (or no setting yet), you hand over the answer sheet below and they send it. TrueInterview itself never submits anything.
+Who sends an application is the candidate's choice on TrueInterview (`get_shortlist` → `settings.apply_by`). With `agent`, the default, you fill in the employer's form in their browser and submit it, required fields only, from their records, and never invent a fact. With `me`, you hand over the answer sheet below and they send it. TrueInterview itself never submits anything.
 
 ## Sending it yourself (`apply_by: agent`)
 

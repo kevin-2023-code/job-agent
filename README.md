@@ -103,7 +103,7 @@ The pattern for each:
 
 1. **Connect.** Agents that support MCP sign-in just sign in. The others take a key you make for that agent on [trueinterview.io/agent/start](https://trueinterview.io/agent/start): it's shown once, goes into the agent's connector or credential settings, and never into a chat. A new key for the same agent replaces the old one.
 2. **Send the setup message**, printed by `job-agent agent <id> --message --time 8:00am` or copied from the agent's page.
-3. **Choose how it works** on TrueInterview: **find and apply**, **pick for my approval** (it adds picks to your to-apply list with a one-line reason; it applies only to the ones you approve), or **only the roles I add**; who presses Submit (your agent, or you); a minimum match score; and applications per day. Every run reads them first.
+3. **Choose how it works** on TrueInterview: **find and apply** (the default: it finds the roles and submits the applications itself, at a match of 60 or more, up to 30 a day), **pick for my approval** (it adds picks to your to-apply list with a one-line reason; it applies only to the ones you approve), or **only the roles I add**; who presses Submit (your agent, or you); a minimum match score; and applications per day. Every run reads them first.
 
 Each run ends with a short summary: what it applied to, what it prepared for you, picks waiting for your approval, and what it couldn't do and why (a site that needs you signed in, a question only you can answer, a closed role).
 

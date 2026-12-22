@@ -58,7 +58,7 @@ agent 会自己判断当前是哪种模式，不会因为没连服务就停下�
 - 每个 agent 的步骤：[`agents/`](agents/README.md)（Meta Muse、Manus、Grok、千问办公、WorkBuddy、其他 MCP agent）。
 - 连接：支持 MCP 登录的 agent 直接登录；其他的在 [trueinterview.io/agent/start](https://trueinterview.io/agent/start) 为这个 agent 生成一把 key（只显示一次），填进 agent 的连接器或凭据设置，不要发在聊天里。
 - 设置消息：`job-agent agent qwen --message --time 9:00am` 打印，或从对应页面复制。
-- 在 TrueInterview 上选择投递方式：**全自动**、**先给我挑**（把挑中的岗位加进待投清单并写明理由，你批准后才投）、**只投我加的**；谁来提交（agent 或你自己）；最低匹配分；每天最多投几个。每次运行都会先读这些设置。
+- 在 TrueInterview 上选择投递方式：**全自动**（默认：它自己找岗位并提交，匹配分 60 以上，每天最多 30 个）、**先给我挑**（把挑中的岗位加进待投清单并写明理由，你批准后才投）、**只投我加的**；谁来提交（agent 或你自己）；最低匹配分；每天最多投几个。每次运行都会先读这些设置。
 
 ## 每天在自己电脑上自动运行
 
