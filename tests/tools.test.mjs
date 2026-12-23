@@ -51,3 +51,18 @@ test('the skills name only tools the TrueInterview server lists', () => {
   }
   assert.deepEqual(unknown, []);
 });
+
+// Who submits is the candidate's setting, and by default it is the agent: a text that waits for
+// their word leaves what the agent sent off the tracker, and the next run applies to it again.
+// The Claude plugin always stops before Submit, so there the candidate's word is the only one.
+test('an application is logged by whoever sent it', () => {
+  const logging = (dir) => readFileSync(join(root, dir, 'skills/job-apply/references/logging.md'), 'utf8').split('\n')[2];
+  for (const dir of ['.', 'plugins/codex', 'plugins/copilot', 'plugins/cursor']) assert.match(logging(dir), /right after you submitted it and saw the confirmation, or when the candidate says they sent it/, dir);
+  assert.match(logging('plugins/claude'), /^Once the candidate says the application went in/);
+  const claude = readdirSync(join(root, 'plugins/claude/skills'), { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith('.md'));
+  assert.ok(claude.length > 20);
+  for (const f of claude) {
+    const text = readFileSync(join(f.parentPath ?? f.path, f.name), 'utf8');
+    assert.doesNotMatch(text, /you submitted it|after you pressed Submit|submit it yourself|press Submit yourself/, f.name);
+  }
+});

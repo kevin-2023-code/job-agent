@@ -74,6 +74,7 @@ Follow `job-apply` for each role, with the résumé from step 2. Take each one t
 - The résumé file: download it to a local file and upload that in the form (connected, `prepare_application`'s `resume_file` link lasts an hour; ask for it again when it has run out).<!--local--> `job-agent download '<resume_file.url>'` saves it in the workspace and prints the path; a browser tool may read no other folder.<!--/local--> If your browser can't upload a file, don't submit without it: hand the role over with kind `other` and the note "needs the résumé uploaded".
 - A sign-in, account creation, email code, CAPTCHA, or your own app asking for permission to go on: you don't do these. Ask the candidate to take over, then carry on; if they don't answer, or this is a scheduled run with nobody there, mark the role as could-not-apply with kind `sign_in` and move on.
 - After each submission: `report_application` with `submitted: true` (connected; its answer says when the daily cap is reached), or `job-agent track add … --status applied` and `job-agent list done <id>` locally. Stop applying when `max_applications_per_day` is reached.
+- No confirmation after you pressed Submit: it may have gone in, so don't submit it again. Mark the role could-not-apply (step 7) with kind `other` and the note "submitted, no confirmation shown", not as applied.
 
 ## 7. Roles you couldn't apply to
 

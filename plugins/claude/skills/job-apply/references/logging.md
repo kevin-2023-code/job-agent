@@ -4,13 +4,13 @@ Once the candidate says the application went in, record it, so their TrueIntervi
 
 ## The call
 
-Call `report_application` with `submitted: true`, `fields` as the candidate filled them, and:
+Call `report_application` with `submitted: true`, `fields` as they were filled in, and:
 
 - **The job,** best first: `job_id` (from `search_jobs` or `get_job`), then `job_url` (the employer's posting), then `company` and `role`.
-- `applied_at`: today's date as `YYYY-MM-DD`, unless they submitted on another day.
+- `applied_at`: today's date as `YYYY-MM-DD`, unless it went in on another day.
 - `note` (optional, up to 1000 characters): the confirmation number and which résumé file they used.
 
-For `fields`, start from the sheet: each `label` as the form prints it, its `type` and `options` when you have them, and the `value`. Add the questions they pasted while filling it in, with the answers they used. Ask once whether they changed anything on the page, and send what the form held.
+For `fields`, start from the sheet: each `label` as the form prints it, its `type` and `options` when you have them, and the `value`. Add the questions the sheet didn't have, with the answers that went in. When the candidate filled it in or sent it, ask once whether they changed anything on the page. Send what the form held.
 
 It logs the role as applied (`tracked`), keeps the answers no record held for the next form (`answers_saved`), and keeps the form's questions, never the answers, so the next candidate gets the full list (`questions_shared`).
 
@@ -20,7 +20,7 @@ Example:
 report_application(job_id: "abc123", submitted: true, applied_at: "2026-11-05", note: "Confirmation GH-88213", fields: [{label: "Why do you want to work here?", type: "textarea", value: "..."}, ...])
 ```
 
-If they would rather not go through the fields, or the server has no `report_application` (an older one), call `track_application` with `status: "applied"`, `applied_at` and `channel` ("company site", "referral", "recruiter"). The role is logged, and no answers are kept for the next form.
+If the candidate would rather not go through the fields, or the server has no `report_application` (an older one), call `track_application` with `status: "applied"`, `applied_at` and `channel` ("company site", "referral", "recruiter"). The role is logged, and no answers are kept for the next form.
 
 ## What never goes in
 
