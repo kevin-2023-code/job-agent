@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { addRow, readList, setSkip } from '../scripts/lib/apply-list.mjs';
 import { namesPosting } from '../scripts/lib/liveness.mjs';
 import { PKG_ROOT } from '../scripts/lib/paths.mjs';
 import { likeness } from '../scripts/lib/same-job.mjs';
-import { readTracker, wasSent } from '../scripts/lib/tracker.mjs';
+import { readTracker, stats, statusOf, wasSent } from '../scripts/lib/tracker.mjs';
 
 const GH = 'https://boards.greenhouse.io/acme/jobs/111';
 const sent = (o = {}) => ({ id: '12', date: '2026-11-02', company: 'Acme, Inc.', role: 'Sr. Backend Engineer', status: 'applied', url: GH, ...o });
@@ -101,6 +101,55 @@ test('a yes to one role is never a yes to another', () => {
   for (const by of ['agent', 'candidate']) assert.equal(add(once, { by, force: true }).why, 'open', by);
 });
 
+test('one link and two titles: a posting is itself, a page of many asks or lists them apart', () => {
+  const at = (role, url) => ({ company: 'Acme', role, url });
+  const [is, same, other] = ['Senior Backend Engineer', 'Senior Backend Engineer, Payments (Remote)', 'Office Manager'];
+  for (const [url, more, another] of [
+    // a job system's own link to one posting
+    ['https://acme.bamboohr.com/careers/27', 'same', 'same'], ['https://jobs.jobvite.com/acme/job/oLqMifwH', 'same', 'same'], ['https://acme.com/jobs?jobId=7', 'same', 'same'],
+    ['https://acme.wd1.myworkdayjobs.com/en-US/Acme_Careers/job/Berlin/Backend-Engineer_JR-1234', 'same', 'same'],
+    // one posting's page, or a page that lists them: the title decides, and when it says nothing they are asked
+    ['https://acme.com/jobs/4123', 'same', 'maybe'], ['https://acme.notion.site/Open-Roles-3f2a9c8e7b6d4f1a8c2e5d6b7a8c9d0e', 'same', 'maybe'], ['https://news.ycombinator.com/item?id=38490811', 'same', 'maybe'],
+    ['https://acme.com/careers/swe-payments', 'maybe', 'maybe'], ['https://acme.com/jobs/14/apply', 'maybe', 'maybe'],
+    // a page that lists them
+    ['https://acme.com/careers', 'maybe', ''], ['https://acme.com/en/open-positions/', 'maybe', ''], ['https://acme.com', 'maybe', ''], ['https://jobs.lever.co/acme', 'maybe', ''],
+    ['https://acme.wd12.myworkdayjobs.com/External_Career_Site', 'maybe', ''],
+  ]) assert.deepEqual([likeness(at(is, url), at(same, url)), likeness(at(is, url), at(other, url))], [more, another], url);
+
+  // A role applied to does not come back under a longer title; a yes to one role on a page is no yes to another.
+  const slug = 'https://acme.com/careers/swe-payments';
+  assert.equal(add([], { by: 'agent', role: same, url: slug, applications: [sent({ url: slug })] }).why, 'twin');
+  const page = 'https://acme.notion.site/Open-Roles-3f2a9c8e7b6d4f1a8c2e5d6b7a8c9d0e';
+  const rows = [];
+  add(rows, { by: 'agent', role: other, url: page });
+  const own = add(rows, { role: is, url: page });
+  assert.deepEqual([own.added, own.twin.role, rows[0].approved], [true, other, 'no']);
+  // Two rows it could be: the one with its link, not the first with its title.
+  const two = [];
+  add(two, { by: 'agent', url: '' });
+  add(two, { by: 'agent', force: true, url: 'https://acme.com/jobs/4123' });
+  assert.equal(two.length, 2);
+  assert.equal(add(two, { url: 'https://acme.com/jobs/4123' }).row.id, '2');
+  assert.deepEqual(two.map((r) => [r.url, r.approved]), [['', 'no'], ['https://acme.com/jobs/4123', 'yes']]);
+});
+
+test('a status typed by hand counts as what it says, and an unknown one as applied', () => {
+  for (const [typed, is] of Object.entries({
+    interviewing: 'interview', 'phone screen': 'screen', 'offer accepted': 'offer', 'rejected (email)': 'rejected', hired: 'offer', 'in process': 'applied', 'no reply': 'ghosted', '面试中': 'interview', '已拒': 'rejected', '已投递': 'applied',
+    '': 'evaluated', saved: 'evaluated', 'to apply': 'evaluated', 'not applied yet': 'evaluated', '待投递': 'evaluated', 'not interested': 'skipped', '不投了': 'skipped', ghosted: 'ghosted',
+  })) assert.equal(statusOf({ status: typed }), is, typed);
+  assert.equal(add([], { by: 'agent', applications: [sent({ status: 'phone screen' })] }).why, 'applied');
+  const s = stats([sent({ status: 'interviewing', grade: 'B' }), sent({ status: 'applied', grade: 'B' }), sent({ status: 'saved' })]);
+  assert.deepEqual([s.applied, s.advance_rate, s.by_grade.B], [2, 0.5, { applied: 2, advanced: 1 }]);
+});
+
+test('a full waiting list keeps nobody from setting a role aside', () => {
+  const rows = [];
+  for (let i = 0; i < 40; i++) add(rows, { by: 'agent', role: `Role ${i}`, url: `https://acme.com/jobs/${1000 + i}` });
+  assert.throws(() => add(rows, { by: 'agent', role: 'One more', url: 'https://acme.com/jobs/2000' }), /40 picks are already waiting/);
+  assert.equal(add(rows, { by: 'agent', role: 'One more', url: 'https://acme.com/jobs/2000', setAside: true }).added, true);
+});
+
 test('the link the candidate gives fills in one that was missing', () => {
   const rows = [];
   add(rows, { by: 'agent', url: '' });
@@ -166,6 +215,87 @@ test('a table edited by hand: a status in capitals, a column of their own, a fil
     assert.equal(ws.read('data', name), csv, 'left as it was');
   }
   assert.throws(() => readList(join(ws.home, 'data', 'apply-list.tsv')), /can't be read/);
+});
+
+test('what a spreadsheet makes of a table is read, or refused, and never lost', () => {
+  const ws = workspace();
+  const file = join(ws.home, 'data', 'applications.tsv');
+  const head = 'id\tdate\tcompany\trole\tstatus\tgrade\turl\treport\tnext\tnext_date\tnotes';
+  const row = (id, o = {}) => { const r = { date: '2026-11-02', company: 'Acme', role: `Role ${id}`, status: 'applied', next_date: '', notes: '', ...o }; return [id, r.date, r.company, r.role, r.status, '', '', '', '', r.next_date, r.notes].join('\t'); };
+  const note = () => { const r = ws.run('track.mjs', 'note', '1', 'called'); return [r.status, r.stderr]; };
+  // Old Mac line ends, a note with a line break, a value beside the last column, a quote of their own.
+  writeFileSync(file, [head, row(1, { notes: '"Said ""yes"",\ncall back"' }), `${row(2)}\t180k base`, row(3, { notes: '"We loved it' }), row(4, { notes: 'Best"' })].join('\r') + '\r');
+  assert.deepEqual(note(), [0, '']);
+  assert.deepEqual(readTracker(file).map((r) => [r.id, r.notes.replace(/\| \S+/, '|'), r['column 12'] ?? '']), [['1', 'Said "yes", call back | called', ''], ['2', '', '180k base'], ['3', '"We loved it', ''], ['4', 'Best"', '']]);
+  // Excel's "Unicode Text"; another code page is refused, as it can't be told which.
+  writeFileSync(file, `\ufeff${head}\r\n${row(1, { company: 'Zürcher' })}\r\n`, 'utf16le');
+  assert.deepEqual(note(), [0, '']);
+  assert.match(readFileSync(file, 'utf8'), /\tZürcher\t/);
+  const latin = Buffer.from(`${head}\r\n${row(1, { company: 'Zürcher' })}\r\n`, 'latin1');
+  writeFileSync(file, latin);
+  const [status, said] = note();
+  assert.equal(status, 1);
+  assert.match(said, /can't be read: it isn't UTF-8.*Nothing was changed/);
+  assert.deepEqual(readFileSync(file), latin);
+  // Dates in the spreadsheet's own form: the others in the table say which number is the month.
+  const dates = (...list) => { writeFileSync(file, [head, ...list.map((d, i) => row(i + 1, { next_date: d }))].join('\n')); return readTracker(file).map((r) => r.next_date); };
+  assert.deepEqual(dates('10.01.2027', '2027/1/10', '2027-01-10', ''), ['2027-01-10', '2027-01-10', '2027-01-10', '']);
+  assert.deepEqual(dates('1/10/2027', '1/25/2027'), ['2027-01-10', '2027-01-25']);
+  assert.deepEqual(dates('10/01/2027', '25/01/2027'), ['2027-01-10', '2027-01-25']);
+  assert.deepEqual(dates('1/10/2027', 'next week'), ['1/10/2027', 'next week']);
+  assert.match(ws.run('track.mjs', 'due').stdout, /"1\/10\/2027" can be read two ways/);
+  assert.deepEqual(dates('10.01.2100'), ['2100-01-10']);
+  assert.match(ws.run('track.mjs', 'due').stdout, /^\(none\)$/m);
+  assert.match(ws.run('track.mjs', 'set', '1', '--next-date', 'tomorrow').stderr, /^Not a date: tomorrow [^\n]*\n$/);
+});
+
+test('commands that run at the same moment lose nothing', async () => {
+  const ws = workspace({ tracker: TSV(Array.from({ length: 60 }, (_, i) => [`${i + 1}`, '2026-11-02', `Co ${i}`, 'Engineer', 'applied', '', '', '', '', '', ''])) });
+  const start = (...args) => new Promise((done) => { spawn(process.execPath, [join(PKG_ROOT, 'scripts', args[0]), ...args.slice(1)], { env: { ...process.env, JOB_AGENT_HOME: ws.home }, stdio: 'ignore' }).on('close', done); });
+  const codes = await Promise.all(Array.from({ length: 6 }, (_, i) => [
+    start('track.mjs', 'add', '--company', `New ${i}`, '--role', 'Engineer', '--status', 'applied'), start('apply-list.mjs', 'add', '--company', `Other ${i}`, '--role', 'Engineer', '--by', 'agent'),
+  ]).flat());
+  assert.deepEqual(codes, Array(12).fill(0));
+  const tracker = readTracker(join(ws.home, 'data', 'applications.tsv'));
+  assert.deepEqual([tracker.length, new Set(tracker.map((r) => r.id)).size, readList(join(ws.home, 'data', 'apply-list.tsv')).length], [66, 66, 6]);
+  assert.deepEqual(readdirSync(join(ws.home, 'data')).sort(), ['applications.tsv', 'apply-list.tsv'], 'nothing is left lying about');
+  // What a killed command left behind holds nobody up.
+  const lock = join(ws.home, 'data', 'applications.tsv.lock');
+  writeFileSync(lock, '');
+  utimesSync(lock, new Date(0), new Date(0));
+  assert.equal(ws.run('track.mjs', 'note', '1', 'x').status, 0);
+});
+
+test('a table kept elsewhere stays a link, and a private one private', { skip: process.platform === 'win32' }, () => {
+  const ws = workspace();
+  const real = join(ws.home, 'kept.tsv');
+  writeFileSync(real, TSV([['1', '2026-11-02', 'Acme', 'Engineer', 'applied', '', '', '', '', '', '']]));
+  chmodSync(real, 0o600);
+  symlinkSync(real, join(ws.home, 'data', 'applications.tsv'));
+  assert.equal(ws.run('track.mjs', 'note', '1', 'called').status, 0);
+  assert.ok(lstatSync(join(ws.home, 'data', 'applications.tsv')).isSymbolicLink());
+  assert.match(readFileSync(real, 'utf8'), /called/);
+  assert.equal(statSync(real).mode & 0o777, 0o600);
+});
+
+test('job-agent list: a role set aside in one step, a row typed by hand, one link and another title', () => {
+  const ws = workspace();
+  const list = (...args) => ws.run('apply-list.mjs', ...args);
+  const job = (role, url) => ['--company', 'Acme', '--role', role, '--url', url];
+  assert.match(list('skip', ...job('Backend Engineer', GH), '--kind', 'sign_in', '--note', 'needs an account').stdout, /#1 +Acme — Backend Engineer \[agent pick\]  · skipped: sign_in \(needs an account\)/);
+  assert.match(list('skip', ...job('Backend Engineer', GH), '--kind', 'closed').stdout, /#1 .*skipped: closed/, 'the same row');
+  assert.match(list('skip', '--kind', 'closed').stderr, /skip <id> --kind/);
+  assert.equal(ws.run('track.mjs', 'add', ...job('Data Engineer', 'https://boards.greenhouse.io/acme/jobs/333'), '--status', 'applied').status, 0);
+  assert.match(list('skip', ...job('Data Engineer', 'https://boards.greenhouse.io/acme/jobs/333'), '--kind', 'closed').stderr, /an application for this posting went in already: Acme — Data Engineer/);
+  list('add', ...job('Office Manager', 'https://acme.com/jobs/4123'), '--by', 'agent');
+  assert.match(list('add', ...job('ML Engineer', 'https://acme.com/jobs/4123'), '--by', 'agent').stdout, /^Not added\. This link is on the list already: #2 Acme — Office Manager\. Add it with --force/m);
+  // Typed into the file: no state, no word on who added it, a state of their own.
+  const file = join(ws.home, 'data', 'apply-list.tsv');
+  writeFileSync(file, `${readFileSync(file, 'utf8')}3\t\tGlobex\tEngineer\n4\t\tInitech\tEngineer\t\t\t\tyes\tlater\n`);
+  const shown = list().stdout;
+  assert.match(shown, /#3 +Globex — Engineer  · waiting for approval/);
+  assert.match(shown, /#4 +Initech — Engineer  · later/);
+  assert.match(shown, /0 ready · 2\/40 picks waiting/);
 });
 
 test('job-agent scan: tracked, listed and filtered-out roles are not new; the rest is, once', () => {

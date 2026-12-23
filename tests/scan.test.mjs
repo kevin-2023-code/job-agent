@@ -37,6 +37,23 @@ test('a scan: what matches and is new, what is known already, and the towns it c
   assert.deepEqual(JSON.parse(scan('--json').stdout).unknown_filters, ['Germny']);
 });
 
+test('a scan says which boards it did not read, and why', () => {
+  const ws = mkdtempSync(join(tmpdir(), 'ja-scan-'));
+  const watch = (...ats) => writeFileSync(join(ws, 'portals.yml'), `filters:\n  title_include: [engineer]\ncompanies:\n${ats.map((a) => `  - { name: ${a}, ats: ${a}, board: acme }\n`).join('')}`);
+  // Workable never answers, Lever can't be reached, SmartRecruiters has more than is read.
+  const mock = `const later=globalThis.setTimeout;AbortSignal.timeout=()=>{const c=new AbortController();later(()=>c.abort(new DOMException("late","TimeoutError")),20);return c.signal};globalThis.setTimeout=(f)=>later(f,1);
+    globalThis.fetch=async(url,{signal})=>{if(url.includes("workable"))return new Promise((_,no)=>signal.addEventListener("abort",()=>no(signal.reason)));if(url.includes("lever"))throw new TypeError("fetch failed",{cause:{code:"ENOTFOUND"}});
+    return new Response(JSON.stringify({totalFound:9000,content:Array.from({length:100},(_,i)=>({id:url.length+"-"+url.split("offset=")[1]+"-"+i,name:i?"Cook":"Engineer",location:{}}))}))}`;
+  const scan = (...args) => spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(mock)}`, join(PKG_ROOT, 'scripts', 'scan.mjs'), ...args], { encoding: 'utf8', cwd: ws, env: { ...process.env, JOB_AGENT_HOME: ws } });
+  watch('workable', 'lever', 'smartrecruiters');
+  const { stdout, stderr } = scan('--dry-run');
+  assert.match(stdout, /^smartrecruiters +5000 open +50 match +50 new   \(4000 more postings not read\)$/m, stderr);
+  assert.match(stdout, /^workable +ERROR no answer within 30s from apply\.workable\.com$/m);
+  assert.match(stdout, /Not reached: api\.lever\.co\. An agent in the cloud/, 'a slow vendor needs no network setting');
+  watch('workable');
+  assert.match(scan().stdout, /Not reached: apply\.workable\.com\. An agent in the cloud/, 'but when nobody answers it may');
+});
+
 test('a scan takes a watch list and a board as they come', () => {
   const ws = mkdtempSync(join(tmpdir(), 'ja-scan-'));
   const watch = (companies) => writeFileSync(join(ws, 'portals.yml'), `filters:\n  max_age_days: 30\ncompanies:\n${companies}`);

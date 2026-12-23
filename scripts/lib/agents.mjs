@@ -44,7 +44,7 @@ const PACK_REWRITES = [
     '`report_application` with `submitted: true` ($1).'],
   [' Local: one line offering `job-prep` for the roles they care most about.', ''],
   ['connected, `get_company_intel` with the company', '`get_company_intel` with the company'],
-  [/`update_shortlist` with `action: "could_not_apply"` and a note that starts with the kind \(connected; a role not on the list is put on it\), or locally [^\n]*?`job-agent list skip[^`]*`\./,
+  [/`update_shortlist` with `action: "could_not_apply"` and a note that starts with the kind \(connected; a role not on the list is put on it\), or locally `job-agent list skip[^`]*` \([^)]*\)\./,
     '`update_shortlist` with `action: "could_not_apply"` and a note that starts with the kind (a role not on the list is put on it).'],
 ];
 

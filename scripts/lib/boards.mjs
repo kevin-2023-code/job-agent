@@ -2,7 +2,7 @@
 // FETCHERS turn a company from portals.yml into normalized postings:
 // { id, company, title, location, url, posted, remote, salary }
 
-import { failure } from './net.mjs';
+import { failure, isTimeout } from './net.mjs';
 import { isRemote } from './remote.mjs';
 
 const UA = { 'user-agent': 'job-agent (+https://github.com/topics/job-agent)' };
@@ -12,24 +12,35 @@ const HICCUP = new Set([408, 500, 502, 503, 504]);
 // out in steps, once a run for each system: these times the usual wait.
 const LIMIT_WAITS = [1, 4, 10];
 const stillLimited = new Set();
+// A vendor that left a board without an answer, twice, is not waited for on its other boards.
+const silent = new Set();
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 // One board answer, with a deadline and one more try after a hiccup: a board that hangs or
-// stumbles must not hold up the rest of a daily run.
-async function getJson(url, { timeoutMs = TIMEOUT_MS, waitMs = 1500 } = {}) {
+// stumbles must not hold up the rest of a daily run. `until`: when the run is to be over.
+async function getJson(url, { timeoutMs = TIMEOUT_MS, waitMs = 1500, until = Infinity } = {}) {
   const host = new URL(url).hostname;
+  const vendor = host.split('.').slice(-2).join('.');
   for (let attempt = 0; ; attempt++) {
+    const left = until - Date.now();
+    if (left <= 0) throw Object.assign(new Error('not read: the scan ran out of time'), { late: true });
+    if (!attempt && silent.has(vendor)) throw Object.assign(new Error(`not read: ${vendor} doesn't answer just now`), { host, late: true });
     let err;
     let after = 0;
+    let answered = false; // a long answer may run out of time as well
     try {
-      const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(timeoutMs) });
+      const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(Math.min(timeoutMs, left)) });
+      answered = true;
+      silent.delete(vendor);
       if (res.ok) return await res.json();
       err = Object.assign(new Error(`HTTP ${res.status} for ${url}`), { status: res.status });
       after = Number(res.headers.get('retry-after')) || 0;
     } catch (e) {
       if (e instanceof SyntaxError) throw new Error(`an answer that is not a job board from ${url}`);
-      err = Object.assign(new Error(`${failure(e, timeoutMs)} from ${host}`), { host });
+      const late = isTimeout(e);
+      err = Object.assign(new Error(`${failure(e, Math.min(timeoutMs, left))} from ${host}`), { host, late });
+      if (late && attempt && !answered) silent.add(vendor);
     }
     const limited = err.status === 429;
     const waits = limited ? (stillLimited.has(host) ? [] : LIMIT_WAITS) : !err.status || HICCUP.has(err.status) ? [1] : [];
@@ -139,6 +150,7 @@ export const BOARDS = {
     prefix: 'sr',
     // A page at a time. Its API answers an empty list for ANY name, real or not, so an empty
     // answer proves nothing.
+    page: 100,
     emptyProvesNothing: true,
     total: (j) => (Number.isInteger(j?.totalFound) ? j.totalFound : null),
     url: (b, offset = 0) => `https://api.smartrecruiters.com/v1/companies/${b}/postings?limit=100&offset=${offset}`,
@@ -195,9 +207,13 @@ export const BOARDS = {
   },
 };
 
+const PAGES = 50;
+
+// A company's postings. `unread` on the list: how many more its board says it has.
 async function fetchBoard(ats, company, opts) {
   const spec = BOARDS[ats];
   const board = encodeURIComponent(company.board);
+  let total = 0;
   const page = async (offset) => {
     const url = spec.url(board, offset);
     const answer = await (spec.inTurn ? inTurn(() => getJson(url, opts)) : getJson(url, opts)).catch((e) => {
@@ -206,17 +222,17 @@ async function fetchBoard(ats, company, opts) {
     });
     const jobs = spec.read(answer, board);
     if (!jobs) throw new Error(`an answer that is not a job board from ${url}`);
+    total = Math.max(total, spec.total?.(answer) ?? 0);
     return jobs;
   };
   const jobs = await page(0);
-  if (ats === 'smartrecruiters') {
-    for (let offset = 100, last = jobs.length; last === 100 && offset < 1000; offset += 100) {
-      const more = await page(offset);
-      jobs.push(...more);
-      last = more.length;
-    }
+  for (let last = jobs.length; spec.page && last === spec.page && jobs.length < spec.page * PAGES;) {
+    const more = await page(jobs.length).catch(() => []); // what was read counts, and `unread` says the rest
+    jobs.push(...more);
+    last = more.length;
   }
-  return jobs.filter((j) => j.key && j.title).map(({ key, ...job }) => ({ id: `${spec.prefix}:${company.board}:${key}`, company: company.name, ...job }));
+  const list = jobs.filter((j) => j.key && j.title).map(({ key, ...job }) => ({ id: `${spec.prefix}:${company.board}:${key}`, company: company.name, ...job }));
+  return Object.assign(list, { unread: Math.max(0, total - jobs.length) });
 }
 
 export const FETCHERS = Object.fromEntries(Object.keys(BOARDS).map((ats) => [ats, (company, opts) => fetchBoard(ats, company, opts)]));

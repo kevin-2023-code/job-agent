@@ -43,6 +43,40 @@ test('Lever: pay with its period, or in the words of the pay section; the Europe
   assert.deepEqual(eu.calls, ['https://api.lever.co/v0/postings/acme?mode=json', 'https://api.eu.lever.co/v0/postings/acme?mode=json']);
 });
 
+test('a vendor that never answers is waited for once, not for each of its boards', async () => {
+  const { FETCHERS: fresh } = await import('../scripts/lib/boards.mjs?silent'); // what a run remembers starts anew
+  const real = globalThis.fetch;
+  const asked = [];
+  const hang = (signal) => new Promise((_, no) => { const socket = setInterval(() => {}, 5); signal.addEventListener('abort', () => { clearInterval(socket); no(signal.reason); }); });
+  globalThis.fetch = (url, { signal }) => { asked.push(new URL(url).hostname); return url.includes('workable') ? hang(signal) : Promise.resolve(json({ jobs: [] })); };
+  const opts = { timeoutMs: 20, waitMs: 1 };
+  try {
+    const said = await Promise.all(['a', 'b', 'c', 'd'].map((board) => fresh.workable({ name: board, board }, opts).catch((e) => e)));
+    assert.match(said[0].message, /no answer within 0s from apply\.workable\.com/);
+    for (const e of said.slice(1)) assert.match(e.message, /^not read: workable\.com doesn't answer just now$/);
+    assert.ok(said.every((e) => e.late && e.host === 'apply.workable.com'));
+    assert.equal(asked.length, 2, 'one board, twice');
+    assert.equal((await fresh.greenhouse(acme, opts)).length, 0, 'the others are asked');
+    // Out of time altogether: nothing more is asked.
+    asked.length = 0;
+    await assert.rejects(fresh.greenhouse(acme, { ...opts, until: Date.now() - 1 }), (e) => e.late && /the scan ran out of time/.test(e.message));
+    assert.equal(asked.length, 0);
+  } finally { globalThis.fetch = real; }
+});
+
+test('SmartRecruiters: page by page, and what was not read is said', async () => {
+  const pages = (total, stop = Infinity) => (url) => {
+    const offset = Number(new URL(url).searchParams.get('offset'));
+    if (offset >= stop) return json({}, 400);
+    return json({ totalFound: total, content: Array.from({ length: Math.max(0, Math.min(100, total - offset)) }, (_, i) => ({ id: `${offset + i}`, name: 'Engineer', location: {} })) });
+  };
+  const read = async (...a) => { const { jobs, calls } = await scan('smartrecruiters', acme, pages(...a)); return [jobs.length, jobs.unread, calls.length]; };
+  assert.deepEqual(await read(250), [250, 0, 3]);
+  assert.deepEqual(await read(2500), [2500, 0, 26]);
+  assert.deepEqual(await read(6000), [5000, 1000, 50]);
+  assert.deepEqual(await read(900, 300), [300, 600, 4], 'what was read before it failed counts');
+});
+
 test('pay in short: one end missing, one figure, nothing', () => {
   assert.equal(payRange({ min: 60000, currency: 'eur' }), 'from EUR 60,000');
   assert.equal(payRange({ max: '4500', currency: 'EUR', per: 'month' }), 'up to EUR 4,500 per month');

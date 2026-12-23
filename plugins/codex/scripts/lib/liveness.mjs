@@ -118,10 +118,16 @@ function seenKey(id) {
 const NAMED = [
   [/(?:^|\.)linkedin\.com$/, (u) => u.searchParams.get('currentJobId') ?? /^\/jobs\/view\/(?:.*-)?(\d+)\/?$/.exec(u.pathname)?.[1]],
   [/(?:^|\.)indeed\.[a-z.]+$/, (u) => u.searchParams.get('jk') ?? u.searchParams.get('vjk')],
-  [/\.myworkday(?:jobs|site)\.com$/, (u) => /_([A-Za-z0-9-]+)(?:\/apply(?:\/.*)?)?\/?$/.exec(u.pathname)?.[1]],
+  // "External_Career_Site" is the board's own name, not a posting's.
+  [/\.myworkday(?:jobs|site)\.com$/, (u) => /\/(?:job|details)\/.*_((?=[A-Za-z-]*\d)[A-Za-z0-9-]+)(?:\/apply(?:\/.*)?)?\/?$/.exec(u.pathname)?.[1]],
   [/\.icims\.com$/, (u) => /^\/jobs\/(\d+)\//.exec(u.pathname)?.[1]],
   [/\.jobs\.personio\.com$/, (u) => /^\/job\/(\d+)/.exec(u.pathname)?.[1]],
+  [/\.bamboohr\.com$/, (u) => /^\/(?:careers|jobs|hiring\/jobs)\/(\d+)/.exec(u.pathname)?.[1]],
+  [/^jobs\.jobvite\.com$/, (u) => /\/job\/([A-Za-z0-9]+)/.exec(u.pathname)?.[1]],
 ];
+// The last word of a page that lists openings, and the job systems whose pages do when they name no posting.
+const LISTS = /^(?:[a-z]{2}(?:[-_][a-z]{2})?|(?:[a-z]+-)?(?:careers?|jobs?|openings?|positions?|vacanc(?:y|ies)|roles?|opportunities|listings?)|(?:join|work)(?:-.*)?|(?:job)?search|about(?:-us)?|company|teams?|hiring|karriere|stellen(?:angebote)?|emplois?|carrieres?|recrutement|empleos?|vagas|vacatures)?(?:\.\w{2,5})?$/i;
+const ATS_HOST = /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|workable\.com|recruitee\.com|myworkday(?:jobs|site)\.com)$/;
 // A parameter that names the posting, one that names the employer on a host many share, and those
 // that only say how someone got there or how to show the page.
 const ID_PARAM = /^(?:job|jobid|job_id|jid|pid|id|req|reqid|req_id|jobreqid|career_job_req_id|requisition|requisitionid|vacancy|vacancyid|position|positionid|posting|postingid|opening|openingid|opportunityid|gh_jid)$/i;
@@ -138,13 +144,13 @@ const PATH_ID = /(?:^|[/_-])(?:(?!(?:19|20)\d\d(?!\d))\d{3,}|(?=[a-z]*\d)(?=\d*[
 // postings on one page (`?job=1`, `?job=2`) are two.
 function readLink(url) {
   const key = postingKey(detectPosting(url));
-  if (key) return { key, id: true, path: '' };
+  if (key) return { key, id: true, sure: true, path: '' };
   const u = toUrl(url);
   if (!u) return { key: String(url ?? '').trim(), id: false, path: '' };
   const host = u.hostname.toLowerCase().replace(/^www\./, '').replace(/(?<=\.jobs\.personio)\.de$/, '.com'); // one board, two addresses
   for (const [site, idOf] of NAMED) {
     const id = site.test(host) && idOf(u);
-    if (id) return { key: `${host.replace(/^[a-z]{2}\.(?=linkedin|indeed)/, '')}:${id.toLowerCase()}`, id: true, path: '' };
+    if (id) return { key: `${host.replace(/^[a-z]{2}\.(?=linkedin|indeed)/, '')}:${id.toLowerCase()}`, id: true, sure: true, path: '' };
   }
   const path = u.pathname.replace(/\/(?:apply|application)?\/*$/, '').replace(/\/+$/, '');
   const all = [...u.searchParams].filter(([, v]) => v !== '');
@@ -157,9 +163,21 @@ function readLink(url) {
     : !NOISE_PARAM.test(k) || isRef([k, v])));
   const query = kept.map(([k, v]) => `${k.toLowerCase()}=${v}`).sort().join('&');
   const route = /^#!?\//.test(u.hash) ? u.hash : ''; // a page that keeps its address after the #
-  return { key: host + path + (query ? `?${query}` : '') + route, id: ids.length > 0 || kept.some(isRef) || PATH_ID.test(path + route.slice(1)), path: path + route };
+  return {
+    key: host + path + (query ? `?${query}` : '') + route,
+    id: ids.length > 0 || kept.some(isRef) || PATH_ID.test(path + route.slice(1)),
+    sure: ids.some(([k, v]) => !/^p?id$/i.test(k) && /\d/.test(v)), // "?id=" may name the page
+    path: path + route,
+  };
 }
 export const linkKey = (url) => readLink(url).key;
+
+/** What a link leads to: `posting`, one opening for certain; `list`, a page of them; '' when it could be either. */
+export function whatLink(url) {
+  const { sure, id, path } = readLink(url);
+  if (sure) return 'posting';
+  return !id && (ATS_HOST.test(toUrl(url)?.hostname.toLowerCase() ?? '') || LISTS.test(path.split('/').at(-1))) ? 'list' : '';
+}
 
 /**
  * Does the link name one posting, or a page that may hold many, like "acme.com/careers"? An id in it

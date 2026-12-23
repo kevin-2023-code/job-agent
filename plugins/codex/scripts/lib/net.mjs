@@ -14,9 +14,11 @@ export function throughProxy(env = process.env) {
   return { args: quiet, env: { ...env, NODE_USE_ENV_PROXY: '1' } };
 }
 
+export const isTimeout = (e) => e?.name === 'TimeoutError' || e?.name === 'AbortError';
+
 /** Why a request failed. The innermost cause says most. */
 export function failure(e, timeoutMs, { env = process.env, version = process.versions.node } = {}) {
-  if (e?.name === 'TimeoutError' || e?.name === 'AbortError') return `no answer within ${Math.round(timeoutMs / 1000)}s`;
+  if (isTimeout(e)) return `no answer within ${Math.round(timeoutMs / 1000)}s`;
   let last = e;
   while (last?.cause) last = last.cause;
   const refused = /^Proxy response \((\d+)\)/.exec(last?.message ?? '')?.[1];

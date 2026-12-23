@@ -11,11 +11,11 @@ export const SKIP_KINDS = ['sign_in', 'not_a_fit', 'required_question', 'closed'
 export const WAITING_MAX = 40;
 
 export const readList = (file = PATHS.applyList) => readTable(file, ['id', 'company', 'role', 'added_by', 'approved', 'state'])
-  .map((r) => ({ ...r, approved: r.approved.trim().toLowerCase(), state: r.state.trim().toLowerCase() }));
+  .map((r) => ({ ...r, approved: r.approved.trim().toLowerCase(), state: r.state.trim().toLowerCase() || 'open' })); // a row typed by hand may say nothing
 export const writeList = (rows, file = PATHS.applyList) => writeTable(file, LIST_COLUMNS, rows);
 
-// Picks the agent added that the candidate hasn't approved yet.
-export const waiting = (rows) => rows.filter((r) => r.state === 'open' && r.added_by === 'agent' && r.approved !== 'yes');
+// Picks the candidate hasn't approved yet.
+export const waiting = (rows) => rows.filter((r) => r.state === 'open' && r.approved !== 'yes');
 
 // Rows the agent may apply to now: open and approved (the candidate's own adds are approved).
 export const ready = (rows) => rows.filter((r) => r.state === 'open' && r.approved === 'yes');
@@ -26,12 +26,13 @@ export const ready = (rows) => rows.filter((r) => r.state === 'open' && r.approv
  *   open      on the list already        approved  it was waiting, and the candidate's own add says yes
  *   applied   an application went in     put_back  the candidate wants a skipped role after all
  *   skipped   tried before, so the agent doesn't pick it again
- *   twin      the same title at the same company was applied to or is on the list, and it may be another
- *             opening: the agent looks first
+ *   twin      the same title at the same company, or the same link, was applied to or is on the list, and it
+ *             may be another opening: the agent looks first
  * `force`: the candidate applies again, or it has been checked that this is a different opening. It
  * never puts one posting on the list twice. `twin` on an added row is the row it may be the same as.
+ * `setAside`: the row is added to be skipped at once, so it doesn't wait for anyone.
  */
-export function addRow(rows, { company, role, url = '', by = 'candidate', note = '', date, applications = [], force = false }) {
+export function addRow(rows, { company, role, url = '', by = 'candidate', note = '', date, applications = [], force = false, setAside = false }) {
   if (!company || !role) throw new Error('add needs --company and --role');
   if (!['candidate', 'agent'].includes(by)) throw new Error('--by is candidate or agent');
   const job = { company, role, url };
@@ -59,7 +60,7 @@ export function addRow(rows, { company, role, url = '', by = 'candidate', note =
   }
   const twin = findJob(sent, job, 'likely', 'maybe') ?? findJob(open, job, 'likely', 'maybe') ?? null;
   if (twin && !mine && !force) return { row: twin, added: false, why: 'twin' };
-  if (!mine && waiting(rows).length >= WAITING_MAX) throw new Error(`${WAITING_MAX} picks are already waiting for approval`);
+  if (!mine && !setAside && waiting(rows).length >= WAITING_MAX) throw new Error(`${WAITING_MAX} picks are already waiting for approval`);
   const row = { id: nextId(rows), added: date, company, role, url, added_by: by, note, approved: mine ? 'yes' : 'no', state: 'open', kind: '', reason: '' };
   rows.push(row);
   return { row, added: true, twin };

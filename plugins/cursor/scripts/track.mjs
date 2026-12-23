@@ -8,20 +8,25 @@
 //   due
 //   stats [--json]
 
-import { parseArgs, parseDate, today } from './lib/paths.mjs';
-import { readTracker, writeTracker, nextId, findRows, stats, STATUSES } from './lib/tracker.mjs';
+import { PATHS, parseArgs, parseDate, today } from './lib/paths.mjs';
+import { hold } from './lib/files.mjs';
+import { readTracker, writeTracker, nextId, findRows, isDate, stats, statusOf, STATUSES } from './lib/tracker.mjs';
 import { findJob } from './lib/same-job.mjs';
 
 const [cmd = 'list', ...rest] = process.argv.slice(2);
 const args = parseArgs(rest);
+const fail = (msg) => { console.error(msg); process.exit(1); };
 let rows;
-try { rows = readTracker(); } catch (e) { console.error(e.message); process.exit(1); }
+try {
+  if (['add', 'set', 'note'].includes(cmd)) hold(PATHS.tracker);
+  rows = readTracker();
+} catch (e) { fail(e.message); }
 
 function checkStatus(s) {
-  if (s && !STATUSES.includes(s)) {
-    console.error(`Unknown status "${s}". One of: ${STATUSES.join(', ')}`);
-    process.exit(1);
-  }
+  if (s && !STATUSES.includes(s)) fail(`Unknown status "${s}". One of: ${STATUSES.join(', ')}`);
+}
+function dateOf(s) {
+  try { return s === true ? '' : parseDate(s); } catch (e) { return fail(e.message); }
 }
 
 function show(list) {
@@ -34,7 +39,7 @@ function show(list) {
 
 function getRow(id) {
   const row = rows.find((r) => r.id === String(id));
-  if (!row) { console.error(`No row #${id}. Try: node scripts/track.mjs find <text>`); process.exit(1); }
+  if (!row) fail(`No row #${id}. Try: job-agent track find <text>`);
   return row;
 }
 
@@ -44,29 +49,29 @@ function apply(row) {
   if (args.url) row.url = args.url;
   if (args.report) row.report = args.report;
   if (args.next !== undefined) row.next = args.next === true ? '' : args.next;
-  if (args['next-date'] !== undefined) row.next_date = args['next-date'] === true ? '' : parseDate(args['next-date']);
-  if (args.date) row.date = parseDate(args.date);
+  if (args['next-date'] !== undefined) row.next_date = dateOf(args['next-date']);
+  if (args.date) row.date = dateOf(args.date);
   if (args.notes) row.notes = row.notes ? `${row.notes} | ${args.notes}` : args.notes;
 }
 
 switch (cmd) {
   case 'list': {
     let list = rows;
-    if (args.status) list = list.filter((r) => r.status === args.status);
+    if (args.status) list = list.filter((r) => statusOf(r) === args.status || r.status === args.status);
     if (args.company) list = list.filter((r) => r.company.toLowerCase().includes(String(args.company).toLowerCase()));
     show(list);
     break;
   }
   case 'find': {
     const text = args._.join(' ');
-    if (!text) { console.error('find <text>'); process.exit(1); }
+    if (!text) fail('find <text>');
     show(findRows(rows, text));
     break;
   }
   case 'add': {
-    if (!args.company || !args.role) { console.error('add needs --company and --role'); process.exit(1); }
+    if (!args.company || !args.role) fail('add needs --company and --role');
     const job = { company: String(args.company), role: String(args.role), url: typeof args.url === 'string' ? args.url : '' };
-    const dup = findJob(rows, job, 'same') ?? findJob(rows, job, 'likely');
+    const dup = findJob(rows, job, 'same', 'likely');
     const twin = dup ? null : findJob(rows, job, 'maybe');
     if ((dup || twin) && !args.force) {
       const { id, status, company, role } = dup ?? twin;
@@ -93,7 +98,7 @@ switch (cmd) {
   case 'note': {
     const row = getRow(args._[0]);
     const text = args._.slice(1).join(' ');
-    if (!text) { console.error('note <id> <text>'); process.exit(1); }
+    if (!text) fail('note <id> <text>');
     row.notes = row.notes ? `${row.notes} | ${today()}: ${text}` : `${today()}: ${text}`;
     writeTracker(rows);
     console.log(`Noted on #${row.id}`);
@@ -102,8 +107,10 @@ switch (cmd) {
   case 'due': {
     const t = today();
     const closed = ['rejected', 'withdrawn', 'skipped', 'offer'];
-    show(rows.filter((r) => r.next_date && r.next_date <= t && !closed.includes(r.status))
-      .sort((a, b) => a.next_date.localeCompare(b.next_date)));
+    const due = rows.filter((r) => r.next_date && (!isDate(r.next_date) || r.next_date <= t) && !closed.includes(statusOf(r)));
+    show(due.sort((a, b) => a.next_date.localeCompare(b.next_date)));
+    const unclear = due.find((r) => !isDate(r.next_date));
+    if (unclear) console.log(`"${unclear.next_date}" can be read two ways, or not at all: \`job-agent track set ${unclear.id} --next-date <yyyy-mm-dd>\``);
     break;
   }
   case 'stats': {
@@ -118,6 +125,5 @@ switch (cmd) {
     break;
   }
   default:
-    console.error(`Unknown command "${cmd}". Commands: list, find, add, set, note, due, stats`);
-    process.exit(1);
+    fail(`Unknown command "${cmd}". Commands: list, find, add, set, note, due, stats`);
 }
