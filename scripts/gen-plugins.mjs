@@ -229,6 +229,9 @@ const CLAUDE_REWRITES = {
     ['- await_submit: completed when you submitted and saw the confirmation; otherwise waiting until they say it went in,', '- await_submit: waiting until they say it went in,'],
     [/Connected: if they want you to send the forms and their setting is `me`[^\n]*\n/, 'If they want you to send the forms: in Claude the final Submit is always theirs; prepare each one so that pressing it is all that is left.\n'],
   ],
+  'skills/job-apply/references/logging.md': [
+    [/Once the application went in, record it, [^\n]*\n/, 'Once the candidate says the application went in, record it, so their TrueInterview tracker stays true and the prep plan knows about the role.\n'],
+  ],
   // The sending half of the reference: in Claude the candidate always sends.
   'skills/job-apply/references/submit-gate.md': [
     [/Who sends an application is the candidate's choice on TrueInterview[^\n]*\n/, 'The candidate sends every application. You hand over the answer sheet below, or fill the form and stop before Submit, and they send it. TrueInterview itself never submits anything.\n'],
