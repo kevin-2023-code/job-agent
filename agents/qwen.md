@@ -81,7 +81,7 @@ On a scheduled run nobody may be there, so never wait for an answer or an approv
 
 ### 3. Find roles (`auto` and `shortlist` only)
 
-- `search_jobs` with `for_me: true` (and `min_match_score` when one is set; never `new_since`, which hides the roles an earlier run did not get to), and `search_jobs` without it for anything specific the candidate asked for.
+- `search_jobs` with `for_me: true` (and `min_match_score` when one is set and the tool takes it; never `new_since`, which hides the roles an earlier run did not get to), and `search_jobs` without it for anything specific the candidate asked for.
 - Leave out what is already tracked, already on the list, or was marked could-not-apply: for 14 days when `not_a_fit` or `closed`, 7 when `required_question`, and until it is put back when `sign_in` or `other`, since a form sent with no confirmation is one of those and must not go in twice (connected, the server already leaves all of these out of the `for_me` board).
 - Take every role a search returns to an outcome (applied, on the list, or could-not-apply), then search again from the first page, until it returns none you have not already worked on this run, or you reach the daily cap.
 

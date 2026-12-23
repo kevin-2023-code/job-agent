@@ -47,7 +47,7 @@ Connected: `get_resume`; its `resumes` lists every résumé the candidate keeps 
 
 ## 3. Find roles (`auto` and `shortlist` only)
 
-- Connected: `search_jobs` with `for_me: true` (and `min_match_score` when one is set; never `new_since`, which hides the roles an earlier run did not get to), and `job-agent scan` for companies in `portals.yml`.
+- Connected: `search_jobs` with `for_me: true` (and `min_match_score` when one is set and the tool takes it; never `new_since`, which hides the roles an earlier run did not get to), and `job-agent scan` for companies in `portals.yml`.
 - Local: `job-agent scan`, plus the links waiting in `data/pipeline.md` (scans and links the candidate saved for later).
 - Leave out what is already tracked, already on the list, or was marked could-not-apply: for 14 days when `not_a_fit` or `closed`, 7 when `required_question`, and until it is put back when `sign_in` or `other`, since a form sent with no confirmation is one of those and must not go in twice (connected, the server already leaves all of these out of the `for_me` board).
 - Take every role a search returns to an outcome (applied, on the list, or could-not-apply), then search again from the first page, until it returns none you have not already worked on this run, or you reach the daily cap.
