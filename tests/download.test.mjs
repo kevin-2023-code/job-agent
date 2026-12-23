@@ -18,7 +18,7 @@ async function withFetch(handler, fn) {
 const workspace = () => mkdtempSync(join(tmpdir(), 'job-agent-dl-'));
 
 test('download takes TrueInterview file links and no other', () => {
-  for (const ok of [LINK, 'https://trueinterview.io/files/x.pdf', 'https://files.trueinterview.io/x.pdf']) assert.equal(isFileLink(ok), true, ok);
+  for (const ok of [LINK, 'https://trueinterview.io/files/x.pdf', 'https://trueinterview.io/api/mcp/files/abc?download=Ana_Diaz_Resume.pdf', 'https://files.trueinterview.io/x.pdf']) assert.equal(isFileLink(ok), true, ok);
   for (const no of [
     'http://trueinterview.io/x.pdf', 'https://eviltrueinterview.io/x.pdf', 'https://trueinterview.io.evil.com/x.pdf',
     'https://user:pw@trueinterview.io/x.pdf', 'https://trueinterview.io:8443/x.pdf',

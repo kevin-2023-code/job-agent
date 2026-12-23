@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 // and the skills together.
 const TOOLS = new Set([
   'claim_setup_handoff', 'delete_application', 'delete_context_note', 'draft_answers', 'find_contacts', 'get_account',
-  'get_application_checklist', 'get_company_intel', 'get_job', 'get_my_progress', 'get_playbook',
+  'get_application_checklist', 'get_application_file', 'get_company_intel', 'get_job', 'get_my_progress', 'get_playbook',
   'get_prep_plan', 'get_question', 'get_resume', 'get_shortlist', 'get_trueinterview_resource',
   'list_applications', 'list_contacts', 'list_context_notes', 'list_my_conversations',
   'match_resume_to_job', 'pick_question', 'prepare_application', 'report_application',
