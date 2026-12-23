@@ -4,22 +4,29 @@
 //   add --company C --role R [--url U] [--by candidate|agent] [--note text] [--force]
 //                                         not added when an application for it went in already; an
 //                                         agent pick not when it was skipped either (--force: below)
-//   approve <id> | approve --all          approve an agent pick (or every waiting pick)
-//   done <id>                             applied: leaves the list (log it with `track` too)
-//   skip <id> --kind K [--note text]      couldn't apply; K: sign_in, not_a_fit, required_question, closed, other
+//   approve <id>… | approve --all         approve agent picks (or every waiting pick)
+//   done <id>…                            applied: leaves the list (log it with `track` too)
+//   skip <id>… --kind K [--note text]     couldn't apply; K: sign_in, not_a_fit, required_question, closed, other
 //   skip --company C --role R [--url U] --kind K   the same, for a role that isn't on the list yet
-//   back <id>                             put a skipped row back on the list
-//   remove <id>
+//   back <id>…                            put skipped rows back on the list
+//   remove <id>…
 
-import { PATHS, parseArgs, today } from './lib/paths.mjs';
+import { PATHS, parseArgs, rowIds, today, wrongOption } from './lib/paths.mjs';
 import { readList, writeList, addRow, setSkip, putBack, waiting, ready, SKIP_KINDS, WAITING_MAX } from './lib/apply-list.mjs';
 import { hold } from './lib/files.mjs';
 import { sameLink } from './lib/same-job.mjs';
 import { readTracker } from './lib/tracker.mjs';
 
-const [cmd = 'list', ...rest] = process.argv.slice(2);
+const words = process.argv.slice(2);
+const [cmd, ...rest] = !words.length || words[0].startsWith('--') ? ['list', ...words] : words; // `job-agent list --all`
 const args = parseArgs(rest);
 const fail = (msg) => { console.error(msg); process.exit(1); };
+const OPTIONS = { list: 'all', add: 'company= role= url= by= note= force', approve: 'all', done: '', skip: 'kind= note= company= role= url=', back: '', remove: '' };
+if (args.notes !== undefined && args.note === undefined) { args.note = args.notes; delete args.notes; } // the tracker's word for it
+if (OPTIONS[cmd] !== undefined) {
+  const wrong = wrongOption(args, OPTIONS[cmd]);
+  if (wrong) fail(`${wrong} Nothing was changed.`);
+}
 let rows;
 try {
   if (cmd !== 'list') hold(PATHS.applyList);
@@ -37,10 +44,11 @@ function show(list) {
   }
 }
 
-function getRow(id) {
-  const row = rows.find((r) => r.id === String(id));
-  if (!row) fail(`No row #${id}. Try: job-agent list --all`);
-  return row;
+// All of them or none: a number that isn't there changes nothing.
+const ids = rowIds(args._);
+function getRows() {
+  if (!ids.length) fail(`${cmd} needs a row's number. Try: job-agent list --all`);
+  return ids.map((id) => rows.find((r) => r.id === id) ?? fail(`No row #${id}. Nothing was changed. Try: job-agent list --all`));
 }
 const text = (v) => (typeof v === 'string' ? v : '');
 const given = () => ({ company: text(args.company), role: text(args.role), url: text(args.url), date: today(), applications: readTracker() });
@@ -55,6 +63,7 @@ try {
       break;
     }
     case 'add': {
+      if (args._.length) fail(`"${args._.join(' ')}" belongs to no option: put quotes around a value with spaces. Nothing was changed.`);
       const { row, added, changed, why, twin } = addRow(rows, { ...given(), by: args.by || 'candidate', note: text(args.note), force: Boolean(args.force) });
       if (added || changed) writeList(rows);
       const like = (r) => `${sameLink(r, { url: text(args.url) }) ? 'This link' : 'This title at this company'} ${r.state === 'open' ? `is on the list already: #${r.id} ${r.company} — ${r.role}` : `was applied to before: ${sent(r)}`}`;
@@ -72,40 +81,41 @@ try {
       break;
     }
     case 'approve': {
-      const list = args.all ? waiting(rows) : [getRow(args._[0])];
+      if (args.all && (args.all !== true || ids.length)) fail('approve takes numbers, or --all for every pick that waits: not both. Nothing was approved.');
+      const list = args.all ? waiting(rows) : getRows();
       for (const r of list) r.approved = 'yes';
       writeList(rows);
-      console.log(`Approved ${list.length}`);
+      console.log(`Approved ${list.map((r) => `#${r.id}`).join(', ') || 'none: no pick is waiting'}`);
       break;
     }
     case 'done': {
-      const row = getRow(args._[0]);
-      row.state = 'done';
+      const list = getRows();
+      for (const r of list) r.state = 'done';
       writeList(rows);
-      console.log(`#${row.id} done`);
+      console.log(`${list.map((r) => `#${r.id}`).join(', ')} done`);
       break;
     }
     case 'skip': {
-      if (typeof args.kind !== 'string' || !(args._[0] || args.company)) fail(`skip <id> --kind <${SKIP_KINDS.join('|')}> [--note text], or --company C --role R [--url U] in place of the id`);
-      const { row, why } = args._[0] ? { row: getRow(args._[0]) } : addRow(rows, { ...given(), by: 'agent', force: true, setAside: true });
+      if (typeof args.kind !== 'string' || !(ids.length || args.company)) fail(`skip <id> --kind <${SKIP_KINDS.join('|')}> [--note text], or --company C --role R [--url U] in place of the id`);
+      const { row, why } = ids.length ? {} : addRow(rows, { ...given(), by: 'agent', force: true, setAside: true });
       if (why === 'applied') fail(`Not set aside: an application for this posting went in already: ${sent(row)}.`);
-      setSkip(row, args.kind, text(args.note));
+      const list = row ? [row] : getRows();
+      for (const r of list) setSkip(r, args.kind, text(args.note));
       writeList(rows);
-      show([row]);
+      show(list);
       break;
     }
     case 'back': {
-      const row = getRow(args._[0]);
-      putBack(row);
+      const list = getRows();
+      list.forEach(putBack);
       writeList(rows);
-      show([row]);
+      show(list);
       break;
     }
     case 'remove': {
-      const row = getRow(args._[0]);
-      rows.splice(rows.indexOf(row), 1);
-      writeList(rows);
-      console.log(`Removed #${row.id}`);
+      const list = getRows();
+      writeList(rows.filter((r) => !list.includes(r)));
+      console.log(`Removed ${list.map((r) => `#${r.id}`).join(', ')}`);
       break;
     }
     default:

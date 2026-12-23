@@ -7,7 +7,7 @@ import { dirname } from 'node:path';
 import { PATHS, readYaml, parseArgs, today } from './lib/paths.mjs';
 import { FETCHERS } from './lib/boards.mjs';
 import { hold, writeWhole } from './lib/files.mjs';
-import { matchesFilters, strangePlaces, unknownPlaces } from './lib/match.mjs';
+import { listOf, matchesFilters, strangePlaces, unknownPlaces } from './lib/match.mjs';
 import { readList } from './lib/apply-list.mjs';
 import { linkKey } from './lib/liveness.mjs';
 import { readTracker } from './lib/tracker.mjs';
@@ -21,6 +21,8 @@ if (!portals) {
 }
 
 const filters = { ...(portals.filters ?? {}) };
+// "title_include: engineer, data" is two words, while "Berlin, Germany" is one place.
+for (const key of ['title_include', 'title_exclude']) if (typeof filters[key] === 'string') filters[key] = filters[key].split(',');
 if (args.days) filters.max_age_days = Number(args.days);
 const maxAge = Number(filters.max_age_days) || 0;
 
@@ -44,7 +46,7 @@ const known = new Set(onFile.map((r) => r.url).filter(Boolean).map(linkKey));
 const results = [];
 const errors = [];
 const elsewhere = new Map(); // places left out because this script doesn't know where they are
-let strange = (Array.isArray(filters.locations) ? filters.locations : []).map(String); // places asked for that no posting is in and this script doesn't know
+let strange = listOf(filters.locations); // places asked for that no posting is in and this script doesn't know
 const CONCURRENCY = 4;
 // An agent's shell often stops a command after two minutes, and what it had found would be lost.
 const until = Date.now() + 100_000;
@@ -71,6 +73,10 @@ async function worker() {
 await Promise.all(Array.from({ length: Math.min(CONCURRENCY, companies.length) }, worker));
 results.sort((a, b) => a.company.localeCompare(b.company));
 
+let problem = '';
+if (!args['dry-run'] && results.some((r) => r.fresh.length)) {
+  try { save(); } catch (e) { problem = e.message; } // what was found is shown all the same
+}
 const fresh = results.flatMap((r) => r.fresh);
 const unknown = [...elsewhere].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 if (!results.length) strange = [];
@@ -89,11 +95,19 @@ if (args.json) {
     console.log(`\nLeft out, because this script can't tell where they are: ${unknown.slice(0, 8).map(([p, n]) => `${p} (${n})`).join(', ')}${unknown.length > 8 ? ` and ${unknown.length - 8} more` : ''}. A place the candidate wants goes into \`locations\` by name.`);
   }
   if (strange.length) console.log(`\nNo posting and no place this script knows is called ${strange.map((l) => `"${l}"`).join(', ')}, as \`locations\` in portals.yml has it: check the spelling, or give its English name.`);
-  console.log(`\n${fresh.length} new posting(s)${args['dry-run'] ? ' (dry run, nothing written)' : fresh.length ? ` → ${PATHS.pipeline}` : ''}`);
+  console.log(`\n${fresh.length} new posting(s)${args['dry-run'] ? ' (dry run, nothing written)' : fresh.length && !problem ? ` → ${PATHS.pipeline}` : ''}`);
 }
+if (problem) console.error(`Not saved: ${problem}`);
+if (problem || (errors.length && !results.length)) process.exit(1);
 
-if (!args['dry-run'] && fresh.length) {
-  mkdirSync(dirname(PATHS.pipeline), { recursive: true });
+// The new postings into data/pipeline.md and data/seen.json, without those another scan has put there since.
+function save() {
+  hold(PATHS.seen);
+  const before = readSeen(PATHS.seen);
+  const already = new Set(before.map(seenId));
+  if (!args.all) for (const r of results) r.fresh = r.fresh.filter((j) => !already.has(j.id));
+  const fresh = results.flatMap((r) => r.fresh);
+  if (!fresh.length) return;
   if (!existsSync(PATHS.pipeline)) {
     writeFileSync(PATHS.pipeline, '# Pipeline\n\nNew postings from `job-agent scan`, one block per scan, newest postings first. Triage with the job-evaluate skill.\n');
   }
@@ -102,9 +116,7 @@ if (!args['dry-run'] && fresh.length) {
   const link = (url) => url.replace(/[()<>[\]]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
   const lines = fresh
     .sort((a, b) => (b.posted || '').localeCompare(a.posted || ''))
-    .map((j) => `- [ ] **${text(j.company)}** — [${text(j.title)}](${link(j.url)}) · ${text(j.location) || 'location n/a'}${j.posted ? ` · posted ${j.posted}` : ''}${j.salary ? ` · ${j.salary}` : ''}`);
+    .map((j) => `- [ ] **${text(j.company)}** — ${j.url ? `[${text(j.title)}](${link(j.url)})` : text(j.title)} · ${text(j.location) || 'location n/a'}${j.posted ? ` · posted ${j.posted}` : ''}${j.salary ? ` · ${j.salary}` : ''}`);
   appendFileSync(PATHS.pipeline, `\n## Scan ${today()}\n\n${lines.join('\n')}\n`);
-  hold(PATHS.seen);
-  writeWhole(PATHS.seen, formatSeen(rememberSeen(readSeen(PATHS.seen), fresh, today()))); // another scan may have written since
+  writeWhole(PATHS.seen, formatSeen(rememberSeen(before, fresh, today())));
 }
-if (errors.length && !results.length) process.exit(1);

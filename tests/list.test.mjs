@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { addRow, readList, setSkip } from '../scripts/lib/apply-list.mjs';
 import { namesPosting } from '../scripts/lib/liveness.mjs';
 import { PKG_ROOT } from '../scripts/lib/paths.mjs';
@@ -137,6 +138,10 @@ test('a status typed by hand counts as what it says, and an unknown one as appli
   for (const [typed, is] of Object.entries({
     interviewing: 'interview', 'phone screen': 'screen', 'offer accepted': 'offer', 'rejected (email)': 'rejected', hired: 'offer', 'in process': 'applied', 'no reply': 'ghosted', '面试中': 'interview', '已拒': 'rejected', '已投递': 'applied',
     '': 'evaluated', saved: 'evaluated', 'to apply': 'evaluated', 'not applied yet': 'evaluated', '待投递': 'evaluated', 'not interested': 'skipped', '不投了': 'skipped', ghosted: 'ghosted',
+    // The word that says it went in decides, whatever stands beside it, and "not applied" is no "applied".
+    'passed phone screen': 'screen', 'passed first round': 'interview', 'online assessment passed': 'screen', 'applied - recruiter interested': 'screen', 'applied (saved pdf)': 'applied', 'applied, wish me luck': 'applied', 'applied, todo: follow up': 'applied', 'saved - applied 12/3': 'applied',
+    "haven't applied yet": 'evaluated', 'to be submitted': 'evaluated', 'apply by Friday': 'evaluated', 'easy apply': 'applied', 'saved (on-site only)': 'evaluated', 'skipped (on-site only)': 'skipped', 'no offer': 'rejected', 'offer declined': 'offer', 'not interested after phone screen': 'withdrawn',
+    'interview → rejected': 'rejected', 'passed on it': 'skipped', 'via recruiter': 'applied', '-': 'evaluated', '还没投': 'evaluated', '不想投了': 'skipped', '已投，等回复': 'applied', '已投递 未回复': 'ghosted', '一面通过': 'interview', '挂了': 'rejected',
   })) assert.equal(statusOf({ status: typed }), is, typed);
   assert.equal(add([], { by: 'agent', applications: [sent({ status: 'phone screen' })] }).why, 'applied');
   const s = stats([sent({ status: 'interviewing', grade: 'B' }), sent({ status: 'applied', grade: 'B' }), sent({ status: 'saved' })]);
@@ -259,11 +264,32 @@ test('commands that run at the same moment lose nothing', async () => {
   const tracker = readTracker(join(ws.home, 'data', 'applications.tsv'));
   assert.deepEqual([tracker.length, new Set(tracker.map((r) => r.id)).size, readList(join(ws.home, 'data', 'apply-list.tsv')).length], [66, 66, 6]);
   assert.deepEqual(readdirSync(join(ws.home, 'data')).sort(), ['applications.tsv', 'apply-list.tsv'], 'nothing is left lying about');
-  // What a killed command left behind holds nobody up.
-  const lock = join(ws.home, 'data', 'applications.tsv.lock');
-  writeFileSync(lock, '');
-  utimesSync(lock, new Date(0), new Date(0));
-  assert.equal(ws.run('track.mjs', 'note', '1', 'x').status, 0);
+});
+
+test('what a killed command left behind holds nobody up, and what a living one holds is waited for', async () => {
+  const ws = workspace({ tracker: TSV([['1', '2026-11-02', 'Acme', 'Engineer', 'applied', '', '', '', '', '', '']]) });
+  const [file, lock] = [join(ws.home, 'data', 'applications.tsv'), join(ws.home, 'data', 'applications.tsv.lock')];
+  const gone = spawnSync(process.execPath, ['-e', 'console.log(process.pid)'], { encoding: 'utf8' }).stdout.trim();
+  writeFileSync(lock, `${gone} ${hostname()} x`);
+  // Several at once find it, and none of them clears away the lock another has just taken.
+  const start = (...args) => new Promise((done) => { spawn(process.execPath, [join(PKG_ROOT, 'scripts', 'track.mjs'), ...args], { env: { ...process.env, JOB_AGENT_HOME: ws.home }, stdio: 'ignore' }).on('close', done); });
+  assert.deepEqual(await Promise.all(Array.from({ length: 6 }, (_, i) => start('add', '--company', `Co ${i}`, '--role', 'Engineer'))), Array(6).fill(0));
+  assert.deepEqual([readTracker(file).length, readdirSync(join(ws.home, 'data'))], [7, ['applications.tsv']]);
+  // A lock is its command's as long as that one runs, or may run on another computer: a second command gives up and says which file it is.
+  const code = `import { hold, writeWhole } from ${JSON.stringify(pathToFileURL(join(PKG_ROOT, 'scripts', 'lib', 'files.mjs')).href)}; import { writeFileSync } from 'node:fs';`;
+  const lib = (then) => spawnSync(process.execPath, ['--input-type=module', '-e', `${code} const file = ${JSON.stringify(file)}; try { ${then} } catch (e) { console.log(e.message); }`], { encoding: 'utf8' }).stdout.trim();
+  const before = readFileSync(file, 'utf8');
+  for (const owner of [`${process.pid} ${hostname()} x`, '1 another-computer x', '']) {
+    writeFileSync(lock, owner);
+    const said = lib('hold(file, { waitMs: 150, leftMs: 600 }); writeWhole(file, "mine");');
+    assert.match(said, /is in use by another command\. Nothing was changed: try again\. If no other one is running, delete .*applications\.tsv\.lock\.$/, owner);
+    assert.deepEqual([readFileSync(file, 'utf8'), readFileSync(lock, 'utf8')], [before, owner]);
+  }
+  assert.equal(lib('hold(file, { waitMs: 3000, leftMs: 100 }); console.log("held");'), 'held', 'nobody touched it for longer than any command takes');
+  assert.equal(existsSync(lock), false);
+  // One that stood still for so long that its lock was given to another neither writes nor takes the other's away.
+  assert.match(lib('hold(file); writeFileSync(`${file}.lock`, "2 other x"); writeWhole(file, "mine");'), /was changed by another command while this one stood still\. Nothing was written: try again\.$/);
+  assert.deepEqual([readFileSync(file, 'utf8'), readFileSync(lock, 'utf8')], [before, '2 other x']);
 });
 
 test('a table kept elsewhere stays a link, and a private one private', { skip: process.platform === 'win32' }, () => {
@@ -276,6 +302,54 @@ test('a table kept elsewhere stays a link, and a private one private', { skip: p
   assert.ok(lstatSync(join(ws.home, 'data', 'applications.tsv')).isSymbolicLink());
   assert.match(readFileSync(real, 'utf8'), /called/);
   assert.equal(statSync(real).mode & 0o777, 0o600);
+  chmodSync(real, 0o664);
+  assert.equal(ws.run('track.mjs', 'note', '1', 'called again').status, 0);
+  assert.equal(statSync(real).mode & 0o777, 0o664, 'one shared with a group stays shared');
+  if (process.getuid?.() === 0) return; // the administrator writes to a read-only file as well
+  chmodSync(real, 0o444);
+  assert.equal(ws.run('track.mjs', 'note', '1', 'x').status, 1);
+});
+
+test('a row typed or copied by hand gets a number of its own, and a command changes the row it names', () => {
+  const ws = workspace({ tracker: TSV([['1', '2026-11-02', 'Acme', 'Engineer', 'applied'], ['', '2026-11-03', 'Globex', 'Engineer', 'applied'], ['1', '2026-11-04', 'Initech', 'Engineer', 'applied'], ['7', '2026-11-05', 'Umbrella', 'Engineer', 'applied']]) });
+  const file = join(ws.home, 'data', 'applications.tsv');
+  const rows = () => readTracker(file).map((r) => `${r.id} ${r.company} ${r.status}`);
+  assert.deepEqual(rows(), ['1 Acme applied', '8 Globex applied', '9 Initech applied', '7 Umbrella applied']);
+  assert.match(ws.run('track.mjs', 'set', '9', '--status', 'interview').stdout, /#9 .*Initech/);
+  assert.deepEqual(rows(), ['1 Acme applied', '8 Globex applied', '9 Initech interview', '7 Umbrella applied']);
+  assert.match(ws.read('data', 'applications.tsv'), /^8\t2026-11-03\tGlobex\t/m, 'and keeps it from then on');
+});
+
+test('an option nobody knows, or several rows at once: all of it is done, or nothing', () => {
+  const ws = workspace({ tracker: TSV([1, 2, 3].map((i) => [`${i}`, '2026-11-02', `Co ${i}`, 'Engineer', 'applied', '', '', '', '', '', ''])) });
+  const [track, list] = [(...args) => ws.run('track.mjs', ...args), (...args) => ws.run('apply-list.mjs', ...args)];
+  const statuses = () => readTracker(join(ws.home, 'data', 'applications.tsv')).map((r) => r.status);
+  for (const [args, said] of [
+    [['set', '1', '--state', 'offer'], /^There is no option --state here\. Options: --status, .*Nothing was changed\.$/m], [['set', '1', '--status'], /^--status needs a value\. Nothing was changed\.$/m],
+    [['set', '1', '9', '--status', 'offer'], /^No row #9\. Nothing was changed\./m], [['set', '--status', 'offer'], /^set needs a row's number\./m], [['set', '1'], /^What should change\? Options: --status/m],
+    [['add', '--company', 'Acme', 'Labs', '--role', 'Engineer'], /^"Labs" belongs to no option: put quotes around a value with spaces\. Nothing was changed\.$/m],
+  ]) {
+    const r = track(...args);
+    assert.equal(r.status, 1, args.join(' '));
+    assert.match(r.stderr, said);
+  }
+  assert.deepEqual(statuses(), ['applied', 'applied', 'applied']);
+  assert.equal(track('set', '1,#3', '--status=rejected', '--note', 'by email').status, 0);
+  assert.deepEqual([statuses(), readTracker(join(ws.home, 'data', 'applications.tsv')).map((r) => r.notes)], [['rejected', 'applied', 'rejected'], ['by email', '', 'by email']]);
+  assert.match(track('--status', 'rejected').stdout, /Co 1[^]*Co 3/, 'no verb: the list');
+
+  for (const n of [1, 2, 3]) list('add', '--company', `New ${n}`, '--role', 'Engineer', '--by', 'agent', '--notes', `pick ${n}`);
+  assert.match(list().stdout, /New 1 — Engineer.*waiting for approval/);
+  assert.match(list('approve', '1', '4').stderr, /^No row #4\. Nothing was changed\./m);
+  assert.match(list('approve', '--all', '1').stderr, /^approve takes numbers, or --all for every pick that waits: not both\. Nothing was approved\.$/m);
+  assert.match(list('done', '1', '--status', 'x').stderr, /^There is no option --status here\. Nothing was changed\.$/m);
+  assert.deepEqual(readList(join(ws.home, 'data', 'apply-list.tsv')).map((r) => [r.approved, r.state, r.note]), [['no', 'open', 'pick 1'], ['no', 'open', 'pick 2'], ['no', 'open', 'pick 3']]);
+  assert.match(list('approve', '1', '2').stdout, /^Approved #1, #2$/m);
+  assert.match(list('done', '1', '2').stdout, /^#1, #2 done$/m);
+  assert.doesNotMatch(list().stdout, /New 1/);
+  assert.match(list('--all').stdout, /New 1/, 'no verb: the list');
+  assert.match(list('remove', '1', '3').stdout, /^Removed #1, #3$/m);
+  assert.match(list('approve', '--all').stdout, /^Approved none: no pick is waiting$/m);
 });
 
 test('job-agent list: a role set aside in one step, a row typed by hand, one link and another title', () => {

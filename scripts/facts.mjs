@@ -10,14 +10,15 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
 import { EXAMPLE_CONTACTS, isExample, ownStories } from './lib/example.mjs';
 import { PATHS, WORKSPACE, ws } from './lib/paths.mjs';
-import { careerRecords, checkDraft, draftText, languageOf, profileRecords, readRecords, storyRecords } from './lib/facts.mjs';
+import { draftText } from './lib/answers.mjs';
+import { careerRecords, checkDraft, languageOf, profileRecords, readRecords, storyRecords } from './lib/facts.mjs';
 
 const USAGE = `job-agent facts <draft>… [--source <file>]… [--posting <file>] [--json]
 
 Is everything a CV, a letter or an answer states in the candidate's own records? Looks up each
-figure, date, contact detail and degree, the names in the text, and in a CV the titles, employers,
-schools and skills. A draft is Markdown, plain text, or what tailor_resume or write_cover_letter
-answered, saved to a file as it came.
+figure, date, contact detail and degree, the level of a language or a certificate, the names in the
+text, and in a CV the titles, employers, schools and skills. A draft is Markdown, plain text, or what
+tailor_resume or write_cover_letter answered, saved to a file as it came.
 
 Records: profile/cv.md, profile/resumes/, profile/career.md, profile/profile.yml and the settled
 figures in profile/stories.md, plus every --source: what get_resume answered, saved to a file as it

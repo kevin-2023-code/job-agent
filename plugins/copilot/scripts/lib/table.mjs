@@ -28,6 +28,15 @@ function cellsOf(text) {
   return lines.filter((cells) => cells.some((c) => c.trim()));
 }
 
+// A row the candidate typed or copied has no id, or another row's: it gets the next one, so that a command
+// changes the row it was meant for. The same rows get the same ids until one of them is written.
+function numbered(rows) {
+  const taken = new Set();
+  const own = rows.map((r) => { const id = r.id.trim(); const is = id !== '' && !taken.has(id); taken.add(id); return is ? id : ''; });
+  let next = Number(nextId(rows));
+  return rows.map((r, i) => ({ ...r, id: own[i] || String(next++) }));
+}
+
 /** The rows of a table, each an object by column; `needs` are the columns it can't be read without. */
 export function readTable(file, needs) {
   if (!existsSync(file)) return [];
@@ -38,13 +47,13 @@ export function readTable(file, needs) {
   if (missing.length) {
     throw refused(file, `its first line has no column ${missing.map((c) => `"${c}"`).join(', ')}. It should be tab-separated text; a spreadsheet may have saved it as CSV`, 'Save it as tab-separated text again');
   }
-  return lines.map((cells) => {
+  return numbered(lines.map((cells) => {
     const row = {};
     for (const [i, c] of columns.entries()) if (c && columns.indexOf(c) === i) row[c] = cells[i] ?? '';
     // What stands in a column without a name, or under a name used twice, is kept too.
     cells.forEach((v, i) => { if (v.trim() && (!columns[i] || columns.indexOf(columns[i]) !== i)) row[`column ${i + 1}`] = v; });
     return row;
-  });
+  }));
 }
 
 export function writeTable(file, columns, rows) {

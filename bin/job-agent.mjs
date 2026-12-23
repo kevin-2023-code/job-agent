@@ -62,7 +62,7 @@ Reads the public job boards of the companies in portals.yml and adds new posting
   list [--status s] [--company c]
   find <text>
   add --company C --role R [--url U] [--status s] [--grade G] [--report path] [--next text] [--next-date d] [--notes text]
-  set <id> [--status s] [--grade G] [--url U] [--report path] [--next text] [--next-date d] [--date d]
+  set <id>… [--status s] [--grade G] [--url U] [--report path] [--next text] [--next-date d] [--date d] [--notes text]
   note <id> <text>
   due
   stats [--json]`,
@@ -70,12 +70,12 @@ Reads the public job boards of the companies in portals.yml and adds new posting
 
   list [--all]                          the open rows (--all: done and skipped too)
   add --company C --role R [--url U] [--by candidate|agent] [--note text] [--force]
-  approve <id> | approve --all          say yes to an agent's pick, or to every one waiting
-  done <id>                             applied to: it leaves the list
-  skip <id> --kind K [--note text]      not applied to; K is sign_in, not_a_fit, required_question, closed or other
+  approve <id>… | approve --all         say yes to an agent's picks, or to every one waiting
+  done <id>…                            applied to: they leave the list
+  skip <id>… --kind K [--note text]     not applied to; K is sign_in, not_a_fit, required_question, closed or other
   skip --company C --role R [--url U] --kind K [--note text]    the same for a role that isn't on the list yet
-  back <id>                             put a skipped row back
-  remove <id>`,
+  back <id>…                            put skipped rows back
+  remove <id>…`,
   agent: `job-agent agent                               the agents it knows
 job-agent agent <id> [--time 8:00am]          the setup steps for one, with the message a chat agent needs
 job-agent agent <id> --message                only that message`,

@@ -27,6 +27,15 @@ test('one word, however it is spaced', () => {
   all((t) => hasKeyword(t, 'full stack'), [['Fullstack Engineer', true], ['Full-Stack Developer', true]]);
 });
 
+test('one word under its other name', () => {
+  all((t) => hasKeyword(t, 'ML engineer'), [['Machine Learning Engineer', true], ['Senior ML Engineer', true], ['HTML Engineer', false]]);
+  all((t) => hasKeyword(t, 'Go'), [['Golang Developer', true], ['Go Developer', true], ['Google Cloud Engineer', false], ['Mongo DBA', false]]);
+  all((t) => hasKeyword(t, 'senior engineer'), [['Sr. Engineer', true], ['Sr Engineer', true], ['Junior Engineer', false]]);
+  all((t) => hasKeyword(t, 'Node.js'), [['NodeJS Developer', true], ['Node Developer', true]]);
+  assert.equal(matchesFilters({ title: 'Sr. Data Engineer' }, { title_exclude: ['senior'] }), false);
+  assert.equal(matchesFilters({ title: 'Data Engineer' }, { title_exclude: 'senior' }), true, 'a filter without its brackets');
+});
+
 const placed = (cases) => { for (const [want, list] of Object.entries(cases)) all((t) => inPlace(t, want), list); };
 
 test('a place answers to its other names, and a country to its cities and states', () => {
@@ -57,6 +66,14 @@ test('a place answers to its other names, and a country to its cities and states
     'Los Angeles': [['LA', true], ['LA, CA', true], ['New Orleans, LA', false]],
     'Bay Area': [['Sunnyvale', true], ['San Diego', false]],
     'Bosnia and Herzegovina': [['Sarajevo', true], ['Sarajevo, Bosnia and Herzegovina', true]],
+  });
+});
+
+test('the short names people give a city, and the cities a name for an area takes in', () => {
+  placed({
+    California: [['SoCal', true], ['Mt View', true]], 'New York, NY': [['Queens', true], ['Long Island City, NY', true], ['Long Island, NY', false]], 'New York': [['Long Island', true]], Pennsylvania: [['Philly', true]],
+    'Fort Worth': [['Ft. Worth, TX', true], ['DFW', true]], Dallas: [['DFW Metroplex', true], ['Dallas/Fort Worth', true]], Illinois: [['Chicagoland', true]], Minnesota: [['Twin Cities', true]],
+    Raleigh: [['Research Triangle Park, NC', true], ['RTP, NC', true], ['Charlotte, NC', false]], Seattle: [['Puget Sound', true]], Canada: [['GTA', true]], 'Washington, DC': [['District of Columbia', true]], Texas: [['DFW', true]],
   });
 });
 

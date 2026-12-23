@@ -21,11 +21,14 @@ function matchesPlace(job, wanted) {
   return named.some((at) => asked.some((want) => fits(at, want)));
 }
 
+/** A filter as a list, also when it was written without the brackets or dashes of one: "locations: Germany". */
+export const listOf = (value) => [value ?? []].flat().map((v) => String(v ?? '').trim()).filter(Boolean);
+
 export function matchesFilters(job, filters = {}, now = new Date()) {
-  const inc = filters.title_include ?? [];
+  const inc = listOf(filters.title_include);
   if (inc.length && !inc.some((k) => hasKeyword(job.title, k))) return false;
-  if ((filters.title_exclude ?? []).some((k) => hasWord(job.title, k))) return false;
-  const locs = filters.locations ?? [];
+  if (listOf(filters.title_exclude).some((k) => hasWord(job.title, k))) return false;
+  const locs = listOf(filters.locations);
   if (locs.length && !locs.some((k) => matchesPlace(job, k))) return false;
 
   const maxAge = Number(filters.max_age_days ?? 0);
@@ -47,9 +50,9 @@ export const strangePlaces = (jobs, wanted) => wanted.filter((l) => {
  * doesn't know and the filters ask for a state, a country or a region it may lie in: [{ place, postings }].
  */
 export function unknownPlaces(jobs, filters = {}, now = new Date()) {
-  const { locations = [], ...others } = filters;
+  const { locations, ...others } = filters;
   const isWide = (l) => !placeIsRemote(l) && readPlaces(l).some((want) => !want.cities.size && !want.rest);
-  if (!(locations ?? []).some(isWide)) return [];
+  if (!listOf(locations).some(isWide)) return [];
   const count = new Map();
   for (const job of jobs) {
     if (!readPlaces(job.location).some((at) => at.unknown)) continue;

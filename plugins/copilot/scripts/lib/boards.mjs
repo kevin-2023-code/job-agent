@@ -48,7 +48,9 @@ async function getJson(url, { timeoutMs = TIMEOUT_MS, waitMs = 1500, until = Inf
       if (limited) stillLimited.add(host);
       throw err;
     }
-    await sleep(Math.max(after * 1000, waits[attempt] * waitMs));
+    const ms = Math.max(after * 1000, waits[attempt] * waitMs);
+    if (Date.now() + ms >= until) throw err;
+    await sleep(ms);
   }
 }
 
@@ -67,7 +69,7 @@ const iso = (v) => {
 };
 // Text from a board, safe to print and to write in a list: no control characters.
 const clean = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim() : '');
-const https = (v) => (typeof v === 'string' && /^https:\/\/\S+$/.test(v) ? v : '');
+const web = (v) => (typeof v === 'string' && /^https?:\/\/\S+$/.test(v) ? v : ''); // a company's own page may have no https
 const arr = (v) => (Array.isArray(v) ? v : []);
 const places = (list) => [...new Set(arr(list).map(clean).filter(Boolean))].join(' • ');
 const line = (...parts) => [...new Set(parts.map(clean).filter(Boolean))].join(', ');
@@ -116,9 +118,9 @@ export const BOARDS = {
   greenhouse: {
     prefix: 'gh',
     url: (b) => `https://boards-api.greenhouse.io/v1/boards/${b}/jobs`,
-    read: (j) => (Array.isArray(j?.jobs) ? j.jobs.map((x) => {
+    read: (j, board) => (Array.isArray(j?.jobs) ? j.jobs.map((x) => {
       const [title, location] = [clean(x?.title), clean(x?.location?.name)];
-      return { key: x?.id, title, location, url: https(x?.absolute_url), posted: iso(x?.first_published ?? x?.updated_at), remote: isRemote({ location, title }), salary: '' };
+      return { key: x?.id, title, location, url: web(x?.absolute_url) || `https://boards.greenhouse.io/${board}/jobs/${x?.id}`, posted: iso(x?.first_published ?? x?.updated_at), remote: isRemote({ location, title }), salary: '' };
     }) : null),
   },
   lever: {
@@ -126,21 +128,21 @@ export const BOARDS = {
     url: (b) => `https://api.lever.co/v0/postings/${b}?mode=json`,
     // Its European customers' boards are on a host of their own.
     elsewhere: (url) => url.replace('api.lever.co', 'api.eu.lever.co'),
-    read: (j) => (Array.isArray(j) ? j.map((x) => {
+    read: (j, board) => (Array.isArray(j) ? j.map((x) => {
       const title = clean(x?.text);
       const location = places(x?.categories?.allLocations) || clean(x?.categories?.location);
-      return { key: x?.id, title, location, url: https(x?.hostedUrl), posted: iso(x?.createdAt), remote: isRemote({ workplace: x?.workplaceType, location, title }), salary: leverPay(x ?? {}) };
+      return { key: x?.id, title, location, url: web(x?.hostedUrl) || `https://jobs.lever.co/${board}/${x?.id}`, posted: iso(x?.createdAt), remote: isRemote({ workplace: x?.workplaceType, location, title }), salary: leverPay(x ?? {}) };
     }) : null),
   },
   ashby: {
     prefix: 'ab',
     slow: true,
     url: (b) => `https://api.ashbyhq.com/posting-api/job-board/${b}?includeCompensation=true`,
-    read: (j) => (Array.isArray(j?.jobs) ? j.jobs.filter((x) => x?.isListed !== false).map((x) => {
+    read: (j, board) => (Array.isArray(j?.jobs) ? j.jobs.filter((x) => x?.isListed !== false).map((x) => {
       const title = clean(x?.title);
       const location = places([x?.location, ...arr(x?.secondaryLocations).map((s) => s?.location)]);
       return {
-        key: x?.id, title, location, url: https(x?.jobUrl), posted: iso(x?.publishedAt),
+        key: x?.id, title, location, url: web(x?.jobUrl) || `https://jobs.ashbyhq.com/${board}/${x?.id}`, posted: iso(x?.publishedAt),
         remote: isRemote({ workplace: x?.workplaceType, flag: x?.isRemote, location, title }),
         salary: clean(x?.compensation?.scrapeableCompensationSalarySummary),
       };
@@ -195,7 +197,7 @@ export const BOARDS = {
       const title = clean(x?.title);
       const all = arr(x?.locations).map((l) => line(l?.city || l?.name, l?.country));
       const location = (all.length > 1 && places(all)) || clean(x?.location) || line(x?.city, x?.country);
-      const page = https(x?.careers_url) || https(x?.url);
+      const page = web(x?.careers_url) || web(x?.url);
       const slug = clean(x?.slug) || (/\/o\/([^/?#]+)/.exec(page)?.[1] ?? '');
       return {
         // The vendor's own address, which leads to the company's: `check` can ask about that one.

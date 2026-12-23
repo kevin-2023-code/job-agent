@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PKG_ROOT } from '../scripts/lib/paths.mjs';
@@ -52,6 +52,46 @@ test('a scan says which boards it did not read, and why', () => {
   assert.match(stdout, /Not reached: api\.lever\.co\. An agent in the cloud/, 'a slow vendor needs no network setting');
   watch('workable');
   assert.match(scan().stdout, /Not reached: apply\.workable\.com\. An agent in the cloud/, 'but when nobody answers it may');
+});
+
+test('a filter written without its brackets is a list of one, and a title filter splits at its commas', () => {
+  const ws = mkdtempSync(join(tmpdir(), 'ja-scan-'));
+  const found = (filters) => {
+    writeFileSync(join(ws, 'portals.yml'), `filters:\n${filters}companies:\n  - { name: Acme, ats: greenhouse, board: acme }\n`);
+    const { stdout, stderr } = run(ws, board, '--json', '--dry-run');
+    assert.equal(stderr, '');
+    return JSON.parse(stdout).new.map((j) => `${j.title}, ${j.location}`).sort();
+  };
+  assert.deepEqual(found('  locations: Germany\n'), ['Backend Engineer, Berlin', 'Cook, Berlin', 'Data Engineer, Remote - EMEA', 'ML Engineer, München']);
+  assert.deepEqual(found('  locations: Berlin, Germany\n  title_exclude: cook\n'), ['Backend Engineer, Berlin'], 'one place');
+  assert.deepEqual(found('  title_include: data, ML engineer\n'), ['Data Engineer, Remote - EMEA', 'ML Engineer, München']);
+});
+
+test('two scans at once list a posting once, and what cannot be saved is shown and said', async () => {
+  const ws = mkdtempSync(join(tmpdir(), 'ja-scan-'));
+  writeFileSync(join(ws, 'portals.yml'), 'filters:\n  title_include: [engineer]\ncompanies:\n  - { name: Acme, ats: greenhouse, board: acme }\n');
+  const start = () => new Promise((done) => {
+    let out = '';
+    const p = spawn(process.execPath, ['--import', answer(board), join(PKG_ROOT, 'scripts', 'scan.mjs')], { cwd: ws, env: { ...process.env, JOB_AGENT_HOME: ws } });
+    p.stdout.on('data', (d) => { out += d; });
+    p.on('close', () => done(Number(/^(\d+) new posting/m.exec(out)?.[1])));
+  });
+  const counts = await Promise.all([start(), start(), start()]);
+  const listed = () => readFileSync(join(ws, 'data', 'pipeline.md'), 'utf8').match(/^- \[ \] /gm).length;
+  assert.deepEqual([listed(), counts.reduce((a, b) => a + b)], [5, 5]);
+  // The history can't be read: nothing is written over it, and the postings are on the screen.
+  writeFileSync(join(ws, 'data', 'seen.json'), '{ broken');
+  const { stdout, stderr, status } = run(ws, board);
+  assert.deepEqual([status, listed()], [1, 5]);
+  assert.match(`${stdout}${stderr}`, /seen\.json/);
+  if (process.platform === 'win32' || process.getuid?.() === 0) return; // an administrator may write everywhere
+  writeFileSync(join(ws, 'data', 'seen.json'), '{}');
+  chmodSync(join(ws, 'data'), 0o500);
+  const kept = run(ws, board);
+  chmodSync(join(ws, 'data'), 0o700);
+  assert.equal(kept.status, 1);
+  assert.match(kept.stdout, /5 new posting/);
+  assert.match(kept.stderr, /^Not saved: /m);
 });
 
 test('a scan takes a watch list and a board as they come', () => {

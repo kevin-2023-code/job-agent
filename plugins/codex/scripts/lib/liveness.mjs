@@ -92,10 +92,12 @@ export function detectPosting(input) {
     if ((path('o', null) || path('o', null, 'c', 'new')) && safe(parts[1])) return { ats: 'recruitee', board: recruitee[1], id: parts[1] };
     return null;
   }
-  // A company's own careers page that embeds a Greenhouse posting: only gh_jid matters.
+  // A company's own careers page that embeds a posting: only the id its job system put in the link matters.
   if (!/(^|\.)greenhouse\.io$/.test(host)) {
     const id = u.searchParams.get('gh_jid') ?? '';
     if (/^\d+$/.test(id)) return { ats: 'greenhouse', id, host };
+    const ashbyId = u.searchParams.get('ashby_jid') ?? '';
+    if (/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ashbyId)) return { ats: 'ashby', id: ashbyId, host };
   }
   return null;
 }
@@ -130,9 +132,9 @@ const LISTS = /^(?:[a-z]{2}(?:[-_][a-z]{2})?|(?:[a-z]+-)?(?:careers?|jobs?|openi
 const ATS_HOST = /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|workable\.com|recruitee\.com|myworkday(?:jobs|site)\.com)$/;
 // A parameter that names the posting, one that names the employer on a host many share, and those
 // that only say how someone got there or how to show the page.
-const ID_PARAM = /^(?:job|jobid|job_id|jid|pid|id|req|reqid|req_id|jobreqid|career_job_req_id|requisition|requisitionid|vacancy|vacancyid|position|positionid|posting|postingid|opening|openingid|opportunityid|gh_jid)$/i;
+const ID_PARAM = /^(?:job|jobid|job_id|jid|pid|id|req|reqid|req_id|jobreqid|career_job_req_id|requisition|requisitionid|vacancy|vacancyid|position|positionid|posting|postingid|opening|openingid|opportunityid|gh_jid|ashby_jid)$/i;
 const OWNER_PARAM = /^(?:company|cid|ccid|client|clientid|clientkey|tenant|org|portal)$/i;
-const NOISE_PARAM = /^(?:utm_.*|gh_src|[gmtd]clid|gbraid|wbraid|fbclid|msclkid|igshid|mc_[ce]id|_hs(?:enc|mi)|hs.*tracking|trk.*|tracking.*|ref(?:id|errer|erral)?|rltr|source|src|sourceid|lever-(?:source|origin).*|ashby_.*|jobsite|campaign.*|sid|session.*|lang|language|locale|hl|in_iframe|embed|mode|mobile)$/i;
+const NOISE_PARAM = /^(?:utm_.*|gh_src|[gmtd]clid|gbraid|wbraid|fbclid|msclkid|igshid|mc_[ce]id|_hs(?:enc|mi)|hs.*tracking|trk.*|tracking.*|ref(?:id|errer|erral)?|rltr|source|src|sourceid|lever-(?:source|origin).*|ashby_(?!jid$).*|jobsite|campaign.*|sid|session.*|lang|language|locale|hl|in_iframe|embed|mode|mobile)$/i;
 // Beside an id, how a list was searched or shown, and what an ad network counts.
 const VIEW_PARAM = /^(?:page.*|pg|start|offset|limit|size|rows|sort.*|q|query|keywords?|search.*|loc|location.*|radius|distance|zip.*|lat.*|lng|lon.*|ts|timestamp|t|v|ver|version|cb|step|_.*|rx_.*|jr_id|bid)$/i;
 // "/jobs/4123", "/job/R0012345", a UUID; not a year.
@@ -218,7 +220,7 @@ const redirectTarget = (res, base) => {
 
 // Text from a vendor, safe to print: no control characters (a terminal escape included).
 const clean = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim() : '');
-const httpsUrl = (v) => (typeof v === 'string' && /^https:\/\/[^\s]+$/.test(v) ? clean(v) : '');
+const webUrl = (v) => (typeof v === 'string' && /^https?:\/\/\S+$/.test(v) ? clean(v) : '');
 const day = (v) => {
   if (v == null || v === '') return '';
   const d = new Date(typeof v === 'number' ? v : String(v));
@@ -249,7 +251,7 @@ const NEXT = {
 const ghJob = (board, id) => `https://boards-api.greenhouse.io/v1/boards/${board}/jobs/${id}`;
 const ghFacts = (j) => ({
   title: clean(j?.title), company: clean(j?.company_name), location: clean(j?.location?.name),
-  posted: day(j?.first_published), updated: day(j?.updated_at), canonical_url: httpsUrl(j?.absolute_url),
+  posted: day(j?.first_published), updated: day(j?.updated_at), canonical_url: webUrl(j?.absolute_url),
 });
 
 async function greenhouse(p, ctx) {
@@ -290,7 +292,7 @@ async function ghFindBoard(p, ctx) {
   const t = r.error ? null : redirectTarget(r.res, 'https://boards.greenhouse.io');
   const board = t && t.protocol === 'https:' && /(^|\.)greenhouse\.io$/.test(t.hostname) && t.searchParams.get('token') === p.id ? t.searchParams.get('for') : null;
   if (safe(board)) return { board };
-  for (const guess of ghGuesses(p.host, ctx.portals)) {
+  for (const guess of boardGuesses('greenhouse', p.host, ctx.portals)) {
     const g = await call(ghJob(guess, p.id), ctx.opts);
     if (g.error || g.res.status !== 200) continue;
     const j = await readJson(g.res);
@@ -299,14 +301,14 @@ async function ghFindBoard(p, ctx) {
   return unknown("Greenhouse didn't say which board this posting is on", { next: NEXT.page });
 }
 
-function ghGuesses(host, portals) {
+function boardGuesses(ats, host, portals) {
   if (!host || GH_HOSTS.has(host)) return [];
   const labels = host.split('.');
   labels.pop();
   if (labels.length > 1 && /^(co|com)$/.test(labels.at(-1))) labels.pop();
   const label = (labels.at(-1) ?? '').toLowerCase();
   const fromPortals = (portals?.companies ?? [])
-    .filter((c) => c?.ats === 'greenhouse' && (String(c.board ?? '').toLowerCase() === label || companyKey(c.name).replace(/ /g, '') === label))
+    .filter((c) => c?.ats === ats && (String(c.board ?? '').toLowerCase() === label || companyKey(c.name).replace(/ /g, '') === label))
     .map((c) => String(c.board));
   return [...new Set([...fromPortals, label])].filter(safe).slice(0, 3);
 }
@@ -325,13 +327,20 @@ async function lever(p, ctx) {
   const where = listed([j?.categories?.allLocations].flat()) || j?.categories?.location;
   return {
     status: 'open', reason: 'Lever lists the posting',
-    title: clean(j?.text), location: place(where, workModel(j?.workplaceType)), posted: day(j?.createdAt), canonical_url: httpsUrl(j?.hostedUrl),
+    title: clean(j?.text), location: place(where, workModel(j?.workplaceType)), posted: day(j?.createdAt), canonical_url: webUrl(j?.hostedUrl),
   };
 }
 
 // Ashby: the API is the public board. A posting set to unlisted isn't on it, though whoever has its
 // link can still apply, so a posting the board doesn't list is not proven closed.
 async function ashby(p, ctx) {
+  if (!p.board) { // embedded in the company's own site: the likely boards, where only a posting they list means anything
+    for (const board of boardGuesses('ashby', p.host, ctx.portals)) {
+      const found = await ashby({ ...p, board }, ctx);
+      if (found.status === 'open') return { ...found, board };
+    }
+    return unknown("The link doesn't say which board on Ashby this posting is on", { next: NEXT.page });
+  }
   const r = await call(`https://api.ashbyhq.com/posting-api/job-board/${p.board}`, { ...ctx.opts, timeoutMs: ctx.opts.timeoutMs ?? SLOW_TIMEOUT_MS });
   if (r.error) return unknown(`Ashby didn't answer: ${r.error}`, { next: NEXT.retry });
   if (r.res.status === 404) return unknown(`Ashby has no public board named "${p.board}": the board is turned off or the company moved`, { next: NEXT.moved });
@@ -343,7 +352,7 @@ async function ashby(p, ctx) {
   const where = listed([job.location, ...[job.secondaryLocations].flat().map((s) => s?.location)]);
   return {
     status: 'open', reason: 'Ashby lists the posting',
-    title: clean(job.title), location: place(where, workModel(job.workplaceType, job.isRemote)), posted: day(job.publishedAt), canonical_url: httpsUrl(job.jobUrl),
+    title: clean(job.title), location: place(where, workModel(job.workplaceType, job.isRemote)), posted: day(job.publishedAt), canonical_url: webUrl(job.jobUrl),
     notes: job.isListed === false ? ["unlisted: not shown on the company's board, reachable by direct link only"] : [],
   };
 }
@@ -361,7 +370,7 @@ async function smartrecruiters(p, ctx) {
   const l = j.location ?? {};
   const facts = {
     title: clean(j.name), company: clean(j.company?.name), location: place([l.city, l.region, l.country].filter(Boolean).join(', '), workModel('', l.remote)),
-    posted: day(j.releasedDate), canonical_url: httpsUrl(j.postingUrl) || `https://jobs.smartrecruiters.com/${p.board}/${p.id}`,
+    posted: day(j.releasedDate), canonical_url: webUrl(j.postingUrl) || `https://jobs.smartrecruiters.com/${p.board}/${p.id}`,
   };
   return j.active
     ? { status: 'open', reason: 'SmartRecruiters marks the posting active', ...facts }
@@ -412,7 +421,7 @@ async function recruitee(p, ctx) {
   return {
     status: 'open', reason: 'Recruitee lists the offer',
     title: clean(o.title), company: clean(o.company_name), location: place(where, workModel('', o.remote)),
-    posted: day(o.published_at), canonical_url: httpsUrl(o.careers_url),
+    posted: day(o.published_at), canonical_url: webUrl(o.careers_url),
   };
 }
 

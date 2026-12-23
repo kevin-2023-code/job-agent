@@ -3,19 +3,27 @@
 //   list [--status s] [--company c]
 //   find <text>
 //   add --company C --role R [--url U] [--status s] [--grade G] [--report path] [--next text] [--next-date d] [--notes text]
-//   set <id> [--status s] [--grade G] [--url U] [--report path] [--next text] [--next-date d] [--date d]
+//   set <id>… [--status s] [--grade G] [--url U] [--report path] [--next text] [--next-date d] [--date d] [--notes text]
 //   note <id> <text>
 //   due
 //   stats [--json]
 
-import { PATHS, parseArgs, parseDate, today } from './lib/paths.mjs';
+import { PATHS, parseArgs, parseDate, rowIds, today, wrongOption } from './lib/paths.mjs';
 import { hold } from './lib/files.mjs';
 import { readTracker, writeTracker, nextId, findRows, isDate, stats, statusOf, STATUSES } from './lib/tracker.mjs';
 import { findJob } from './lib/same-job.mjs';
 
-const [cmd = 'list', ...rest] = process.argv.slice(2);
+const words = process.argv.slice(2);
+const [cmd, ...rest] = !words.length || words[0].startsWith('--') ? ['list', ...words] : words; // `track --status applied`
 const args = parseArgs(rest);
 const fail = (msg) => { console.error(msg); process.exit(1); };
+const OF_A_ROW = 'status= grade= url= report= next next-date date= notes=';
+const OPTIONS = { list: 'status= company=', find: '', add: `company= role= ${OF_A_ROW} force`, set: OF_A_ROW, note: '', due: '', stats: 'json' };
+if (args.note !== undefined && args.notes === undefined) { args.notes = args.note; delete args.note; } // the to-apply list's word for it
+if (OPTIONS[cmd] !== undefined) {
+  const wrong = wrongOption(args, OPTIONS[cmd]);
+  if (wrong) fail(`${wrong} Nothing was changed.`);
+}
 let rows;
 try {
   if (['add', 'set', 'note'].includes(cmd)) hold(PATHS.tracker);
@@ -37,10 +45,10 @@ function show(list) {
   }
 }
 
-function getRow(id) {
-  const row = rows.find((r) => r.id === String(id));
-  if (!row) fail(`No row #${id}. Try: job-agent track find <text>`);
-  return row;
+// All of them or none: a number that isn't there changes nothing.
+function getRows(ids) {
+  if (!ids.length) fail(`${cmd} needs a row's number. Try: job-agent track find <text>`);
+  return ids.map((id) => rows.find((r) => r.id === id) ?? fail(`No row #${id}. Nothing was changed. Try: job-agent track find <text>`));
 }
 
 function apply(row) {
@@ -69,6 +77,7 @@ switch (cmd) {
     break;
   }
   case 'add': {
+    if (args._.length) fail(`"${args._.join(' ')}" belongs to no option: put quotes around a value with spaces. Nothing was changed.`);
     if (!args.company || !args.role) fail('add needs --company and --role');
     const job = { company: String(args.company), role: String(args.role), url: typeof args.url === 'string' ? args.url : '' };
     const dup = findJob(rows, job, 'same', 'likely');
@@ -89,14 +98,15 @@ switch (cmd) {
     break;
   }
   case 'set': {
-    const row = getRow(args._[0]);
-    apply(row);
+    const list = getRows(rowIds(args._));
+    if (Object.keys(args).length === 1) fail(`What should change? Options: ${OF_A_ROW.replace(/=/g, '').split(' ').map((o) => `--${o}`).join(', ')}.`);
+    list.forEach(apply);
     writeTracker(rows);
-    show([row]);
+    show(list);
     break;
   }
   case 'note': {
-    const row = getRow(args._[0]);
+    const [row] = getRows(rowIds(args._.slice(0, 1)));
     const text = args._.slice(1).join(' ');
     if (!text) fail('note <id> <text>');
     row.notes = row.notes ? `${row.notes} | ${today()}: ${text}` : `${today()}: ${text}`;

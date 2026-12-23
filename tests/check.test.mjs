@@ -180,6 +180,24 @@ test('Ashby: listed is open, unlisted is open with a note, absent from the board
   assert.equal(noBoard.r.status, 'unknown');
 });
 
+test("Ashby on the company's own site: the same posting as on Ashby's, and only a board that lists it says anything", async () => {
+  const id = '0b7c4a2e-1111-2222-3333-444455556666';
+  const url = `https://www.acme.example/careers?ashby_jid=${id}&utm_source=x`;
+  assert.deepEqual(detectPosting(url), { ats: 'ashby', id, host: 'www.acme.example' });
+  assert.equal(detectPosting('https://www.acme.example/careers?ashby_jid=12'), null);
+  assert.equal(linkKey(url), linkKey(`https://jobs.ashbyhq.com/acme/${id}`));
+  assert.notEqual(linkKey(url), linkKey(url.replace(id, '0b7c4a2e-1111-2222-3333-444455557777')));
+  const listed = json({ jobs: [{ id, title: 'ML Engineer', jobUrl: `https://jobs.ashbyhq.com/acme/${id}` }] });
+  const open = await check(url, (asked) => (asked.endsWith('/acme') ? listed : json({}, 404)));
+  assert.deepEqual([open.r.status, open.r.board, open.r.title, open.calls.length], ['open', 'acme', 'ML Engineer', 1]);
+  const portals = { companies: [{ name: 'Acme', ats: 'ashby', board: 'acme-robotics' }] };
+  const { calls } = await check(url, () => json({}, 404), { portals });
+  assert.deepEqual(calls.map((c) => c.url.split('/').at(-1)), ['acme-robotics', 'acme'], 'the board in portals.yml first');
+  const other = await check(url, () => json({ jobs: [{ id: 'another', title: 'Other' }] }));
+  assert.equal(other.r.status, 'unknown', 'a board guessed from the address may be somebody else\'s');
+  assert.match(other.r.next, /Open the posting page/);
+});
+
 test('a location in a shape nobody expects is left out, and the posting is still read', async () => {
   const id = '0b7c4a2e-1111-2222-3333-444455556666';
   for (const odd of ['Berlin', 5, true, {}, null, [null, { location: 7 }, 'x']]) {

@@ -68,16 +68,19 @@ const currency = (s) => ({ EUR: '€', GBP: '£', INR: '₹', JPY: '¥', CNY: '�
 const DIGITS = '\\d{1,3}(?:([,.\'’\\u00a0\\u202f ])\\d{3})(?:\\1\\d{3})*(?!\\d)(?:[.,]\\d+)?|\\d{1,2}(?:,\\d{2})+,\\d{3}(?!\\d)|\\d+(?:[.,]\\d+)*';
 // In a draft, small counts in words ("two reasons") say nothing about the candidate, but years do.
 const YEARS = '(?:one|two|three|zwei|drei)(?=[ -](?:years?|jahre?n?)(?![a-z]))';
+// "a team of three", "led two engineers": how many people is a claim too.
+const PEOPLE = '(?<=(?:team|group|crew|squad|staff) of )(?:two|three)|(?<=(?:led|managed?|managing|leading|mentored|mentoring|supervised|supervising|hired|coached|trained|onboarded) )(?:two|three)(?= (?:[a-z-]+ ){0,2}(?:engineers?|developers?|analysts?|designers?|scientists?|people|persons?|reports|interns?|juniors?|members?|employees|staff|students|teams)(?![a-z]))';
 const COUNT = `(?:${any(TENS)}(?:[- ]${any(UNITS)})?|${any([...TEENS, ...UNITS.slice(3)])})`;
 const HAN_DIGITS = '零〇一二两兩三四五六七八九十百千';
 const HAN_COUNT = `(?<=百分之)[${HAN_DIGITS}]+|(?<![${HAN_DIGITS}第数几幾]|大[学學]|本科)(?:[二两兩三](?=[倍年])|(?=[${HAN_DIGITS}]*[四五六七八九十百千])[${HAN_DIGITS}]+(?=[多余餘]?(?:[万萬亿億倍人名位个個家次项項款台条條篇]|年(?![制级級]))))`;
-const DRAFT_NUM = new RegExp(`${DIGITS}|${PHRASE}|${LED}|${word(COUNT, 'dozen', ...GERMAN, YEARS)}|${HAN_COUNT}`, 'gi');
+const DRAFT_NUM = new RegExp(`${DIGITS}|${PHRASE}|${LED}|${word(COUNT, 'dozen', ...GERMAN, YEARS, PEOPLE)}|${HAN_COUNT}`, 'gi');
 const RECORD_NUM = new RegExp(`${DIGITS}|${ANY_WORD}|[${HAN_DIGITS}]+`, 'gi');
 
 const end = `(?!${letter}|\\d)`;
 const SCALES = [
   [new RegExp(`^[ -]?(?:hundred|hundert|cien(?:tos)?|cent[os]?)${end}`, 'i'), [100]], [new RegExp(`^[ -]?(?:dozen|dutzend)${end}`, 'i'), [12]],
   [new RegExp(`^(?:[ -]?(?:thousand|tausend|tsd\\.?|mille|mil)|\\s?k)${end}`, 'i'), [1e3]],
+  [/^k(?=[qrt]ps)/i, [1e3, 1]], [/^m(?=[qrt]ps)/i, [1e6, 1]], // "5kRPS"
   [new RegExp(`^[ -]?(?:millions?|millionen|mio\\.?|millones|milioni|milhões|miljoen|mln|mm)${end}`, 'i'), [1e6]], [new RegExp(`^\\s?M${end}`), [1e6]],
   [new RegExp(`^m${end}`), [1e6, 1]], // "5m" is millions, metres or minutes
   [new RegExp(`^[ -]?(?:billions?|bn|milliarden?|mrd\\.?|milliards?|miliardi|miljard|mld)${end}`, 'i'), [1e9]], [new RegExp(`^\\s?B${end}`), [1e9]],
@@ -89,11 +92,16 @@ const IN_MILLIONS = /^ (?:(?!(?:from|to|on|in|at|across|is|was|as|versus|vs|and|
 const PERCENT = /^[ \u00a0\u202f-]?(?:%|％|percent(?:age points?)?|per ?cent|pct|pp(?![a-z])|prozent|pour ?cent|por ?ciento|por ?cento|per ?cento|procent|个百分点)/i;
 const TIMES = new RegExp(`^(?:[ -]?(?:x|×|fold|fache?[mnrs]?)${end}|\\s?倍)`, 'i');
 const TIMES_WORD = /^ (?:times|mal|fois|veces|vezes|volte|keer)(?![a-z])/i;
-const UNITS_OF = 'ms|µs|ns|secs?|mins?|hrs?|days?|mos?|yrs?|[kmgtp]i?b(?:ps|/s)?|[km]?hz|ghz|[qrt]ps|[kmg]w|kg|km|cm|mm|m[2²]|pt|px|bps|st|nd|rd|th|er|ème|\\+|-';
+const UNITS_OF = 'ms|µs|ns|secs?|mins?|hrs?|days?|wks?|mos?|yrs?|yoe|[kmgtp]i?b(?:ps|/s)?|[km]?hz|ghz|[km]?[qrt]ps|fps|mph|kmh|kph|[kmg]w|kg|km|cm|mm|m[2²]|pts?|px|dpi|ppi|bps|st|nd|rd|th|er|ème|\\+|-';
 // A capital means something else: "3D", "5G".
 export const UNIT = { test: (s) => new RegExp(`^(?:${UNITS_OF})(?:/${letter}+)?${end}`, 'i').test(s) || new RegExp(`^[smhdwye](?:/${letter}+)?${end}`).test(s) };
+// "9 years", "9+ yrs", "9年", "Years with Go: 5": what dates add up to. And "3 months".
+const YEARS_OF = new RegExp(`^\\s?\\+?[ -]?(?:(?:years?|yrs?|yoe|jahre?n?|ans|años|anos|anni|jaar)(?!${letter})|[多余餘]?年)`, 'i');
+const YEARS_ASKED = /(?:(?<![a-z])years?(?![a-z])|年[限数數]|jahre)[^.!?？\d]{0,60}[:：?？]\s*(?:about |around |over |~)?$/i;
+const AT_LEAST = /(?:(?<![a-z])(?:over|more than|at least|above|exceeding|über|mehr als|mindestens|plus de|más de|mais de)|超过|超過|逾)\s*$/i;
+const MONTHS_OF = new RegExp(`^\\s?\\+?[ -]?(?:(?:months?|monate?n?|mois|meses|mesi)(?!${letter})|个月)`, 'i');
 // "0.8 s" is "800 ms".
-const SECONDS = new RegExp(`^\\s?(?:(ms|millisekunden?|milliseconds?)|s|secs?|seconds?|sekunden?)${end}`, 'i');
+const SECONDS = new RegExp(`^\\s?(?:(?:(ms|millisekunden?|milliseconds?)|s|secs?|seconds?|sekunden?)${end}|(毫秒)|秒)`, 'i');
 
 // "二十五" is 25, "三百二十" 320, "二〇二一" 2021.
 const hanNumber = (s) => {
@@ -134,15 +142,15 @@ export function figures(line, { records = false } = {}) {
     const before = line.slice(0, m.index);
     let after = line.slice(m.index + m[0].length);
     const digits = /^\d/.test(m[0]);
-    // "S3", "p99", "GPT-4", "HTTP/2" are names, and so is "5G"; "sub-100ms" is not.
-    const named = new RegExp(`${letter}$`).test(before)
-      || (new RegExp(`${letter}[-/]$`).test(before) && !/(?:^|[^a-z])(?:sub|over|under|top|near|to|by|the|a|an)-$/i.test(before));
+    const lead = new RegExp(`${CURRENCY}\\s?$`).exec(before)?.[0] ?? '';
+    // "S3", "p99", "GPT-4", "HTTP/2" are names, and so is "5G"; "sub-100ms" and "USD200k" are not.
+    const named = !lead && (new RegExp(`${letter}$`).test(before)
+      || (new RegExp(`${letter}[-/]$`).test(before) && !/(?:^|[^a-z])(?:sub|over|under|top|near|to|by|the|a|an)-$/i.test(before)));
     const scale = SCALES.find(([re]) => re.test(after));
     const cut = scale?.[0].exec(after)[0] ?? '';
     after = after.slice(cut.length);
     let kind = 'plain';
     let tail = '';
-    const lead = new RegExp(`${CURRENCY}\\s?$`).exec(before)?.[0] ?? '';
     const trail = new RegExp(`^\\s?${CURRENCY}`).exec(after)?.[0] ?? '';
     const share = /百分之$/.exec(before)?.[0] ?? '';
     if ((tail = PERCENT.exec(after)?.[0] ?? '') || share) kind = 'percent';
@@ -154,10 +162,11 @@ export function figures(line, { records = false } = {}) {
     if (!values.length) continue;
     const readings = new Set();
     const time = !cut && kind === 'plain' && SECONDS.exec(after);
-    if (time) for (const v of values) readings.add(id('ms', time[1] ? v : v * 1000));
+    if (time) for (const v of values) readings.add(id('ms', time[1] || time[2] ? v : v * 1000));
     found.push({
       raw: `${share}${lead}${m[0]}${cut}${tail}`.trim(), start: m.index - lead.length, end: m.index + m[0].length + cut.length + tail.length, kind, values, readings,
       factors: named ? [1] : cut === 'm' && (isMoney(kind) || IN_MILLIONS.test(after)) ? [1e6] : scale?.[1] ?? [1], alsoPlain: records && TIMES_WORD.test(after), alsoTimes: TIMES_WORD.test(after),
+      long: kind !== 'plain' || cut ? null : YEARS_OF.test(after) || (/^\+?\s*(?:$|[,;.)])/.test(after) && YEARS_ASKED.test(before)) ? 'years' : MONTHS_OF.test(after) ? 'months' : null, atLeast: AT_LEAST.test(before) || /^\s?\+|^[多余餘]/.test(after),
     });
   }
   const read = (f, factors, kind) => { for (const v of f.values) for (const x of factors) f.readings.add(id(kind, v * x)); };
@@ -211,6 +220,14 @@ export const MONTH = new Map(['jan|janv|januar|january|janvier|enero|ene|gennaio
 const YEAR = '(?:19[5-9]|20[0-9])\\d';
 export const YEAR_MONTH = `(?:${YEAR}[-./](?:0?[1-9]|1[0-2])|(?:0?[1-9]|1[0-2])[-./]${YEAR})`;
 const FROM_TO = new RegExp(`(?<=(?<!\\d)${YEAR_MONTH})-(?=${YEAR_MONTH}(?!\\d))`, 'g'); // "2018.07-2021.02"
+const TO_NEXT = '\\s?(?:[-–—~]|to|bis|until|till|through|à|al?|至|到)\\s?';
+// "June – August 2019", "06 – 08/2019", "2019年6月-8月", "2019.06-08": the year stands once for both.
+const YEAR_ONCE = [
+  [new RegExp(`(?<!\\p{L})(\\p{L}{3,10})\\.?(?=${TO_NEXT}(\\p{L}{3,10})\\.?,? ?(${YEAR})(?!\\d))`, 'giu'), (a, b, y) => MONTH.has(fold(b)) && [y, MONTH.get(fold(a))]],
+  [new RegExp(`(?<![\\d.,/-])(0?[1-9]|1[0-2])(?=\\s?[-–—]\\s?(0?[1-9]|1[0-2])[/.](${YEAR})(?!\\d))`, 'g'), (a, b, y) => [y, Number(a)]],
+  [new RegExp(`(?<=(${YEAR})\\s?年\\s?\\d{1,2}\\s?月${TO_NEXT})(\\d{1,2})\\s?月`, 'g'), (y, m) => [y, Number(m)]],
+  [new RegExp(`(?<=(?<!\\d)(${YEAR})[./](?:0?[1-9]|1[0-2])\\s?[-–—]\\s?)(0[1-9]|1[0-2])(?![\\d./-])`, 'g'), (y, m) => [y, Number(m)]],
+];
 const SHORT = '(0?[1-9]|1[0-2])/(\\d{2})|(0[1-9]|1[0-2])\\.(\\d{2})'; // "03/22", only in a span: alone it is a fraction
 const SHORT_SPAN = new RegExp(`(?<![\\d.,/-])(?:${SHORT})(\\s?(?:[-–—]|to|bis)\\s?)(?:(?:${SHORT})(?![\\d/.])|(?=(?:present|current|now|today|heute)(?!${letter})))`, 'gi');
 
@@ -219,7 +236,8 @@ export function dates(line) {
   const found = [];
   const take = (raw, index, year, months) => { found.push({ raw: raw.trim(), start: index, year: Number(year), months: months.filter((m) => m >= 1 && m <= 12) }); return blank(raw); };
   const century = (yy) => `${yy > 60 ? 19 : 20}${yy}`;
-  const rest = line.replace(FROM_TO, '–')
+  const both = YEAR_ONCE.reduce((s, [re, read]) => s.replace(re, (all, ...a) => { const at = a.findIndex(Number.isInteger); const [y, m] = read(...a.slice(0, at)) || []; return m ? take(all, a[at], y, [m]) : all; }), line);
+  const rest = both.replace(FROM_TO, '–')
     .replace(SHORT_SPAN, (all, m1, y1, m2, y2, gap, m3, y3, m4, y4, at) => {
       const [first, last] = [all.slice(0, all.indexOf(gap)), all.slice(all.indexOf(gap) + gap.length)];
       take(first, at, century(y1 ?? y2), [Number(m1 ?? m2)]);
@@ -238,4 +256,25 @@ export function dates(line) {
     .replace(/(?<!\d)\d{1,2}(?:st|nd|rd|th|\.)? (?:of |de )?(\p{L}{3,10})(?!\p{L})/giu, (all, name) => (MONTH.has(fold(name)) ? blank(all) : all))
     .replace(/(?<!\p{L})(\p{L}{3,10})\.? \d{1,2}(?:st|nd|rd|th)?(?![\d%.,]|\s?[\p{L}])/giu, (all, name) => (MONTH.has(fold(name)) ? blank(all) : all));
   return { found, rest };
+}
+
+const NOW = "(?:present|current(?:ly)?|now|today|ongoing|heute|jetzt|aktuell|aujourd'hui|actuel(?:lement)?|présent|actualidad|actual|presente|atual|oggi|至今|现在|目前|今|現在)";
+const LEADS_TO = '(?:[-–—~|·•]|to|bis|until|till|through|à|al?|至|到)';
+const UP_TO = new RegExp(`^[\\s.)]*(?:${LEADS_TO}\\s*)+$`, 'i');
+const UP_TO_NOW = new RegExp(`^[\\s.)]*(?:(?:${LEADS_TO}|,)\\s*)*(?:${NOW}(?!${letter})|(?<=[-–—]\\s*)$)`, 'iu'); // "2021 –" as well
+const SINCE = /(?<![a-z])(?:since|seit|depuis|desde|dal)\s*$|自从?\s*$/i;
+/**
+ * The stretches of time in a line: each date with the one that ends it, 'now', or null when the line doesn't
+ * say. "Mar 2021 – Jun 2025", "2021 | 2023", "seit April 2020"; "2017, 2019" are two dates.
+ */
+export function spans(line, { found: all, rest } = dates(line)) {
+  const found = [...all].sort((a, b) => a.start - b.start);
+  return found.map((from, i) => {
+    const next = found[i + 1];
+    const gap = rest.slice(from.start + from.raw.length, next?.start);
+    if (next && (next.start === from.start || UP_TO.test(gap))) return { from, until: next, raw: line.slice(from.start, next.start + next.raw.length) };
+    const now = UP_TO_NOW.exec(gap)?.[0];
+    const since = SINCE.exec(rest.slice(0, from.start))?.[0];
+    return { from, until: now !== undefined || since !== undefined ? 'now' : null, raw: `${since ?? ''}${from.raw}${now ?? ''}`.trim() };
+  });
 }

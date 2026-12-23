@@ -28,6 +28,14 @@ test('Greenhouse: remote from the place or the title, and text safe to write in 
   assert.deepEqual(Object.keys(jobs[0]).sort(), ['company', 'id', 'location', 'posted', 'remote', 'salary', 'title', 'url']);
 });
 
+test("a posting's link is the board's own, http too, or the one its job system would give it", async () => {
+  const link = async (ats, body) => (await scan(ats, acme, () => json(body))).jobs[0].url;
+  for (const url of ['http://careers.acme.example/jobs/1?gh_jid=1', 'https://boards.greenhouse.io/acme/jobs/1']) assert.equal(await link('greenhouse', { jobs: [{ id: 1, title: 'Engineer', absolute_url: url }] }), url);
+  for (const absolute_url of [undefined, '', 'javascript:alert(1)', 'https://a b']) assert.equal(await link('greenhouse', { jobs: [{ id: 1, title: 'Engineer', absolute_url }] }), 'https://boards.greenhouse.io/acme/jobs/1');
+  assert.equal(await link('lever', [{ id: 'a-1', text: 'Engineer' }]), 'https://jobs.lever.co/acme/a-1');
+  assert.equal(await link('ashby', { jobs: [{ id: 'b-2', title: 'Engineer' }] }), 'https://jobs.ashbyhq.com/acme/b-2');
+});
+
 test('Lever: pay with its period, or in the words of the pay section; the European host', async () => {
   const posting = (o) => ({ id: 'a', text: 'Engineer', hostedUrl: 'https://jobs.lever.co/acme/a', categories: { location: 'Paris' }, createdAt: Date.parse('2026-12-01'), ...o });
   const pay = async (o) => (await scan('lever', acme, () => json([posting(o)]))).jobs[0].salary;
@@ -155,6 +163,19 @@ test('too many requests: waited out in steps, but once a run, and never for an h
   assert.equal(asked, 5, 'the next company on that system is not waited for again');
   await assert.rejects(scan('smartrecruiters', acme, () => { asked++; return limited({ 'retry-after': '3600' }); }), (e) => e.status === 429);
   assert.equal(asked, 6);
+});
+
+test('a wait that would outlast the scan is not begun', async () => {
+  const { FETCHERS: fresh } = await import('../scripts/lib/boards.mjs?late'); // what a run remembers starts anew
+  const real = globalThis.fetch;
+  let asked = 0;
+  globalThis.fetch = async () => { asked++; return json({}, 429, { 'retry-after': '5' }); };
+  const began = Date.now();
+  try {
+    await assert.rejects(fresh.greenhouse(acme, { waitMs: 1, until: Date.now() + 2000 }), (e) => e.status === 429);
+  } finally { globalThis.fetch = real; }
+  assert.equal(asked, 1);
+  assert.ok(Date.now() - began < 1500);
 });
 
 test('Workable boards are asked one at a time', async () => {

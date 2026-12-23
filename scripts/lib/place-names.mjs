@@ -10,12 +10,12 @@ us-al alabama: birmingham, huntsville, montgomery
 us-ak alaska: anchorage
 us-az arizona: phoenix, scottsdale, tempe, chandler, tucson, glendale, peoria
 us-ar arkansas: bentonville, little rock, fayetteville
-us-ca california=加州=加利福尼亚: san francisco=sf=south san francisco=旧金山=舊金山=三藩市=サンフランシスコ, los angeles=洛杉矶=洛杉磯, san diego=圣地亚哥, san jose=圣何塞=聖荷西, palo alto, mountain view, menlo park, sunnyvale, santa clara, cupertino, redwood city, san mateo, foster city, oakland, berkeley, emeryville, fremont, san leandro, alameda, pleasanton, livermore, stanford, irvine, costa mesa, santa monica, culver city, pasadena, glendale, burbank, torrance, el segundo, beverly hills, calabasas, long beach, santa barbara, ventura, carlsbad, poway, sacramento, fresno, richmond, ontario ca
-us-co colorado: denver, boulder, colorado springs, fort collins, aurora
+us-ca california=加州=加利福尼亚=socal=norcal: san francisco=sf=south san francisco=旧金山=舊金山=三藩市=サンフランシスコ, los angeles=洛杉矶=洛杉磯, san diego=圣地亚哥, san jose=圣何塞=聖荷西, palo alto, mountain view=mt view=mtn view, menlo park, sunnyvale, santa clara, cupertino, redwood city, san mateo, foster city, oakland, berkeley, emeryville, fremont, san leandro, alameda, pleasanton, livermore, stanford, irvine, costa mesa, santa monica, culver city, pasadena, glendale, burbank, torrance, el segundo, beverly hills, calabasas, long beach, santa barbara, ventura, carlsbad, poway, sacramento, fresno, richmond, ontario ca
+us-co colorado: denver, boulder, colorado springs, fort collins=ft collins, aurora
 us-ct connecticut: stamford, hartford, new haven, greenwich, westport
 us-de delaware: wilmington
-us-dc district of columbia: washington dc=washington=华盛顿=華盛頓
-us-fl florida=佛罗里达: miami, tampa, orlando, jacksonville, fort lauderdale, boca raton, st petersburg=saint petersburg
+us-dc district of columbia: washington dc=district of columbia=washington=华盛顿=華盛頓
+us-fl florida=佛罗里达: miami, tampa, orlando, jacksonville, fort lauderdale=ft lauderdale, boca raton, st petersburg=saint petersburg
 us-ga georgia: atlanta, alpharetta, columbus
 us-hi hawaii: honolulu
 us-id idaho: boise, meridian
@@ -24,7 +24,7 @@ us-in indiana: indianapolis, lafayette
 us-ia iowa: des moines
 us-ks kansas: kansas city, wichita, overland park
 us-ky kentucky: louisville, lexington
-us-la louisiana: new orleans, baton rouge, lafayette, alexandria
+us-la louisiana: new orleans=nola, baton rouge, lafayette, alexandria
 us-me maine: portland
 us-md maryland: baltimore, bethesda, rockville, gaithersburg, annapolis, columbia
 us-ma massachusetts=麻省=马萨诸塞: boston=波士顿=波士頓, cambridge, waltham, somerville, burlington, lexington, needham, worcester, framingham
@@ -34,23 +34,23 @@ us-ms mississippi
 us-mo missouri: st louis=saint louis, kansas city, columbia
 us-mt montana: bozeman
 us-ne nebraska: omaha, lincoln
-us-nv nevada: las vegas, reno, henderson
+us-nv nevada: las vegas=vegas, reno, henderson
 us-nh new hampshire
 us-nj new jersey=新泽西: jersey city, hoboken, newark, princeton
 us-nm new mexico: albuquerque, santa fe
-us-ny new york=纽约州=紐約州=纽约=紐約=ニューヨーク: new york=nyc=new york city=manhattan=brooklyn=纽约=紐約=ニューヨーク, buffalo, rochester, syracuse, albany, white plains
-us-nc north carolina: raleigh, charlotte, durham, research triangle, wilmington, greensboro, fayetteville
+us-ny new york=纽约州=紐約州=纽约=紐約=ニューヨーク: new york=nyc=new york city=manhattan=brooklyn=queens=bronx=staten island=long island city=纽约=紐約=ニューヨーク, buffalo, rochester, syracuse, albany, white plains, long island
+us-nc north carolina: raleigh, charlotte, durham, research triangle, cary, wilmington, greensboro, fayetteville
 us-nd north dakota: fargo
 us-oh ohio: columbus, cleveland, cincinnati, dayton, akron
 us-ok oklahoma: oklahoma city, tulsa
 us-or oregon: portland, hillsboro, beaverton
-us-pa pennsylvania: philadelphia, pittsburgh, king of prussia, conshohocken, malvern
+us-pa pennsylvania: philadelphia=philly, pittsburgh, king of prussia, conshohocken, malvern
 us-pr puerto rico: san juan
 us-ri rhode island: providence
 us-sc south carolina: charleston, greenville, columbia
 us-sd south dakota: sioux falls
 us-tn tennessee: nashville, memphis, knoxville, chattanooga
-us-tx texas=德州=得州=德克萨斯=得克萨斯: austin=奥斯汀, dallas, houston, san antonio, fort worth, plano, irving, arlington, frisco, round rock, southlake, lubbock, el paso
+us-tx texas=德州=得州=德克萨斯=得克萨斯: austin=奥斯汀, dallas, houston, san antonio, fort worth=ft worth, plano, irving, arlington, frisco, round rock, southlake, lubbock, el paso
 us-ut utah: salt lake city, lehi, provo, draper, west jordan, south jordan, park city, ogden
 us-vt vermont: burlington
 us-va virginia: arlington, reston, mclean, tysons=tysons corner, herndon, richmond, fairfax, alexandria, chantilly, norfolk, virginia beach
@@ -58,7 +58,7 @@ us-wa washington=华盛顿州=華盛頓州: seattle=西雅图=西雅圖=シア�
 us-wv west virginia: charleston
 us-wi wisconsin: madison, milwaukee, green bay
 us-wy wyoming
-ca-on ontario=ontario ca: toronto=多伦多=多倫多=トロント, ottawa, waterloo, kitchener, mississauga, markham, brampton, oakville, hamilton, guelph, windsor
+ca-on ontario=ontario ca: toronto=gta=多伦多=多倫多=トロント, ottawa, waterloo, kitchener, mississauga, markham, brampton, oakville, hamilton, guelph, windsor
 ca-qc quebec: montreal=蒙特利尔, quebec city, laval, gatineau
 ca-bc british columbia: vancouver=温哥华=溫哥華=バンクーバー, burnaby, surrey, richmond, victoria, kelowna
 ca-ab alberta: calgary, edmonton
@@ -173,6 +173,11 @@ tt trinidad
 // A name for the cities around one, all in the same state.
 export const METROS = `
 dc metro=dc area=dmv=washington metro: washington dc
+dfw=dallas fort worth=dallas ft worth: dallas, fort worth, plano, irving, arlington, frisco, southlake
+chicagoland=chicago metro: chicago, naperville, oak brook
+twin cities: minneapolis, st paul
+puget sound: seattle, bellevue, redmond, kirkland, bothell, tacoma
+research triangle=research triangle park=rtp: raleigh, durham, cary
 bay area=silicon valley=旧金山湾区=硅谷: san francisco, san jose, oakland, berkeley, emeryville, palo alto, mountain view, menlo park, sunnyvale, santa clara, cupertino, redwood city, san mateo, foster city, fremont, san leandro, alameda, pleasanton, livermore, stanford
 `;
 

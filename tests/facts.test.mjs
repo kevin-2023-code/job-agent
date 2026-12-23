@@ -5,7 +5,8 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { exampleContacts, exampleValues, isExample, ownStories } from '../scripts/lib/example.mjs';
-import { careerRecords, checkDraft, draftText, profileRecords, readRecords, storyRecords } from '../scripts/lib/facts.mjs';
+import { draftText } from '../scripts/lib/answers.mjs';
+import { careerRecords, checkDraft, profileRecords, readRecords, storyRecords } from '../scripts/lib/facts.mjs';
 import { PKG_ROOT } from '../scripts/lib/paths.mjs';
 import { parseYaml } from '../scripts/lib/yaml-lite.mjs';
 
@@ -129,7 +130,7 @@ test('a CV as people write it: label and list, a state in full, short dates, sho
   assert.deepEqual(same(CV.replace('- Led', '**Tech** Go, Kafka, Rust\n\n- Led')), [['Rust'], []]);
   assert.deepEqual(same(CV.replace('*Jun 2019', '*01/18').replace('– Feb 2022', '– 02/22')), [['01/18'], []]);
   assert.deepEqual(same(CV.replace('from 2.1 s to 0.8 s', 'from 2,100 ms to 800 ms').replace('- Led', '**Key achievements**\n\n- Led')), none);
-  assert.deepEqual(same(CV.replace('Go, Python, SQL · Kafka · Postgres · Kubernetes, AWS', '**Languages** — Go, Python, SQL, Rust\n- Storage | Postgres, Apache Kafka\nCloud: Amazon AWS, Kubernetes')), [['Rust', 'Amazon AWS'], ['Languages', 'Storage']]);
+  assert.deepEqual(same(CV.replace('Go, Python, SQL · Kafka · Postgres · Kubernetes, AWS', '**Languages** — Go, Python, SQL, Rust\n- Storage | Postgres, Apache Kafka\nCloud: Amazon AWS, Kubernetes')), [['Rust', 'Amazon AWS'], ['Storage']]);
   assert.deepEqual(same(CV.replace('Backend engineer with 7 years in Go and Python.', 'Backend engineer, event-driven systems, Terraform modules, Go')), [[], ['event-driven systems', 'Terraform modules']]);
   assert.deepEqual(same(CV.replace('Backend engineer with 7 years', 'Principal backend engineer with 7 years')), [[], ['Principal backend engineer']]);
 });
@@ -322,6 +323,157 @@ test('a span of dates in every way people write one, and never as a phone number
     assert.deepEqual([said(r.missing), r.counts.contact, r.counts.date], [[], 0, 2], `${a} | ${b}`);
   }
   assert.deepEqual(missing(cvWith('2018.05-2021.02'), readRecords([cvWith('07/2018-02/2021')])), ['2018.05']);
+});
+
+// A second person, for what the first one's CV has none of: two roles at one employer, certificates, languages.
+const SEUN = `# Seun Adebayo
+
+Manchester, UK · seun@adebayo.example.org
+
+## Professional Summary
+
+Platform engineer.
+
+## Professional Experience
+
+### Senior Platform Engineer, Tidewater Bank — Manchester, UK
+*June 2023 – Present*
+
+- Run the Kubernetes platform for 40 teams with Go operators and Terraform.
+- Hired and mentored 2 engineers.
+
+### Platform Engineer, Tidewater Bank — Manchester, UK
+*March 2021 – June 2023*
+
+- Moved 120 services to RESTful APIs before the go-live in Spring 2022.
+
+### Systems Administrator, Halden Logistics — Leeds, UK
+*September 2017 – February 2021*
+
+- Looked after 300 Linux servers in an R&D setting; access reviews and the rest of the audit work.
+
+## Education
+
+BSc (Hons) Computer Science, University of Leeds, 2014 – 2017, First Class
+
+## Certifications
+
+- HashiCorp Certified: Terraform Associate
+- AWS Certified Solutions Architect – Associate
+
+## Skills
+
+Go, Python, Bash, Kubernetes, Terraform, AWS
+
+## Languages
+
+English (native), French (B1)
+`;
+const seun = readRecords([SEUN]);
+const swap = (from, to, text = SEUN) => { assert.ok(text.includes(from), from); return text.replace(from, to); };
+const both = (draft, records = seun, opts = {}) => { const r = checkDraft(draft, records, { now, ...opts }); return [said(r.missing), said(r.named)]; };
+
+test('an answer saved as it came: with its sentence and next steps, on one line or many, fenced, or as a list of texts', () => {
+  const resume = { contact: { name: 'Kim Ito' }, experience: [{ company: 'Hikari Data', title: 'Engineer', start: 'Mar 2021', end: 'Jun 2025', highlights: ['p99 latency from 900 ms to 350 ms.'] }], education: [], skills: ['Go', 'Kafka'] };
+  const bent = structuredClone({ tailored: true, resume, changes: [{ before: 'Go', after: 'Go, Rust' }] });
+  bent.resume.skills.push('Rust');
+  bent.resume.experience[0].end = 'Present';
+  const steps = '## Next steps\n\n- Show [the changes](https://example.org/x)\n- report_application once it went in';
+  const shapes = (value) => {
+    const [line, many] = [JSON.stringify(value), JSON.stringify(value, null, 2)];
+    const content = [{ type: 'text', text: 'Last saved 2026-12-01.' }, { type: 'text', text: line }, { type: 'text', text: steps }];
+    return [line, many, `${line}\n\n${steps}`, `Last saved 2026-12-01.\n${line}\n${steps}\n`, `Last saved 2026-12-01.\n\n${many}\n\n${steps}`, `Here it is:\n\n\`\`\`json\n${many}\n\`\`\`\n`, JSON.stringify(content), JSON.stringify({ content, structuredContent: value })];
+  };
+  for (const record of shapes({ resume, resumes: [] })) {
+    for (const draft of shapes(bent)) assert.deepEqual(missing(draftText(draft), readRecords([record])), ['Mar 2021 · Present', 'Rust'], `${draft.slice(0, 40)} | ${record.slice(0, 40)}`);
+  }
+  assert.equal(draftText(`Written.\n${JSON.stringify({ letter: 'Dear team,\n\nI write Go.', job: { role: 'Engineer' } })}\n${steps}`), 'Dear team,\n\nI write Go.');
+  const markdown = '# Kim Ito\n\n[kim.example.org](https://kim.example.org)\n\n{ not an answer }\n[1, 2]\n';
+  assert.equal(draftText(markdown), markdown);
+});
+
+test('the same dates, degree, title or school in other words are no invention', () => {
+  const intern = (span, x = 'Ohio State University, 2020') => `# Priya Nair\n\n## Experience\n\n### Senior Software Intern, Fernhill Robotics | ${span}\n\n- Built RESTful APIs, 0.8 s a call.\n\n## Education\n\n**B.S. Computer Science**, ${x}\n`;
+  const spans = ['June – August 2019', 'Jun-Aug 2019', 'June to August 2019', 'Juni – August 2019', 'juin – août 2019', '06 – 08/2019', '2019年6月-8月', '2019年6月至8月', '2019.06-08', 'Jun 2019 – Aug 2019', '06/2019 – 08/2019'];
+  for (const a of spans) for (const b of spans) assert.deepEqual(both(intern(b), readRecords([intern(a)])), [[], []], `${a} | ${b}`);
+  assert.deepEqual(both(intern('January – August 2019'), readRecords([intern('June – August 2019')])), [['January'], []]);
+  const record = readRecords([intern('Jun 2019 – Aug 2019')]);
+  for (const x of ['The Ohio State University, Class of 2020', 'Ohio State University, graduated 2020', 'Ohio State University (Expected graduation: 2020)']) assert.deepEqual(both(intern('Jun 2019 – Aug 2019', x), record), [[], []], x);
+  assert.deepEqual(both(intern('Jun 2019 – Aug 2019').replace('Senior Software', 'Sr. Software').replace('RESTful APIs, 0.8 s', 'REST APIs, 800 ms').replace('Robotics |', 'Robotics, Inc. |'), record), [[], []]);
+  // A school by its initials, either way round, and never a skill by the school's.
+  const at = (school, skills = 'Go') => `# Kim Ito\n\n## Education\n\n**M.Sc. Computer Science**, ${school}, 2017\n\n## Skills\n\n${skills}\n`;
+  for (const [long, short] of [['University of Texas at Austin', 'UT Austin'], ['Technische Universität Dresden', 'TU Dresden'], ['Massachusetts Institute of Technology', 'MIT'], ['Georgia Institute of Technology', 'Georgia Tech'], ['Universität Leipzig', 'Uni Leipzig'], ['Pennsylvania State University', 'Penn State'], ['University of California, Los Angeles', 'UCLA'], ['University of Illinois at Urbana-Champaign', 'UIUC'], ['University of California, Berkeley', 'UC Berkeley']]) {
+    assert.deepEqual([both(at(short), readRecords([at(long)])), both(at(long), readRecords([at(short)]))], [[[], []], [[], []]], short);
+  }
+  assert.deepEqual(both(at('TU München'), readRecords([at('Technische Universität Dresden')])), [['TU München'], []]);
+  assert.deepEqual(both(at('University of Illinois', 'Go, UI'), readRecords([at('University of Illinois')])), [['UI'], []]);
+  assert.deepEqual(both(at('University of Illinois'), readRecords([at('Universität Leipzig', 'Go, UI')])), [['University of Illinois'], []]);
+  assert.deepEqual(both(at('University of Texas at Austin'), readRecords([`Austin, TX\n\n${at('University of Texas')}`])), [[], []], 'both parts are on file');
+  assert.deepEqual(both('Dear team,\n\nI studied at the University of California, San Diego.', readRecords([at('UCSD')])), [[], []]);
+  assert.deepEqual(both(at('University of California, San Diego'), readRecords([at('UCLA')])), [['University of California', 'San Diego'], []]);
+  assert.deepEqual(both('Ich habe an der TU Dresden studiert und bei der Südwind AG gearbeitet.', readRecords([at('Technische Universität Dresden')])), [[], ['Südwind']]);
+});
+
+test('how long they have worked is counted from the dates, and from nothing else', () => {
+  const about = (text) => both(swap('Platform engineer.', text));
+  for (const text of ['Platform engineer with 9 years of experience.', 'Nine years in operations.', '9+ years.', 'Over 8 years in operations.', 'Five years at a bank.', 'Nearly six years at a bank.', 'Three and a half years with Kubernetes.', 'Years with Kubernetes: 3']) assert.deepEqual(about(text), [[], []], text);
+  assert.deepEqual(about('Platform engineer with 12 years of experience.'), [['12'], []], 'the years at university are none');
+  assert.deepEqual(about('A 7-month contract.'), [['7'], []]);
+  // The posting's own number is what a writer copies: it holds only for all the jobs together.
+  const posting = (years) => ({ posting: readRecords([`We ask for ${years} years with Go.`]) });
+  assert.deepEqual(both(swap('Platform engineer.', 'Platform engineer with 5+ years of Go.'), seun, posting('5+')), [['5'], []]);
+  assert.deepEqual(both(swap('Platform engineer.', 'Platform engineer with 9 years of experience.'), seun, posting('9')), [[], []]);
+  const [de, zh] = [readRecords(['### Entwicklerin, Nordlicht GmbH\n*05/2019 – heute*']), readRecords(['## 工作经历\n\n**2018.07-至今  远山科技  后端工程师**'])];
+  assert.deepEqual([missing('Seit über sieben Jahren bin ich bei Nordlicht.', de), missing('Seit zwölf Jahren bin ich bei Nordlicht.', de), missing('我有八年后端开发经验。', zh), missing('我有十年后端开发经验。', zh)], [[], ['zwölf'], [], ['十']]);
+});
+
+test('a job that is over does not go on, and does not end later', () => {
+  assert.deepEqual(both(swap('*September 2017 – February 2021*', '*September 2017 – Present*')), [['September 2017 – Present'], []]);
+  assert.deepEqual(both(swap('*September 2017 – February 2021*', '*September 2017 – June 2023*')), [['September 2017 – June 2023'], []]);
+  assert.deepEqual(both(swap('*September 2017 – February 2021*', '*2017 – 2021*')), [[], []]);
+  for (const [record, draft] of [['*05/2019 – 04/2022*', '*05/2019 – heute*'], ['**2018.07-2021.06  明湖软件**', '**2018.07-至今  明湖软件**']]) assert.equal(missing(draft, readRecords([record])).length, 1, draft);
+  assert.deepEqual(missing('*Sep 2025 – Present*', readRecords(['*Sep 2025 – May 2027 (expected)*'])), [], 'it has not ended yet');
+  // Two roles at one employer: its whole time above both is right, and with one of them left out it is for a look.
+  assert.deepEqual(both(swap('### Senior Platform Engineer, Tidewater Bank — Manchester, UK\n', '### Tidewater Bank — Manchester, UK\n*March 2021 – Present*\n\n**Senior Platform Engineer**\n')), [[], []]);
+  const one = swap('### Platform Engineer, Tidewater Bank — Manchester, UK\n*March 2021 – June 2023*\n\n', '', swap('*June 2023 – Present*', '*March 2021 – Present*'));
+  assert.deepEqual(both(one), [[], ['March 2021 – Present']]);
+  // In a letter: their own time, and the employer's.
+  const letter = (text) => both(`Dear team,\n\n${text}`);
+  assert.deepEqual(letter('I have been at Halden Logistics since 2017.'), [['since 2017'], []]);
+  assert.deepEqual(letter('I have run the platform at Tidewater Bank since June 2023.'), [[], []]);
+  assert.deepEqual(letter('Since 2017 you have grown to 40 teams.'), [[], ['Since 2017']]);
+});
+
+test('how far it goes: the level of a certificate, a skill or a language', () => {
+  for (const to of ['AWS Certified Solutions Architect Associate', 'AWS Certified Solutions Architect (Associate)']) assert.deepEqual(both(swap('AWS Certified Solutions Architect – Associate', to)), [[], []], to);
+  assert.deepEqual(both(swap('Architect – Associate', 'Architect – Professional')), [['AWS Certified Solutions Architect – Professional'], []], 'and "Professional Experience" backs none');
+  assert.deepEqual(both(swap('Go, Python, Bash', 'Go (expert), Python, Bash')), [['Go – expert'], []]);
+  for (const to of ['Native English, intermediate French', 'English: native speaker · French: B1', 'English and French (B1)', '英语（母语）、法语（中级）']) assert.deepEqual(both(swap('English (native), French (B1)', to)), [[], []], to);
+  for (const [to, found] of [['English (native), French (fluent)', 'French (fluent)'], ['Native English, fluent French', 'fluent French'], ['English (native), French (B1), German', 'German'], ['English (native), French – professional working proficiency', 'French – professional working']]) assert.deepEqual(both(swap('English (native), French (B1)', to)), [[found], []], to);
+  assert.deepEqual(both('Dear team,\n\nI speak fluent French and work with French customers.'), [['fluent French'], []]);
+  assert.deepEqual(both('Dear team,\n\nI can hold a meeting in French, and my native language is English.'), [[], []]);
+});
+
+test('a tool called by an everyday word needs a line that names the tool', () => {
+  assert.deepEqual(both(swap('Go, Python, Bash', 'Go, Python, Bash, R, Spring, Access, REST')), [['R', 'Spring', 'Access'], []]);
+  const known = (line, word) => missing(`## Skills\n\n${word}\n`, readRecords([`# Kim\n\n${line}\n`])).length === 0;
+  for (const [line, word] of [['Wrote services in go for payments', 'Go'], ['skills: go, spring, r', 'Spring'], ['skills: go, spring, r', 'R'], ['Used Go to rewrite it', 'Go'], ['使用Go开发', 'Go'], ['Golang services', 'Go'], ['Java and Spring Boot', 'Spring'], ['Tracked in Linear', 'Linear'], ['Python/Go/Rust', 'Rust']]) assert.ok(known(line, word), `${word}: ${line}`);
+  for (const [line, word] of [['Ready for the go-live', 'Go'], ['Go-to-market plans', 'Go'], ['Joined in Spring 2017', 'Spring'], ['R&D team', 'R'], ['A Series C company', 'C'], ['C++ and C#', 'C'], ['Linear regression', 'Linear'], ['The rest of the team', 'REST'], ['Access to 40 stores', 'Access'], ['Cross-functional teams', 'Teams'], ['Vendor outreach.', 'Outreach']]) assert.ok(!known(line, word), `${word}: ${line}`);
+});
+
+test('a title, an honour, a head count and a school in running text, in English, German and Chinese', () => {
+  const letter = (text) => both(`Dear team,\n\n${text}`);
+  assert.deepEqual(letter('As engineering manager at Tidewater Bank I led a team of three. I graduated summa cum laude.'), [['three', 'summa cum laude'], ['engineering manager']]);
+  assert.deepEqual(letter('I would like to join as your engineering lead. As a platform engineer I hired two engineers, and I graduated with first-class honours.'), [[], []]);
+  assert.deepEqual(both(swap(', First Class', ', with distinction, Dean\'s List')), [['distinction', "Dean's List"], []]);
+  const de = readRecords(['# Lena Vogt\n\n**B.Sc. Informatik**, Universität Hamburg, 2017']);
+  for (const text of ['Mein Studium schloss ich mit dem Master ab.', 'Im Master habe ich mich auf Datenbanken spezialisiert.']) assert.deepEqual(missing(text, de), ['Master'], text);
+  assert.deepEqual(missing('Ich bin Scrum Master und habe den Bachelor in der Tasche.', de), []);
+  const zh = readRecords(['## 工作经历\n\n**2021.07-至今  远山科技有限公司  高级后端工程师**\n- 使用Go开发订单系统\n\n**2018.07-2021.06  明湖软件股份有限公司  后端工程师**\n\n## 教育背景\n\n2014.09-2018.06  浙江大学  软件工程  本科']);
+  assert.deepEqual(both('您好！我目前在远山科技担任高级后端工程师，此前在明湖软件从事Go开发，浙大软件工程本科毕业。', zh), [[], []]);
+  assert.deepEqual(both('我曾就职于字节跳动，担任技术总监；此前在腾讯从事Go开发，目前是美团的后端工程师，北大软件工程本科毕业。', zh), [[], ['字节跳动', '腾讯', '技术总监', '美团', '北大']]);
+  for (const text of ['我是北大软件工程本科毕业。', '毕业于北大，软件工程本科。', '本人北大软件工程专业毕业']) assert.deepEqual(both(text, zh), [[], ['北大']], text);
+  for (const text of ['我是浙大软件工程本科毕业。', '毕业于浙大，软件工程本科。', '业务规模大，用户多。']) assert.deepEqual(both(text, zh), [[], []], text);
 });
 
 test("a story's figure counts once its line says where it comes from; a wish is no fact", () => {
