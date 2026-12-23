@@ -6,6 +6,8 @@ import { writeFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { PATHS, readYaml, parseArgs, today } from './lib/paths.mjs';
 import { FETCHERS, matchesFilters } from './lib/boards.mjs';
+import { readList } from './lib/apply-list.mjs';
+import { linkKey } from './lib/liveness.mjs';
 import { readTracker } from './lib/tracker.mjs';
 import { readSeen, rememberSeen, seenId, formatSeen } from './lib/seen.mjs';
 
@@ -29,7 +31,8 @@ if (typeof args.company === 'string') {
 let seenList;
 try { seenList = readSeen(PATHS.seen); } catch (e) { console.error(e.message); process.exit(1); }
 const seen = new Set(seenList.map(seenId).filter(Boolean));
-const trackedUrls = new Set(readTracker().map((r) => r.url).filter(Boolean));
+// A role in the tracker or on the to-apply list isn't new, whichever link it was saved under.
+const known = new Set([...readTracker(), ...readList()].map((r) => r.url).filter(Boolean).map(linkKey));
 
 const results = [];
 const errors = [];
@@ -39,11 +42,11 @@ async function worker() {
   while (i < companies.length) {
     const c = companies[i++];
     const fetcher = FETCHERS[c.ats];
-    if (!fetcher) { errors.push({ company: c.name, error: `unknown ats "${c.ats}"` }); continue; }
+    if (!fetcher || !c.board) { errors.push({ company: c.name, error: fetcher ? 'no board name' : `unknown ats "${c.ats}"` }); continue; }
     try {
       const jobs = await fetcher(c);
       const matched = jobs.filter((j) => matchesFilters(j, filters));
-      const fresh = matched.filter((j) => args.all || (!seen.has(j.id) && !trackedUrls.has(j.url)));
+      const fresh = matched.filter((j) => args.all || (!seen.has(j.id) && !known.has(linkKey(j.url))));
       results.push({ company: c.name, total: jobs.length, matched: matched.length, fresh });
     } catch (e) {
       errors.push({ company: c.name, error: e.status === 404 ? 'board not found (404): check the board name or ATS' : e.message });
@@ -59,7 +62,9 @@ if (args.json) {
   console.log(JSON.stringify({ date: today(), results: results.map(({ fresh, ...r }) => ({ ...r, new: fresh.length })), new: fresh, errors }, null, 2));
 } else {
   for (const r of results) console.log(`${r.company.padEnd(22)} ${String(r.total).padStart(5)} open  ${String(r.matched).padStart(4)} match  ${String(r.fresh.length).padStart(4)} new`);
-  for (const e of errors) console.log(`${e.company.padEnd(22)} ERROR ${e.error}`);
+  for (const e of errors) console.log(`${String(e.company).padEnd(22)} ERROR ${e.error}`);
+  const empty = results.filter((r) => !r.total).map((r) => r.company);
+  if (empty.length) console.log(`\nNothing listed at ${empty.join(', ')}. Not hiring, or moved to another job system: \`job-agent discover "<Company>"\` looks.`);
   console.log(`\n${fresh.length} new posting(s)${args['dry-run'] ? ' (dry run, nothing written)' : fresh.length ? ` → ${PATHS.pipeline}` : ''}`);
 }
 

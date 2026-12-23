@@ -4,6 +4,8 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { PATHS } from './paths.mjs';
+import { sameJob, sameLink, sameRole } from './same-job.mjs';
+import { wasSent } from './tracker.mjs';
 
 export const LIST_COLUMNS = ['id', 'added', 'company', 'role', 'url', 'added_by', 'note', 'approved', 'state', 'kind', 'reason'];
 export const SKIP_KINDS = ['sign_in', 'not_a_fit', 'required_question', 'closed', 'other'];
@@ -36,15 +38,43 @@ export const waiting = (rows) => rows.filter((r) => r.state === 'open' && r.adde
 // Rows the agent may apply to now: open and approved (the candidate's own adds are approved).
 export const ready = (rows) => rows.filter((r) => r.state === 'open' && r.approved === 'yes');
 
-export function addRow(rows, { company, role, url = '', by = 'candidate', note = '', date }) {
+/**
+ * Add a role, unless it is there already or an application for it went in (`applications` is the
+ * tracker). Returns the row it added or found, and `why` when it added none:
+ *   open      on the list already        approved  it was waiting, and the candidate's own add says yes
+ *   applied   an application went in     put_back  the candidate wants a skipped role after all
+ *   skipped   tried before, so the agent doesn't pick it again
+ *   twin      same company and title as one applied to, under another link: the agent looks first
+ * `force`: the candidate applies to the same posting again, or the agent has checked that a twin
+ * is a different opening. `twin` on an added row is that earlier application.
+ */
+export function addRow(rows, { company, role, url = '', by = 'candidate', note = '', date, applications = [], force = false }) {
   if (!company || !role) throw new Error('add needs --company and --role');
   if (!['candidate', 'agent'].includes(by)) throw new Error('--by is candidate or agent');
-  const dup = rows.find((r) => r.state === 'open' && ((url && r.url === url) || (r.company.toLowerCase() === company.toLowerCase() && r.role.toLowerCase() === role.toLowerCase())));
-  if (dup) return { row: dup, added: false };
-  if (by === 'agent' && waiting(rows).length >= WAITING_MAX) throw new Error(`${WAITING_MAX} picks are already waiting for approval`);
-  const row = { id: nextId(rows), added: date, company, role, url, added_by: by, note, approved: by === 'candidate' ? 'yes' : 'no', state: 'open', kind: '', reason: '' };
+  const job = { company, role, url };
+  const mine = by === 'candidate';
+  const open = rows.find((r) => r.state === 'open' && (sameLink(r.url, url) || sameRole(r, job)));
+  if (open) {
+    if (!mine || open.approved === 'yes') return { row: open, added: false, why: 'open' };
+    open.approved = 'yes';
+    return { row: open, added: false, changed: true, why: 'approved' };
+  }
+  const sent = [...applications.filter(wasSent), ...rows.filter((r) => r.state === 'done')];
+  const applied = sent.find((r) => sameJob(r, job));
+  if (applied && !(force && mine)) return { row: applied, added: false, why: 'applied' };
+  const skipped = rows.find((r) => r.state === 'skipped' && sameJob(r, job));
+  if (skipped && !mine) return { row: skipped, added: false, why: 'skipped' };
+  if (skipped) {
+    putBack(skipped);
+    skipped.approved = 'yes';
+    return { row: skipped, added: false, changed: true, why: 'put_back' };
+  }
+  const twin = sent.find((r) => sameRole(r, job)) ?? null;
+  if (twin && !mine && !force) return { row: twin, added: false, why: 'twin' };
+  if (!mine && waiting(rows).length >= WAITING_MAX) throw new Error(`${WAITING_MAX} picks are already waiting for approval`);
+  const row = { id: nextId(rows), added: date, company, role, url, added_by: by, note, approved: mine ? 'yes' : 'no', state: 'open', kind: '', reason: '' };
   rows.push(row);
-  return { row, added: true };
+  return { row, added: true, twin };
 }
 
 export function setSkip(row, kind, reason = '') {

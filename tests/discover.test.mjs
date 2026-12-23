@@ -48,6 +48,7 @@ test('the probe plan stays within the request cap and tries a camel-case name on
   assert.deepEqual(camel.probes.at(-1), { ats: 'ashby', slug: 'DeepL' });
   assert.equal(plannedProbes('Acme Robotics').probes.some((p) => p.slug === 'AcmeRobotics'), false, 'capitals only at word starts: no extra try');
   assert.deepEqual(plannedProbes('Acme', 'acme-eu').slugs, ['acme-eu']);
+  assert.equal(plannedProbes('Acme', 'acme_eu').probes.some((p) => p.ats === 'recruitee'), false, 'not a name a web address can hold');
 });
 
 test('discoverBoards reports the boards that answer and picks the biggest', async () => {
@@ -63,6 +64,7 @@ test('discoverBoards reports the boards that answer and picks the biggest', asyn
     if (url === 'https://api.lever.co/v0/postings/acmerobotics?mode=json') return json([]);
     if (url.startsWith('https://api.smartrecruiters.com/')) return json({ totalFound: 0, content: [] });
     if (url.startsWith('https://api.ashbyhq.com/posting-api/job-board/acme-robotics')) return json({}, 500);
+    if (url === 'https://acmerobotics.recruitee.com/api/offers/') return new Response(null, { status: 302, headers: { location: 'https://recruitee.com/' } });
     return json({}, 404);
   }, async (calls) => {
     const r = await discoverBoards('Acme Robotics, Inc.', { filters: { title_include: ['engineer'], title_exclude: ['recruiter'] }, now: new Date('2026-12-08T00:00:00Z') });
@@ -74,9 +76,9 @@ test('discoverBoards reports the boards that answer and picks the biggest', asyn
     assert.deepEqual(r.boards.map((b) => `${b.ats}/${b.slug}`), ['greenhouse/acmerobotics', 'lever/acme-robotics']);
     assert.deepEqual(r.empty.map((b) => `${b.ats}/${b.slug}`), ['lever/acmerobotics'], 'an empty board exists');
     assert.ok(!r.boards.concat(r.empty).some((b) => b.ats === 'smartrecruiters'), 'an empty SmartRecruiters answer proves nothing');
-    assert.deepEqual(r.errors.map((b) => `${b.ats}/${b.slug}`), ['ashby/acme-robotics']);
+    assert.deepEqual(r.errors.map((b) => `${b.ats}/${b.slug}`), ['ashby/acme-robotics'], "an address that leads to the vendor's own site is no board, not an error");
     assert.ok(calls.length <= MAX_PROBES);
-    assert.equal(calls.length, 8);
+    assert.equal(calls.length, 12, 'two names on six systems');
     for (const c of calls) {
       assert.equal(c.opts.headers['user-agent'], 'job-agent');
       assert.ok(c.opts.signal, 'every request has a deadline');

@@ -4,6 +4,8 @@ import { PATHS } from './paths.mjs';
 
 export const COLUMNS = ['id', 'date', 'company', 'role', 'status', 'grade', 'url', 'report', 'next', 'next_date', 'notes'];
 export const STATUSES = ['evaluated', 'applied', 'screen', 'interview', 'offer', 'rejected', 'withdrawn', 'skipped', 'ghosted'];
+// An application went in for every row past `evaluated`, unless it was skipped.
+export const wasSent = (row) => STATUSES.includes(row.status) && !['evaluated', 'skipped'].includes(row.status);
 
 const clean = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim();
 
@@ -35,7 +37,7 @@ export function findRows(rows, text) {
 
 export function stats(rows) {
   const by = (k) => rows.reduce((m, r) => ((m[r[k] || '-'] = (m[r[k] || '-'] ?? 0) + 1), m), {});
-  const sent = rows.filter((r) => !['evaluated', 'skipped'].includes(r.status));
+  const sent = rows.filter(wasSent);
   const replied = sent.filter((r) => ['screen', 'interview', 'offer', 'rejected'].includes(r.status));
   const advanced = sent.filter((r) => ['screen', 'interview', 'offer'].includes(r.status));
   const byGrade = {};

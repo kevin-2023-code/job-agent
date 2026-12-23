@@ -19,7 +19,8 @@
     "schedule": "node bin/job-agent.mjs schedule",
     "check": "node bin/job-agent.mjs check",
     "discover": "node bin/job-agent.mjs discover",
-    "download": "node bin/job-agent.mjs download"
+    "download": "node bin/job-agent.mjs download",
+    "facts": "node bin/job-agent.mjs facts"
   },
   "keywords": [
     "job-search",

@@ -23,7 +23,7 @@ const OVERVIEW_DROPPED = ['The workspace', 'Running the scripts', 'Skills'];
 const NOT_SERVED = new Set(['job-agent', 'job-run']);
 
 // What only a local install can act on.
-const LOCAL_ONLY = /<!--|\bConnected:|\(connected\b|`job-agent [a-z]|\bjob-agent (scan|check|discover|track|list|schedule|pdf|kb|init|changed|where|doctor)\b|portals\.yml|`profile\/|`knowledge\/|`data\/|`output\/|`reports\/|docs\/scoring\.md|\blocal mode\b|\b[Ll]ocally\b|\bLocal:/;
+const LOCAL_ONLY = /<!--|\bConnected:|\(connected\b|`job-agent [a-z]|\bjob-agent (scan|check|discover|track|list|schedule|pdf|kb|init|changed|where|doctor|download|facts)\b|portals\.yml|`profile\/|`knowledge\/|`data\/|`output\/|`reports\/|docs\/scoring\.md|\blocal mode\b|\b[Ll]ocally\b|\bLocal:/;
 
 function read(rel) {
   const text = readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');

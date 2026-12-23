@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Find a company's public job board on Greenhouse, Ashby, Lever or SmartRecruiters (the
-// boards `job-agent scan` reads) and, with --write, add the best one to portals.yml.
-// At most 12 requests per company, each with a deadline; nothing is written without --write.
+// Find a company's public job board on one of the six systems `job-agent scan` reads and, with
+// --write, add the best one to portals.yml.
+// At most 18 requests per company, each with a deadline; nothing is written without --write.
 //   node scripts/discover.mjs "<Company>" [--slug <board>] [--write] [--json]
 // Exit code: 0 a board found, 1 none found (or the company is on the do-not-apply list, or
 // the write failed), 2 bad usage.
@@ -12,7 +12,7 @@ import { MAX_PROBES, SMALL_BOARD, discoverBoards, entryLine, findInPortals, isSl
 
 const USAGE = `job-agent discover "<Company>" [--slug <board>] [--write] [--json]
 
-Finds the company's public job board on Greenhouse, Ashby, Lever or SmartRecruiters
+Finds the company's public job board on Greenhouse, Ashby, Lever, Workable, SmartRecruiters or Recruitee
 (at most ${MAX_PROBES} requests) and shows what it lists. --write adds the best board to
 portals.yml; --slug <board> tries one board name you found on the careers page.`;
 
@@ -70,7 +70,7 @@ async function main(argv) {
     }, null, 2));
   } else {
     const label = (b) => `${b.ats.padEnd(15)} ${b.slug}`;
-    const rows = [`${name}: tried ${found.slugs.join(', ')} on Greenhouse, Ashby, Lever and SmartRecruiters (${found.tried.length} requests)`, ''];
+    const rows = [`${name}: tried ${found.slugs.join(', ')} on Greenhouse, Ashby, Lever, Workable, SmartRecruiters and Recruitee (${found.tried.length} requests)`, ''];
     for (const b of found.boards) {
       const match = b.matching === null ? '' : `, ${b.matching} match your filters`;
       rows.push(`  ${label(b)}  ${b.count} open role${b.count === 1 ? '' : 's'}${match}`);

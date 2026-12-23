@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  EXIT, aggregatorOf, checkPosting, detectPosting, formatCheck, historyFor, historyLine, readHistory, titleKey, withHistory,
+  EXIT, aggregatorOf, checkPosting, detectPosting, formatCheck, historyFor, historyLine, linkKey, readHistory, titleKey, withHistory,
 } from '../scripts/lib/liveness.mjs';
 import { formatSeen, readSeen, rememberSeen, seenId } from '../scripts/lib/seen.mjs';
 
@@ -219,6 +219,34 @@ test('an aggregator or an unsupported link is unknown and asks nothing', async (
   assert.equal(other.r.status, 'unknown');
   assert.equal(other.calls.length, 0);
   assert.equal((await check('not a link', () => json({}))).r.status, 'unknown');
+});
+
+test('linkKey: one posting under every link it is shared by, two postings never', () => {
+  const same = [
+    ['https://boards.greenhouse.io/acme/jobs/111?gh_src=abc', 'https://job-boards.greenhouse.io/acme/jobs/111'],
+    ['https://acme.example/careers?gh_jid=77&gh_src=z', 'https://boards.greenhouse.io/acme/jobs/77'],
+    ['https://careers.acme.example/jobs/data-engineer-88?utm_source=linkedin&utm_medium=x', 'https://www.careers.acme.example/jobs/data-engineer-88/'],
+    ['https://careers.acme.example/jobs/data-engineer-88/apply?source=LinkedIn', 'https://careers.acme.example/jobs/data-engineer-88#apply'],
+    ['https://careers.acme.example/openings?job=1&view=full&from=list', 'https://careers.acme.example/openings?job=1'],
+    ['https://acme.example/careers/8841?ref=twitter', 'https://acme.example/careers/8841'],
+    ['https://www.linkedin.com/jobs/view/4000001/?trackingId=x&refId=y', 'https://www.linkedin.com/jobs/view/data-engineer-at-acme-4000001'],
+    ['https://www.linkedin.com/jobs/collections/recommended/?currentJobId=4000001', 'https://de.linkedin.com/jobs/view/4000001'],
+    ['https://www.indeed.com/viewjob?jk=abc123&from=serp&vjs=3', 'https://www.indeed.com/viewjob?jk=abc123'],
+    ['https://acme.wd5.myworkdayjobs.com/en-US/External/job/Boston-MA/Data-Engineer_JR-1234?source=LinkedIn', 'https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1234/apply/autofillWithResume'],
+    ['https://careers-acme.icims.com/jobs/1234/data-engineer/job?mode=job&iis=x', 'https://careers-acme.icims.com/jobs/1234/data-engineer/job'],
+  ];
+  for (const [a, b] of same) assert.equal(linkKey(a), linkKey(b), `${a} is ${b}`);
+  const different = [
+    ['https://careers.acme.example/openings?job=1', 'https://careers.acme.example/openings?job=2'],
+    ['https://acme.example/careers?ref=8841', 'https://acme.example/careers?ref=8842'],
+    ['https://careers.acme.example/#/jobs/1', 'https://careers.acme.example/#/jobs/2'],
+    ['https://www.indeed.com/viewjob?jk=abc123', 'https://www.indeed.com/viewjob?jk=abc124'],
+    ['https://www.linkedin.com/jobs/view/4000001', 'https://www.linkedin.com/jobs/view/4000002'],
+    ['https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1234', 'https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1235'],
+    ['https://jobs.vendor.example/career?company=acme&career_job_req_id=5', 'https://jobs.vendor.example/career?company=globex&career_job_req_id=5'],
+  ];
+  for (const [a, b] of different) assert.notEqual(linkKey(a), linkKey(b), `${a} is not ${b}`);
+  assert.equal(linkKey(undefined), '');
 });
 
 test('titleKey matches one role re-listed, never two openings', () => {

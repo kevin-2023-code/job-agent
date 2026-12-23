@@ -10,6 +10,7 @@
 
 import { parseArgs, parseDate, today } from './lib/paths.mjs';
 import { readTracker, writeTracker, nextId, findRows, stats, STATUSES } from './lib/tracker.mjs';
+import { sameLink, sameRole } from './lib/same-job.mjs';
 
 const [cmd = 'list', ...rest] = process.argv.slice(2);
 const args = parseArgs(rest);
@@ -63,8 +64,8 @@ switch (cmd) {
   }
   case 'add': {
     if (!args.company || !args.role) { console.error('add needs --company and --role'); process.exit(1); }
-    const dup = rows.find((r) => (args.url && r.url === args.url) ||
-      (r.company.toLowerCase() === String(args.company).toLowerCase() && r.role.toLowerCase() === String(args.role).toLowerCase()));
+    const job = { company: String(args.company), role: String(args.role) };
+    const dup = rows.find((r) => sameLink(r.url, args.url)) ?? rows.find((r) => sameRole(r, job));
     if (dup && !args.force) {
       console.error(`Already tracked as #${dup.id} (${dup.status}). Use \`set ${dup.id}\` to update, or --force to add anyway.`);
       process.exit(2);

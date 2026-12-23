@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { resolve, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { exampleContacts } from './lib/example.mjs';
 import { pkg, parseArgs } from './lib/paths.mjs';
 import { renderMarkdown } from './lib/markdown.mjs';
 
@@ -18,6 +19,8 @@ if (!input || !existsSync(input)) {
 }
 
 const md = readFileSync(input, 'utf8');
+const left = exampleContacts(md);
+if (left.length) console.error(`Warning: this still has the example person's ${left.join(', ')}. Put in the candidate's own before it goes out.`);
 const title = (/^#\s+(.+)$/m.exec(md)?.[1] ?? basename(input, '.md')).trim();
 const template = readFileSync(pkg('templates', 'cv.html'), 'utf8');
 const html = template

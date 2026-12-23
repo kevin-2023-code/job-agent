@@ -112,12 +112,42 @@ function seenKey(id) {
   return m ? `${m[1]}:${(m[1] === 'rc' ? `${m[2]}/${m[3]}` : m[3]).toLowerCase()}` : '';
 }
 
-// A link's identity: its posting key when it is an ATS link, else host and path.
+// Systems whose links carry the posting's id among parts that change (a language, a title, the
+// page it was clicked on). `check` can't ask them, but the id still says which posting it is.
+const NAMED = [
+  [/(?:^|\.)linkedin\.com$/, (u) => u.searchParams.get('currentJobId') ?? /^\/jobs\/view\/(?:.*-)?(\d+)\/?$/.exec(u.pathname)?.[1]],
+  [/(?:^|\.)indeed\.[a-z.]+$/, (u) => u.searchParams.get('jk') ?? u.searchParams.get('vjk')],
+  [/\.myworkday(?:jobs|site)\.com$/, (u) => /_([A-Za-z0-9-]+)(?:\/apply(?:\/.*)?)?\/?$/.exec(u.pathname)?.[1]],
+  [/\.icims\.com$/, (u) => /^\/jobs\/(\d+)\//.exec(u.pathname)?.[1]],
+];
+// A parameter that names the posting, one that names the employer on a host many share, and those
+// that only say how someone got there or how to show the page.
+const ID_PARAM = /^(?:job|jobid|job_id|jid|pid|id|req|reqid|req_id|jobreqid|career_job_req_id|requisition|requisitionid|vacancy|vacancyid|position|positionid|posting|postingid|opportunityid|gh_jid)$/i;
+const OWNER_PARAM = /^(?:company|cid|ccid|client|clientid|tenant|org|portal)$/i;
+const NOISE_PARAM = /^(?:utm_.*|gh_src|[gmtd]clid|gbraid|wbraid|fbclid|msclkid|igshid|mc_[ce]id|_hs(?:enc|mi)|hs.*tracking|trk.*|tracking.*|ref(?:id|errer|erral)?|rltr|source|src|sourceid|lever-(?:source|origin).*|ashby_.*|jobsite|campaign.*|sid|session.*|lang|language|locale|hl|in_iframe|embed|mode|mobile)$/i;
+
+// A link's identity: its posting key when it is an ATS link, else the id its site puts in the
+// link, else host, path and whatever parameters could name the posting. One posting shared from
+// two places is one posting; two postings on one page (`?job=1`, `?job=2`) are two.
 export function linkKey(url) {
   const key = postingKey(detectPosting(url));
   if (key) return key;
   const u = toUrl(url);
-  return u ? `${u.hostname.toLowerCase().replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}` : String(url ?? '').trim();
+  if (!u) return String(url ?? '').trim();
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  for (const [site, idOf] of NAMED) {
+    const id = site.test(host) && idOf(u);
+    if (id) return `${host.replace(/^[a-z]{2}\.(?=linkedin|indeed)/, '')}:${id.toLowerCase()}`;
+  }
+  const path = u.pathname.replace(/\/(?:apply|application)?\/*$/, '').replace(/\/+$/, '');
+  const all = [...u.searchParams].filter(([, v]) => v !== '');
+  const ids = all.filter(([k]) => ID_PARAM.test(k));
+  // "?ref=8841" on a page whose path names no posting is the posting's own number.
+  const bare = !ids.length && !/\d/.test(path);
+  const kept = ids.length ? all.filter(([k]) => ID_PARAM.test(k) || OWNER_PARAM.test(k)) : all.filter(([k, v]) => !NOISE_PARAM.test(k) || (bare && /^ref$/i.test(k) && /\d/.test(v)));
+  const query = kept.map(([k, v]) => `${k.toLowerCase()}=${v}`).sort().join('&');
+  const route = /^#!?\//.test(u.hash) ? u.hash : ''; // a page that keeps its address after the #
+  return host + path + (query ? `?${query}` : '') + route;
 }
 
 // The site a link belongs to: a repost is the same site listing the role again under a new
