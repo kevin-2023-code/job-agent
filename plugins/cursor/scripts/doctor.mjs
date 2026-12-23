@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pkg, PATHS, WORKSPACE, readYaml } from './lib/paths.mjs';
+import { exampleContacts, exampleValues, isExample, ownStories } from './lib/example.mjs';
 import { hhmm, localStamp } from './lib/schedule.mjs';
 
 let problems = 0;
@@ -21,17 +22,32 @@ ok(`workspace ${WORKSPACE}`);
 const profile = existsSync(PATHS.profile) ? readYaml(PATHS.profile) : null;
 if (!profile) warn('no local profile/profile.yml (fine when TrueInterview is connected; else run `job-agent init`)');
 else {
-  if (profile.name === 'Alex Chen') warn('profile/profile.yml still holds the example person: ask your agent to "set me up"');
-  else ok(`profile for ${profile.name ?? '(no name)'}`);
+  const text = readFileSync(PATHS.profile, 'utf8');
+  if (isExample(text)) warn('profile/profile.yml still holds the example person: ask your agent to "set me up"');
+  else {
+    ok(`profile for ${profile.name ?? '(no name)'}`);
+    const left = exampleContacts(text);
+    if (left.length) bad(`profile/profile.yml still has the example person's ${left.join(', ')}: put in your own, or leave it empty`);
+    const same = exampleValues(profile);
+    if (same.length > 1) warn(`profile/profile.yml says the same as the example for ${same.join(', ')}: applications use these, so check they are yours`);
+  }
   if (!profile.targets?.roles?.length) warn('no targets.roles in profile.yml');
   if (!profile.work_authorization?.status) warn('work_authorization.status is empty: forms always ask');
 }
 
 if (!existsSync(PATHS.cv)) warn('no local profile/cv.md (fine when your résumé is on TrueInterview)');
-else if (readFileSync(PATHS.cv, 'utf8').includes('Acme Analytics')) warn('profile/cv.md is still the example CV');
-else ok('profile/cv.md');
+else {
+  const cv = readFileSync(PATHS.cv, 'utf8');
+  const left = exampleContacts(cv);
+  if (isExample(cv)) warn('profile/cv.md is still the example CV');
+  else if (left.length) bad(`profile/cv.md still has the example person's ${left.join(', ')}: every CV made from it would too`);
+  else ok('profile/cv.md');
+}
 
-existsSync(PATHS.stories) ? ok('profile/stories.md') : warn('profile/stories.md missing: behavioral prep will be thinner');
+const stories = existsSync(PATHS.stories) ? readFileSync(PATHS.stories, 'utf8') : '';
+if (!stories) warn('profile/stories.md missing: behavioral prep will be thinner');
+else if (ownStories(stories).length < stories.replace(/\r\n/g, '\n').length) warn("profile/stories.md still has the example person's stories: delete them, so none is told as yours");
+else ok('profile/stories.md');
 
 const portals = readYaml(PATHS.portals);
 if (!portals) warn('portals.yml missing: scanning is off until you add companies');

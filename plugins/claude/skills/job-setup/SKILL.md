@@ -1,6 +1,6 @@
 ---
 name: job-setup
-description: "First-run onboarding for job-agent, right after install. Signs the candidate in to TrueInterview (the default; no question asked), then configures their account in one pass: imports the résumé, saves the job search (roles, level, places, work mode, salary), every application-form answer (work authorization, sponsorship, address, links, start date, notice, salary, self-ID handling, cover-letter and tailoring preferences) and their goals and deal-breakers as notes, so the first application form is already answered. Also drafts STAR stories and the companies to watch. Local workspace only if they say they want their own data. Use for \"set me up\", \"start\", a first résumé, or whenever the account has no résumé or job search yet."
+description: "First-run onboarding for job-agent, right after install. Signs the candidate in to TrueInterview (the default; no question asked), then configures their account in one pass: imports the résumé, saves the job search (roles, level, places, work mode, salary), every application-form answer (work authorization, sponsorship, address, links, start date, notice, salary, self-ID handling, cover-letter and tailoring preferences) and their goals and deal-breakers as notes, so the first application form is already answered. Also drafts STAR stories and the companies to watch. Local workspace only if they say they want their own data. Use for \"set me up\", \"start\", \"set me up again\", a first résumé, or whenever the account has no résumé or job search yet, even when all they said is hello or \"how does this work?\"."
 ---
 
 # Setup
@@ -8,6 +8,8 @@ description: "First-run onboarding for job-agent, right after install. Signs the
 > Connected vs local mode, the workspace, the `job-agent <command>` scripts and the rules: the `job-agent` skill (or `AGENTS.md`). Read it once per session.
 
 Goal: in one sitting, the candidate's TrueInterview account holds everything an application needs, so no later application stops to ask. Ask as few questions as possible, all at once, and save their answers as part of setup (their agent may ask them to approve each write; that's expected).
+
+Open with two lines on what happens next (they sign in, you read what is on file, then one message with the questions), and start: no go-ahead needed.
 
 ## 1. Sign in (default; don't ask whether)
 
@@ -24,7 +26,7 @@ Run `job-agent init` in both modes: the local workspace holds `knowledge/`, `por
 
 Before any question, collect what already exists:
 - `get_account` (`profile.next_in_chat` says what's missing), `get_application_checklist` (`setup.missing` with the exact questions and options, `setup.prefill` with what the résumé already says), `get_resume`, `list_context_notes`, `list_my_conversations` (what they told the site's Co-pilot).
-- Local: `profile/cv.md` and `profile/profile.yml` if they're not the example person, any résumé file they point to, `knowledge/` (brag docs, reviews, recruiter emails), `job-agent changed`. Several documents to mine (old résumés, a LinkedIn export, reviews): `job-profile` proposes what to add from them, each line with its source.
+- Local: `profile/cv.md` and `profile/profile.yml` if they're not the example person (`job-agent doctor` names what is still the example's, also in a file they have started to edit: treat it as not filled in), any résumé file they point to, `knowledge/` (brag docs, reviews, recruiter emails), `job-agent changed`. Several documents to mine (old résumés, a LinkedIn export, reviews): `job-profile` proposes what to add from them, each line with its source.
 
 ## 3. Résumé
 
@@ -62,7 +64,7 @@ Leave out anything already known.
 
 - Draft three to five STAR stories<!--local--> in `profile/stories.md`<!--/local--> from the résumé<!--local--> and `knowledge/`<!--/local--> (hard technical problem, conflict, failure, leading without authority, deadline), tagged and marked `DRAFT`; ask them to fix facts later, not now.
 <!--local-->
-- Companies they named → `portals.yml` entries where the company uses Greenhouse, Lever, Ashby or SmartRecruiters, with title and location filters from step 4, so `job-agent scan` catches new postings the day they appear.
+- Companies they named → `job-agent discover "<Company>" --write` finds each one's public job board (Greenhouse, Lever, Ashby, SmartRecruiters, Workable or Recruitee) and adds it to `portals.yml`; the title and location filters come from step 4. `job-agent scan` then catches new postings the day they appear.
 <!--/local-->
 
 ## 7. How their agent works
@@ -71,15 +73,13 @@ Ask once, with the default in brackets, and save it (on TrueInterview at https:/
 - Mode [pick for my approval]: find and add picks for me to approve (`shortlist`), or only the roles I add (`list_only`).
 - Minimum match score [none] and applications per day [none].
 
-In `auto` or `shortlist`, set up the daily run now (`job-run` says how): ask the time [9:00], set it up, and tell them how to change or remove it.
-
 <!--local-->
 In Claude, the candidate always presses the final Submit; the agent fills the form and stops there, whatever `apply_by` says.
 <!--/local-->
 
 ## 8. First results
 
-`search_jobs` with `for_me: true`, and show the top five one line each (company, role, place, fit). Connected: end with one question or one offer, not a menu: the one next step, picked in step 9's order. <!--local-->Local: offer to evaluate one, apply to one, or start practice for a company (`job-practice`). Mention `knowledge/` in one line: past interview notes and brag docs there make every answer better.<!--/local-->
+`search_jobs` with `for_me: true`, and show the top five one line each (company, role, place, fit). Connected: end with one question or one offer, not a menu: the one next step, picked in step 9's order. <!--local-->Local: with companies in `portals.yml`, offer the first scan as a yes or no, and on a yes run `job-agent scan` and show the top five in the same reply; then offer to evaluate one, apply to one, or start practice for a company (`job-practice`). Mention `knowledge/` in one line: past interview notes and brag docs there make every answer better.<!--/local-->
 
 ## 9. Already set up: "where am I?"
 
@@ -96,3 +96,11 @@ When the résumé and job search are on file and they ask where they stand, or y
 - Ask one question or make one offer, not a menu of five.
 - Don't list the tools you have. Don't lecture about an empty tracker: that is a normal first day.
 - Connected: don't call `match_resume_to_job` here. It spends their allowance on something nobody asked for.
+
+## 10. "Set me up again"
+
+They have a setup and want to redo it, all or in part:
+
+- List what is on file in one short list (résumé, job search, form answers, notes, how their agent works), each with its value or its date, and ask which to redo.
+- For those, ask as in step 4 with today's value beside each question, and replace only what they change. Nothing is cleared first, and what they don't name stays.
+- A new résumé replaces the saved one only on their yes; `update_resume` says what became of the old version.<!--local--> Before you overwrite a local file, copy it beside itself (`profile/cv-<yyyymmdd>.md`).<!--/local-->

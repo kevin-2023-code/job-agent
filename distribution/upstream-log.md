@@ -1,0 +1,54 @@
+# Upstream log
+
+Maintainers only. What each review of the upstream project (named in `THIRD_PARTY_NOTICES.md`) brought, what was
+left out, and why. The commit last reviewed is in `distribution/upstream.json`; how to port is in
+`.claude/skills/upstream-port/SKILL.md`. Read this before a review, so a change that was declined isn't argued
+twice, and add a section after it. Numbers are the upstream's pull requests. Nothing here is shipped.
+
+## 2026-12-23 · `f0b2e39e..ea1dfb3b` (642 commits, 1.41.0 → 2.0.0) · Job Agent 0.6.0
+
+Includes the two reviews that were waiting: `24693d41..540be9dd` (job-agent#11) and `540be9dd..15d4c1fa` (job-agent#12).
+
+**Taken, in our own words or code**
+
+| What | Upstream | Where |
+| --- | --- | --- |
+| A form that asks for references: whose details, on whose word, and nowhere else | #9425 | `job-apply` (`answering-fields.md`), `scripts/kb.mjs` |
+| Every number, date, employer and skill in a draft has a source, or comes out | #9138, #9175, #9641, #9688 | `scripts/lib/facts.mjs`, `job-tailor`, `job-apply` |
+| Closed only on the page's own word about this posting; a frame, a moved number and a sign-in wall are not that | #9186, #9200, #9675, #8339 | `job-evaluate` (`liveness.md`), `job-apply` (`preflight.md`), `job-scan` |
+| A posting the public board doesn't list may be unlisted, open to people with its link (Recruitee has the same) | #9093 | `scripts/lib/liveness.mjs`, `job-evaluate` (`liveness.md`) |
+| A closed line is ticked off, a gated one stays with what it needs, both in the candidate's language | #9533, #9325 | `job-scan`, `job-evaluate` |
+| Remote in other words ("Work from Home", "Fully Remote"), and not when the text denies it | #9229, #9445, #9491, #9388, #9564, #9567 | `scripts/lib/remote.mjs`, `job-scan`, `docs/scoring.md` |
+| Places by code, city, state and region: our own reading, checked against 313 spellings the upstream met and 20,000 real postings | #8869, #8986, #9481, #9525, #9532, #9562, #9691, #9719, #9792 | `scripts/lib/places.mjs`, `place-names.mjs`, `match.mjs` |
+| One posting under several links is one row | #9571, #9673, #9715 | `scripts/lib/liveness.mjs` (`linkKey`), `same-job.mjs` |
+| Workable and Recruitee boards; Lever's pay section belongs to the posting | #9037 | `scripts/lib/boards.mjs`, `discover.mjs` |
+| A board that answers "too many requests" is waited out once a run, and Workable is asked one at a time | #9509, #8847 | `scripts/lib/boards.mjs`, `discover.mjs` |
+| Setup starts on a greeting, notices the example profile, offers the first scan | #8793, #9190 | `job-setup`, `job-sync`, `scripts/lib/example.mjs` |
+| Text that poses as a system message, a tool's output or the end of the quote is still page text | #9177 | `AGENTS.md`, `job-apply`, `job-evaluate` (`legitimacy.md`) |
+| A refused invitation is no interview; "decided not to progress" is a rejection | #9336, #9781 | `job-track` (`inbox.md`) |
+| One date format and no icons before contact details; a proof link only when the candidate gave it | #9384, #9730 | `job-tailor` |
+| Say only what the records hold about a contact | #9483 | `job-outreach` |
+
+**Ours already:** the tracker's link column (#9190), titles kept apart by a number (#9148), probation in Turkey under a collective
+agreement (#9629), application-system quirks (#9410), a take-home brief (#9408), a form answer without a stock claim (#9531).
+
+**Left out, and why**
+
+- The shared map of who is hiring (#9285, #9420, #9474): it sends the candidate's filters and companies to a server that is
+  neither theirs nor their account.
+- Third-party plugins from a registry (#8436, #8238): code we can't answer for, next to a candidate's data.
+- A script that screens posting text (#9083): our scripts never hand a posting's text to the agent, so the rule sits in the
+  skills, where the agent reads the page.
+- One question at a time in setup (#8793): ours asks everything open in one message.
+- CVs and emails in the profile's language (#9510): ours follow the posting's language.
+- A closed job on a company's own page, looked up on a guessed board (#9143): a wrong guess answers "gone" for a job that is
+  open, so ours says it doesn't know and sends the agent to the page.
+- The other job systems (#8900, #8353): added when candidates ask for a company that uses one.
+- The updater, the dashboard and web pages, job cards in the terminal, translations, pay annualised from shifts, the triage
+  brief's pay review (#8483): no counterpart here.
+
+## 2026-12-08 · up to `f0b2e39e` (1.41.0) · Job Agent 0.5.0
+
+The first port under this process: every skill was compared with its upstream counterpart (the table in
+`distribution/upstream.json`), and the notes by country, the posting checks, offers, proposals, learning and the record of
+corrections were added.

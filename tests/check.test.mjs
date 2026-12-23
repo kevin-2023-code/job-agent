@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  EXIT, aggregatorOf, checkPosting, detectPosting, formatCheck, historyFor, historyLine, readHistory, titleKey, withHistory,
+  EXIT, aggregatorOf, checkPosting, detectPosting, formatCheck, historyFor, historyLine, linkKey, readHistory, titleKey, withHistory,
 } from '../scripts/lib/liveness.mjs';
+import { PKG_ROOT } from '../scripts/lib/paths.mjs';
 import { formatSeen, readSeen, rememberSeen, seenId } from '../scripts/lib/seen.mjs';
 
 const NOW = new Date('2026-12-08T12:00:00Z');
@@ -160,7 +162,7 @@ test('a network error or a timeout is unknown, never closed', async () => {
   assert.equal(busy.r.status, 'unknown');
 });
 
-test('Ashby: listed is open, unlisted is open with a note, absent from the board is closed', async () => {
+test('Ashby: listed is open, unlisted is open with a note, absent from the board proves nothing', async () => {
   const id = '0b7c4a2e-1111-2222-3333-444455556666';
   const url = `https://jobs.ashbyhq.com/acme/${id}`;
   const board = (jobs) => () => json({ jobs });
@@ -171,10 +173,39 @@ test('Ashby: listed is open, unlisted is open with a note, absent from the board
   const unlisted = await check(url, board([{ id, title: 'ML Engineer', isListed: false }]));
   assert.equal(unlisted.r.status, 'open');
   assert.match(unlisted.r.notes[0], /unlisted/);
-  const closed = await check(url, board([{ id: 'another', title: 'Other' }]));
-  assert.equal(closed.r.status, 'closed');
+  const absent = await check(url, board([{ id: 'another', title: 'Other' }]));
+  assert.equal(absent.r.status, 'unknown'); // an unlisted posting stays open behind its link
+  assert.match(absent.r.next, /Open the posting page/);
   const noBoard = await check(url, () => json({}, 404));
   assert.equal(noBoard.r.status, 'unknown');
+});
+
+test("Ashby on the company's own site: the same posting as on Ashby's, and only a board that lists it says anything", async () => {
+  const id = '0b7c4a2e-1111-2222-3333-444455556666';
+  const url = `https://www.acme.example/careers?ashby_jid=${id}&utm_source=x`;
+  assert.deepEqual(detectPosting(url), { ats: 'ashby', id, host: 'www.acme.example' });
+  assert.equal(detectPosting('https://www.acme.example/careers?ashby_jid=12'), null);
+  assert.equal(linkKey(url), linkKey(`https://jobs.ashbyhq.com/acme/${id}`));
+  assert.notEqual(linkKey(url), linkKey(url.replace(id, '0b7c4a2e-1111-2222-3333-444455557777')));
+  const listed = json({ jobs: [{ id, title: 'ML Engineer', jobUrl: `https://jobs.ashbyhq.com/acme/${id}` }] });
+  const open = await check(url, (asked) => (asked.endsWith('/acme') ? listed : json({}, 404)));
+  assert.deepEqual([open.r.status, open.r.board, open.r.title, open.calls.length], ['open', 'acme', 'ML Engineer', 1]);
+  const portals = { companies: [{ name: 'Acme', ats: 'ashby', board: 'acme-robotics' }] };
+  const { calls } = await check(url, () => json({}, 404), { portals });
+  assert.deepEqual(calls.map((c) => c.url.split('/').at(-1)), ['acme-robotics', 'acme'], 'the board in portals.yml first');
+  const other = await check(url, () => json({ jobs: [{ id: 'another', title: 'Other' }] }));
+  assert.equal(other.r.status, 'unknown', 'a board guessed from the address may be somebody else\'s');
+  assert.match(other.r.next, /Open the posting page/);
+});
+
+test('a location in a shape nobody expects is left out, and the posting is still read', async () => {
+  const id = '0b7c4a2e-1111-2222-3333-444455556666';
+  for (const odd of ['Berlin', 5, true, {}, null, [null, { location: 7 }, 'x']]) {
+    const lever = await check(`https://jobs.lever.co/acme/${id}`, () => json({ id, text: 'ML Engineer', categories: { location: 'Berlin', allLocations: odd } }));
+    assert.deepEqual([lever.r.status, lever.r.location], ['open', Array.isArray(odd) ? 'x' : 'Berlin'], JSON.stringify(odd));
+    const ashby = await check(`https://jobs.ashbyhq.com/acme/${id}`, () => json({ jobs: [{ id, title: 'ML Engineer', location: 'Berlin', secondaryLocations: odd }] }));
+    assert.deepEqual([ashby.r.status, ashby.r.location], ['open', 'Berlin'], JSON.stringify(odd));
+  }
 });
 
 test('SmartRecruiters: active decides; a 404 proves nothing', async () => {
@@ -200,14 +231,16 @@ test('Workable: published is open, 404 is closed, another state is unknown; a sh
   assert.equal(share.r.canonical_url, 'https://apply.workable.com/acme/j/A1B2C3D4E5/');
 });
 
-test('Recruitee: the full offers list decides', async () => {
+test('Recruitee: an offer on the public list is open, one that is not proves nothing', async () => {
   const url = 'https://acme.recruitee.com/o/senior-backend-engineer';
   const offers = (list) => () => json({ offers: list });
   const open = await check(url, offers([{ id: 7, slug: 'senior-backend-engineer', title: 'Senior Backend Engineer', company_name: 'Acme', city: 'Amsterdam', country: 'Netherlands', published_at: '2026-12-01 12:00:00 UTC', careers_url: url }]));
   assert.equal(open.r.status, 'open');
   assert.equal(open.r.posted, '2026-12-01');
   assert.equal(open.calls[0].url, 'https://acme.recruitee.com/api/offers/');
-  assert.equal((await check(url, offers([{ id: 8, slug: 'designer', title: 'Designer' }]))).r.status, 'closed');
+  const absent = await check(url, offers([{ id: 8, slug: 'designer', title: 'Designer' }]));
+  assert.equal(absent.r.status, 'unknown'); // an offer can be shared by link only
+  assert.match(absent.r.next, /Open the posting page/);
 });
 
 test('an aggregator or an unsupported link is unknown and asks nothing', async () => {
@@ -219,6 +252,35 @@ test('an aggregator or an unsupported link is unknown and asks nothing', async (
   assert.equal(other.r.status, 'unknown');
   assert.equal(other.calls.length, 0);
   assert.equal((await check('not a link', () => json({}))).r.status, 'unknown');
+});
+
+test('linkKey: one posting under every link it is shared by, two postings never', () => {
+  const same = [
+    ['https://boards.greenhouse.io/acme/jobs/111?gh_src=abc', 'https://job-boards.greenhouse.io/acme/jobs/111'],
+    ['https://acme.example/careers?gh_jid=77&gh_src=z', 'https://boards.greenhouse.io/acme/jobs/77'],
+    ['https://careers.acme.example/jobs/data-engineer-88?utm_source=linkedin&utm_medium=x', 'https://www.careers.acme.example/jobs/data-engineer-88/'],
+    ['https://careers.acme.example/jobs/data-engineer-88/apply?source=LinkedIn', 'https://careers.acme.example/jobs/data-engineer-88#apply'],
+    ['https://careers.acme.example/openings?job=1&view=full&from=list', 'https://careers.acme.example/openings?job=1'],
+    ['https://acme.example/careers/8841?ref=twitter', 'https://acme.example/careers/8841'],
+    ['https://www.linkedin.com/jobs/view/4000001/?trackingId=x&refId=y', 'https://www.linkedin.com/jobs/view/data-engineer-at-acme-4000001'],
+    ['https://www.linkedin.com/jobs/collections/recommended/?currentJobId=4000001', 'https://de.linkedin.com/jobs/view/4000001'],
+    ['https://www.indeed.com/viewjob?jk=abc123&from=serp&vjs=3', 'https://www.indeed.com/viewjob?jk=abc123'],
+    ['https://acme.wd5.myworkdayjobs.com/en-US/External/job/Boston-MA/Data-Engineer_JR-1234?source=LinkedIn', 'https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1234/apply/autofillWithResume'],
+    ['https://careers-acme.icims.com/jobs/1234/data-engineer/job?mode=job&iis=x', 'https://careers-acme.icims.com/jobs/1234/data-engineer/job'],
+    ['https://acme.jobs.personio.de/job/1234?language=de&_pc=99#apply', 'https://acme.jobs.personio.com/job/1234'],
+  ];
+  for (const [a, b] of same) assert.equal(linkKey(a), linkKey(b), `${a} is ${b}`);
+  const different = [
+    ['https://careers.acme.example/openings?job=1', 'https://careers.acme.example/openings?job=2'],
+    ['https://acme.example/careers?ref=8841', 'https://acme.example/careers?ref=8842'],
+    ['https://careers.acme.example/#/jobs/1', 'https://careers.acme.example/#/jobs/2'],
+    ['https://www.indeed.com/viewjob?jk=abc123', 'https://www.indeed.com/viewjob?jk=abc124'],
+    ['https://www.linkedin.com/jobs/view/4000001', 'https://www.linkedin.com/jobs/view/4000002'],
+    ['https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1234', 'https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1235'],
+    ['https://jobs.vendor.example/career?company=acme&career_job_req_id=5', 'https://jobs.vendor.example/career?company=globex&career_job_req_id=5'],
+  ];
+  for (const [a, b] of different) assert.notEqual(linkKey(a), linkKey(b), `${a} is not ${b}`);
+  assert.equal(linkKey(undefined), '');
 });
 
 test('titleKey matches one role re-listed, never two openings', () => {
@@ -292,6 +354,19 @@ test('formatCheck prints the status first and strips nothing it needs', () => {
   assert.match(text, /no history/);
 });
 
+test('the command answers for every link it is given', () => {
+  const ws = mkdtempSync(join(tmpdir(), 'ja-check-'));
+  const fake = `data:text/javascript,${encodeURIComponent('globalThis.fetch=async(u)=>new Response(JSON.stringify({state:"published",title:"Role"}),{status:u.includes("GONE")?404:200,headers:{"content-type":"application/json"}})')}`;
+  const run = (...args) => spawnSync(process.execPath, ['--import', fake, join(PKG_ROOT, 'scripts', 'check.mjs'), ...args], { encoding: 'utf8', cwd: ws, env: { ...process.env, JOB_AGENT_HOME: ws } });
+  const [open, gone] = ['https://apply.workable.com/acme/j/A1B2C3D4E5/', 'https://apply.workable.com/acme/j/GONE123456/'];
+  assert.equal(run(open).status, EXIT.open);
+  const both = run(open, gone);
+  assert.equal(both.status, EXIT.closed, 'one closed link among them shows in the exit code');
+  assert.match(both.stdout, /^https:\S+A1B2C3D4E5\/\nOPEN · Role[^]*\n\nhttps:\S+GONE123456\/\nCLOSED/);
+  assert.deepEqual(JSON.parse(run('--json', open, gone).stdout).map((r) => r.status), ['open', 'closed']);
+  assert.equal(JSON.parse(run(open, '--json').stdout).status, 'open', 'one link, one object');
+});
+
 test('seen.json: scan keeps who, what, where and when; check reads it without pipeline.md', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ja-seen-'));
   const path = join(dir, 'seen.json');
@@ -309,6 +384,7 @@ test('seen.json: scan keeps who, what, where and when; check reads it without pi
   writeFileSync(path, formatSeen(list));
   assert.deepEqual(readSeen(path), list, 'one entry a line still reads back');
 
+  writeFileSync(join(dir, 'pipeline.md'), '## Scan 2026-11-20\n\n- [ ] **Acme Robotics** — [Sr. Backend Engineer](https://boards.greenhouse.io/acme/jobs/222) · Remote\n'); // the same scan's
   const history = readHistory({ seen: path, pipeline: join(dir, 'pipeline.md') });
   const h = historyFor({ url: 'https://boards.greenhouse.io/acme/jobs/333', key: 'gh:333', ats: 'greenhouse', board: 'acme', title: 'Senior Backend Engineer', company: 'Acme Robotics' }, history, NOW);
   assert.equal(h.sightings, 1);

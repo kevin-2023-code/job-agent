@@ -44,7 +44,7 @@ const PACK_REWRITES = [
     '`report_application` with `submitted: true` ($1).'],
   [' Local: one line offering `job-prep` for the roles they care most about.', ''],
   ['connected, `get_company_intel` with the company', '`get_company_intel` with the company'],
-  [/`update_shortlist` with `action: "could_not_apply"` and a note that starts with the kind \(connected; a role not on the list is put on it\), or locally [^\n]*?`job-agent list skip[^`]*`\./,
+  [/`update_shortlist` with `action: "could_not_apply"` and a note that starts with the kind \(connected; a role not on the list is put on it\), or locally `job-agent list skip[^`]*` \([^)]*\)\./,
     '`update_shortlist` with `action: "could_not_apply"` and a note that starts with the kind (a role not on the list is put on it).'],
 ];
 
@@ -65,7 +65,7 @@ export function packRunProcedure(root = PKG_ROOT) {
     if (!found) throw new Error(`skill pack: text to rewrite not found in skills/job-run/SKILL.md: ${String(from).slice(0, 70)}…`);
     body = from instanceof RegExp ? body.replace(from, to) : body.replace(from, () => to);
   }
-  if (/job-agent (list|scan|track|pdf|kb|init|schedule|check|discover|changed|where|doctor)\b|`job-(apply|evaluate|scan)`|portals\.yml|<!--|`(profile|data|knowledge|output|reports)\//.test(body)) {
+  if (/job-agent (list|scan|track|pdf|kb|init|schedule|check|discover|changed|where|doctor|download|facts)\b|`job-(apply|evaluate|scan)`|portals\.yml|<!--|`(profile|data|knowledge|output|reports)\//.test(body)) {
     throw new Error('skill pack: the run procedure still names a local command or skill a chat agent does not have');
   }
   return body.trim().replace(/^## /gm, '### ');

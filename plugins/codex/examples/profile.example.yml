@@ -64,7 +64,7 @@ agent:
   mode: shortlist              # auto (find and apply) | shortlist (picks for your approval) | list_only (only roles you add)
   apply_by: me                 # agent (it presses Submit) | me (it stops before Submit)
   min_match_score: ""          # 0-100, empty for none
-  max_applications_per_day: "" # 1-20, empty for none
+  max_applications_per_day: "" # 1-50, empty for none
 
 # When to follow up (job-followup): business days unless noted. Leave a line out for the default.
 follow_ups:

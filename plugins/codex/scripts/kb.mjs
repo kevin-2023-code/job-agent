@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// Your local knowledge base (knowledge/ plus profile/).
+// Your local knowledge base (knowledge/ plus profile/, without the people in profile/references.md:
+// their details are read only for a form that asks for references).
 //   index                 write knowledge/INDEX.md: every file with its title and headings
-//   search <terms...>     rank files and show matching lines (all terms, case-insensitive)
+//   search <terms...>     rank files and show matching lines (all terms, case-insensitive; quoted words are a
+//                         phrase, and when no file has the phrase, its words)
 
 import { readdirSync, readFileSync, statSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative, extname } from 'node:path';
@@ -22,8 +24,8 @@ function walk(dir, out = []) {
   return out;
 }
 
-const files = () => [...walk(PATHS.knowledge), ...walk(join(WORKSPACE, 'profile'))];
 const rel = (f) => relative(WORKSPACE, f).replace(/\\/g, '/');
+const files = () => [...walk(PATHS.knowledge), ...walk(join(WORKSPACE, 'profile'))].filter((f) => rel(f) !== 'profile/references.md');
 
 const [cmd, ...rest] = process.argv.slice(2);
 const args = parseArgs(rest);
@@ -42,16 +44,21 @@ if (cmd === 'index') {
   const terms = args._.map((t) => t.toLowerCase()).filter(Boolean);
   if (!terms.length) { console.error('search <terms...>'); process.exit(1); }
   const limit = Number(args.limit ?? 10);
-  const hits = [];
-  for (const f of files()) {
-    const text = readFileSync(f, 'utf8');
+  const texts = files().map((f) => ({ f, text: readFileSync(f, 'utf8') }));
+  const find = (all) => texts.flatMap(({ f, text }) => {
     const low = text.toLowerCase();
-    if (!terms.every((t) => low.includes(t))) continue;
-    const score = terms.reduce((s, t) => s + low.split(t).length - 1, 0) + (terms.some((t) => rel(f).toLowerCase().includes(t)) ? 10 : 0);
-    const lines = text.split(/\r?\n/).map((l, i) => [i + 1, l]).filter(([, l]) => terms.some((t) => l.toLowerCase().includes(t)));
-    hits.push({ f, score, lines });
+    if (!all.every((t) => low.includes(t))) return [];
+    const score = all.reduce((s, t) => s + low.split(t).length - 1, 0) + (all.some((t) => rel(f).toLowerCase().includes(t)) ? 10 : 0);
+    const has = (l) => all.filter((t) => l.toLowerCase().includes(t)).length;
+    // The lines with most of the terms first, then as they stand in the file.
+    const lines = text.split(/\r?\n/).map((l, i) => [i + 1, l, has(l)]).filter(([, , n]) => n).sort((a, b) => b[2] - a[2] || a[0] - b[0]);
+    return [{ f, score, lines }];
+  }).sort((a, b) => b.score - a.score);
+  let hits = find(terms);
+  if (!hits.length && terms.some((t) => /\s/.test(t.trim()))) {
+    hits = find(terms.flatMap((t) => t.split(/\s+/)).filter(Boolean));
+    if (hits.length) console.log(`No file has "${terms.join('", "')}" word for word; these have all the words:`);
   }
-  hits.sort((a, b) => b.score - a.score);
   if (!hits.length) console.log(`No file mentions all of: ${terms.join(', ')}`);
   for (const h of hits.slice(0, limit)) {
     console.log(`\n${rel(h.f)}  (${h.lines.length} matching lines)`);

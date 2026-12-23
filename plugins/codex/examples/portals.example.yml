@@ -6,10 +6,13 @@
 #                  lever       -> jobs.lever.co/<board>
 #                  ashby       -> jobs.ashbyhq.com/<board>
 #                  smartrecruiters -> jobs.smartrecruiters.com/<board>
-# The board name is the last part of the company's careers URL on that system.
+#                  workable    -> apply.workable.com/<board>
+#                  recruitee   -> <board>.recruitee.com
+# The board name is that part of the company's careers URL on that system.
+# `job-agent discover "<Company>"` finds it for you.
 
 filters:
-  title_include:            # a posting must match at least one (case-insensitive)
+  title_include:            # a posting must match at least one (any case; "backend" finds "Back-End")
     - software engineer
     - machine learning
     - ml engineer
@@ -21,8 +24,9 @@ filters:
     - sales
     - account executive
     - recruiter
-  locations:                # empty = any. Matches anywhere in the location text
-    - remote
+  locations:                # empty = any; one of these is enough. A country finds its states and cities (US: "Austin, TX")
+    - remote                # in any wording ("Work from Home"). "Remote, Germany" also needs it open there:
+                            # "Remote - EMEA" is, "Remote - US" isn't
     - san francisco
     - new york
     - seattle

@@ -28,6 +28,7 @@ Never send, in `fields`, a note or anywhere else:
 
 - A self-identification answer (gender, ethnicity, veteran status, disability): leave those fields out
 - A bank card or government ID number, a password or a token: the server refuses the whole call (`sensitive_data`)
+- Another person's details, a reference's name, email or phone above all: leave those fields out; "two references entered" is enough for a note
 - File contents or uploaded documents
 - Other text from the employer's site, beyond the form's labels and options
 - Anything the candidate asked you to keep private

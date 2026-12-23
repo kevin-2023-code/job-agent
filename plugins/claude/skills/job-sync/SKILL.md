@@ -13,7 +13,7 @@ Every other skill already uploads its own changes as its last step. This one is 
 
 1. **Connected?** `get_account`. Not signed in → the one sign-in step for their agent, then continue.<!--local--> Local mode by choice (`apply.data_source: local`) → nothing to upload; say so.<!--/local-->
 <!--local-->
-2. **What changed locally**: `job-agent changed`.
+2. **What changed locally**: `job-agent changed`. A line that starts with `!` names what is still the example person's (an email, a link, a target): leave that part out, and ask for the candidate's own.
    - `profile/cv.md` → `update_resume` with the whole file text as `text`. Show the few lines that changed in the parse.
    - `profile/profile.yml` → map it:
      - `targets.roles`, `targets.level`, `location_prefs`, `compensation` → `update_job_search`

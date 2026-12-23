@@ -48,6 +48,7 @@ test('the probe plan stays within the request cap and tries a camel-case name on
   assert.deepEqual(camel.probes.at(-1), { ats: 'ashby', slug: 'DeepL' });
   assert.equal(plannedProbes('Acme Robotics').probes.some((p) => p.slug === 'AcmeRobotics'), false, 'capitals only at word starts: no extra try');
   assert.deepEqual(plannedProbes('Acme', 'acme-eu').slugs, ['acme-eu']);
+  assert.equal(plannedProbes('Acme', 'acme_eu').probes.some((p) => p.ats === 'recruitee'), false, 'not a name a web address can hold');
 });
 
 test('discoverBoards reports the boards that answer and picks the biggest', async () => {
@@ -63,6 +64,7 @@ test('discoverBoards reports the boards that answer and picks the biggest', asyn
     if (url === 'https://api.lever.co/v0/postings/acmerobotics?mode=json') return json([]);
     if (url.startsWith('https://api.smartrecruiters.com/')) return json({ totalFound: 0, content: [] });
     if (url.startsWith('https://api.ashbyhq.com/posting-api/job-board/acme-robotics')) return json({}, 500);
+    if (url === 'https://acmerobotics.recruitee.com/api/offers/') return new Response(null, { status: 302, headers: { location: 'https://recruitee.com/' } });
     return json({}, 404);
   }, async (calls) => {
     const r = await discoverBoards('Acme Robotics, Inc.', { filters: { title_include: ['engineer'], title_exclude: ['recruiter'] }, now: new Date('2026-12-08T00:00:00Z') });
@@ -74,9 +76,9 @@ test('discoverBoards reports the boards that answer and picks the biggest', asyn
     assert.deepEqual(r.boards.map((b) => `${b.ats}/${b.slug}`), ['greenhouse/acmerobotics', 'lever/acme-robotics']);
     assert.deepEqual(r.empty.map((b) => `${b.ats}/${b.slug}`), ['lever/acmerobotics'], 'an empty board exists');
     assert.ok(!r.boards.concat(r.empty).some((b) => b.ats === 'smartrecruiters'), 'an empty SmartRecruiters answer proves nothing');
-    assert.deepEqual(r.errors.map((b) => `${b.ats}/${b.slug}`), ['ashby/acme-robotics']);
+    assert.deepEqual(r.errors.map((b) => `${b.ats}/${b.slug}`), ['ashby/acme-robotics'], "an address that leads to the vendor's own site is no board, not an error");
     assert.ok(calls.length <= MAX_PROBES);
-    assert.equal(calls.length, 8);
+    assert.equal(calls.length, 12, 'two names on six systems');
     for (const c of calls) {
       assert.equal(c.opts.headers['user-agent'], 'job-agent');
       assert.ok(c.opts.signal, 'every request has a deadline');
@@ -100,6 +102,29 @@ test('discoverBoards: a timeout or a network error on one board leaves the other
     assert.equal(r.best.ats, 'greenhouse');
     assert.deepEqual(r.errors.map((e) => e.ats).sort(), ['ashby', 'lever']);
     assert.match(r.errors.find((e) => e.ats === 'ashby').error, /no answer within/);
+  });
+});
+
+test('discoverBoards: Workable is guessed at last, one name at a time, and not when a board is surely theirs', async () => {
+  const workable = (calls) => calls.map((c) => c.url).filter((u) => u.includes('workable')).map((u) => u.split('/').at(-1));
+  const run = (handler, opts) => withFetch((url) => handler(url) ?? json({}, 404), async (calls) => ({ r: await discoverBoards('Acme Robotics Labs', opts), names: workable(calls), last: calls.at(-1).url }));
+  const roles = (n) => Array.from({ length: n }, (_, i) => ({ title: `Engineer ${i}`, shortcode: `A${i}` }));
+
+  const sure = await run((url) => (url.includes('greenhouse.io/v1/boards/acmerobotics/') ? json({ jobs: roles(6) }) : null));
+  assert.deepEqual([sure.r.best.ats, sure.names], ['greenhouse', []]);
+  const small = await run((url) => (url.includes('greenhouse.io/v1/boards/acmerobotics/') ? json({ jobs: roles(5) }) : url.endsWith('/accounts/acmerobotics') ? json({ jobs: roles(9) }) : null));
+  assert.deepEqual([small.r.best.ats, small.names], ['workable', ['acmeroboticslabs', 'acmerobotics']], 'five roles may be a namesake; the first board found ends the guessing');
+  assert.ok(small.last.includes('workable'));
+  const limited = await run((url) => (url.includes('workable') ? new Response('slow down', { status: 429 }) : null));
+  assert.deepEqual([limited.names, limited.r.errors.map((e) => e.error)], [['acmeroboticslabs'], ['too many requests just now (HTTP 429)']]);
+  const named = await run((url) => (url.includes('greenhouse.io') ? json({ jobs: roles(6) }) : null), { slug: 'acme-eu' });
+  assert.deepEqual(named.names, ['acme-eu'], 'a board name from a job link is asked everywhere');
+});
+
+test('discoverBoards: Lever keeps some boards on a European host', async () => {
+  await withFetch((url) => (url === 'https://api.eu.lever.co/v0/postings/acme?mode=json' ? json([{ text: 'Engineer' }]) : json({}, 404)), async () => {
+    const { best } = await discoverBoards('Acme');
+    assert.deepEqual([best.ats, best.slug, best.count], ['lever', 'acme', 1]);
   });
 });
 

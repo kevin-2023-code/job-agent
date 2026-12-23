@@ -4,7 +4,7 @@ Job Agent includes material adapted from the following open-source project, used
 
 ## career-ops
 
-https://github.com/santifer/career-ops
+https://github.com/career-ops-hq/career-ops
 
 ```
 MIT License

@@ -4,11 +4,13 @@
 
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { matchesFilters } from './boards.mjs';
+import { BOARDS } from './boards.mjs';
+import { matchesFilters } from './match.mjs';
+import { failure } from './net.mjs';
 import { parseYaml } from './yaml-lite.mjs';
 
 export const UA = 'job-agent';
-export const MAX_PROBES = 12;
+export const MAX_PROBES = 18;
 // A board this small may be another company's with the same name: say so.
 export const SMALL_BOARD = 5;
 const TIMEOUT_MS = 10_000;
@@ -75,70 +77,47 @@ function casedSlug(name) {
 
 export const isSlug = (s) => typeof s === 'string' && SLUG.test(s);
 
-const day = (v) => {
-  if (v == null || v === '') return '';
-  const d = new Date(typeof v === 'number' ? v : String(v));
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
-};
 // Text from a board, safe to print: no control characters (a terminal escape included).
 const clean = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim() : '');
 
-// The board endpoints boards.mjs scans; `jobs` maps an answer to the fields its filters read.
-export const PROBES = {
-  greenhouse: {
-    url: (s) => `https://boards-api.greenhouse.io/v1/boards/${s}/jobs`,
-    jobs: (j) => (Array.isArray(j?.jobs) ? j.jobs.map((x) => ({ title: clean(x?.title), location: clean(x?.location?.name), posted: day(x?.first_published ?? x?.updated_at), remote: /remote/i.test(x?.location?.name ?? '') })) : null),
-  },
-  ashby: {
-    url: (s) => `https://api.ashbyhq.com/posting-api/job-board/${s}?includeCompensation=true`,
-    slow: true,
-    jobs: (j) => (Array.isArray(j?.jobs) ? j.jobs.filter((x) => x?.isListed !== false).map((x) => ({ title: clean(x?.title), location: clean(x?.location), posted: day(x?.publishedAt), remote: Boolean(x?.isRemote) || x?.workplaceType === 'Remote' })) : null),
-  },
-  lever: {
-    url: (s) => `https://api.lever.co/v0/postings/${s}?mode=json`,
-    jobs: (j) => (Array.isArray(j) ? j.map((x) => {
-      const where = clean(x?.categories?.allLocations?.join(' • ') || x?.categories?.location);
-      return { title: clean(x?.text), location: where, posted: day(x?.createdAt), remote: x?.workplaceType === 'remote' || /remote/i.test(where) };
-    }) : null),
-  },
-  smartrecruiters: {
-    // One page only: enough to show the board exists. Its API answers an empty list for
-    // ANY name, real or not, so an empty answer proves nothing.
-    url: (s) => `https://api.smartrecruiters.com/v1/companies/${s}/postings?limit=100&offset=0`,
-    emptyProvesNothing: true,
-    total: (j) => (Number.isInteger(j?.totalFound) ? j.totalFound : null),
-    jobs: (j) => (Array.isArray(j?.content) ? j.content.map((x) => ({ title: clean(x?.name), location: clean([x?.location?.city, x?.location?.region, x?.location?.country].filter(Boolean).join(', ')), posted: day(x?.releasedDate), remote: Boolean(x?.location?.remote) })) : null),
-  },
-};
-export const ATS_ORDER = ['greenhouse', 'ashby', 'lever', 'smartrecruiters'];
+// The boards worth trying first, first. boards.mjs says where each one is and how to read it.
+export const ATS_ORDER = ['greenhouse', 'ashby', 'lever', 'workable', 'smartrecruiters', 'recruitee'];
 
 // The probes for one company, in the order they are worth trying, capped at MAX_PROBES.
 export function plannedProbes(name, slug) {
   const slugs = slug ? [slug] : slugCandidates(name);
-  const probes = slugs.flatMap((s) => ATS_ORDER.map((ats) => ({ ats, slug: s })));
+  const fits = (ats, s) => !BOARDS[ats].ownHost || /^[A-Za-z0-9-]+$/.test(s); // a name in a web address
+  const probes = slugs.flatMap((s) => ATS_ORDER.filter((ats) => fits(ats, s)).map((ats) => ({ ats, slug: s })));
   const cased = slug ? '' : casedSlug(name);
-  if (cased && !slugs.includes(cased)) probes.push({ ats: 'ashby', slug: cased });
+  if (cased && !slugs.includes(cased)) probes.splice(ATS_ORDER.length, 0, { ats: 'ashby', slug: cased }); // right after the likeliest name
   return { slugs, probes: probes.slice(0, MAX_PROBES) };
 }
 
-// One request to one board. status: found (open roles), empty (the board exists, lists
+// One request to one board (its first page, which is enough to show it exists), and one more where the
+// system keeps some boards on a second host. status: found (open roles), empty (the board exists, lists
 // none), none (no such board), error (no usable answer).
-export async function probeBoard(ats, slug, { timeoutMs, filters, now = new Date() } = {}) {
-  const spec = PROBES[ats];
-  const base = { ats, slug, url: spec.url(slug), count: 0, matching: null, titles: [] };
+export async function probeBoard(ats, slug, opts = {}) {
+  const { url, elsewhere } = BOARDS[ats];
+  const first = await probe(ats, slug, url(slug), opts);
+  return first.status === 'none' && elsewhere ? probe(ats, slug, elsewhere(url(slug)), opts) : first;
+}
+
+async function probe(ats, slug, url, { timeoutMs, filters, now = new Date() }) {
+  const spec = BOARDS[ats];
+  const base = { ats, slug, url, count: 0, matching: null, titles: [] };
   const ms = timeoutMs ?? (spec.slow ? SLOW_TIMEOUT_MS : TIMEOUT_MS);
   let res;
   try {
-    res = await globalThis.fetch(base.url, { headers: { 'user-agent': UA, accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(ms) });
+    res = await globalThis.fetch(base.url, { headers: { 'user-agent': UA, accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(ms) });
   } catch (e) {
-    const timedOut = e?.name === 'TimeoutError' || e?.name === 'AbortError';
-    return { ...base, status: 'error', error: timedOut ? `no answer within ${Math.round(ms / 1000)}s` : `network error (${e?.cause?.code ?? e?.cause?.message ?? e?.message ?? 'failed'})` };
+    if (spec.ownHost && e?.cause?.code === 'ENOTFOUND') return { ...base, status: 'none' };
+    return { ...base, status: 'error', error: failure(e, ms) };
   }
-  if (res.status === 404 || res.status === 410) return { ...base, status: 'none' };
-  if (res.status !== 200) return { ...base, status: 'error', error: `HTTP ${res.status}` };
+  if (res.status === 404 || res.status === 410 || (spec.ownHost && res.status >= 300 && res.status < 400)) return { ...base, status: 'none' };
+  if (res.status !== 200) return { ...base, status: 'error', error: res.status === 429 ? 'too many requests just now (HTTP 429)' : `HTTP ${res.status}` };
   let body;
   try { body = await res.json(); } catch { body = undefined; }
-  const jobs = spec.jobs(body);
+  const jobs = spec.read(body, slug);
   if (!jobs) return { ...base, status: 'error', error: 'an answer that is not a job board' };
   const count = spec.total?.(body) ?? jobs.length;
   if (!count) return { ...base, status: spec.emptyProvesNothing ? 'none' : 'empty' };
@@ -147,19 +126,21 @@ export async function probeBoard(ats, slug, { timeoutMs, filters, now = new Date
   return { ...base, status: 'found', count, matching, titles };
 }
 
-// Probe every planned board (a few at a time) and pick the best: the one with the most open
+// Probe the planned boards (a few at a time) and pick the best: the one with the most open
 // roles, ties going to the ATS order above.
 export async function discoverBoards(name, { slug, filters, timeoutMs, now } = {}) {
   const { slugs, probes } = plannedProbes(name, slug);
-  const results = new Array(probes.length);
-  let next = 0;
-  async function worker() {
-    while (next < probes.length) {
-      const i = next++;
-      results[i] = await probeBoard(probes[i].ats, probes[i].slug, { timeoutMs, filters, now });
-    }
+  const answers = new Map();
+  const ask = async (p) => { answers.set(p, await probeBoard(p.ats, p.slug, { timeoutMs, filters, now })); return answers.get(p).status; };
+  const waiting = probes.filter((p) => !BOARDS[p.ats].inTurn);
+  await Promise.all(Array.from({ length: CONCURRENCY }, async () => { while (waiting.length) await ask(waiting.shift()); }));
+  // After a few names it doesn't know, Workable answers nobody for some minutes, a scan of the
+  // boards on file included: guesses go there last, one by one, and only while no board looks theirs.
+  const theirs = () => [...answers.values()].some((r) => r.status === 'found' && r.count > SMALL_BOARD);
+  for (const p of probes.filter((x) => BOARDS[x.ats].inTurn)) {
+    if ((!slug && theirs()) || (await ask(p)) !== 'none') break;
   }
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, probes.length) }, worker));
+  const results = probes.map((p) => answers.get(p)).filter(Boolean);
   const boards = results.filter((r) => r.status === 'found')
     .sort((a, b) => b.count - a.count || ATS_ORDER.indexOf(a.ats) - ATS_ORDER.indexOf(b.ats));
   return {

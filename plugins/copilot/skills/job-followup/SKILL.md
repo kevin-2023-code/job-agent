@@ -18,7 +18,7 @@ A follow-up keeps a live application in front of a person; it doesn't revive a d
 
 ## 2. The cadence
 
-Count business days (Monday to Friday, skipping holidays they mention). A follow-up is due once the time below has passed with no answer; any answer from the employer restarts the clock at the new stage.
+Count business days (Monday to Friday, skipping holidays they mention). A follow-up is due once the time below has passed with no answer; any answer from the employer restarts the clock at the new stage. An application's clock starts the day it went in (`applied_at`<!--local-->, or the date in the local tracker's note<!--/local-->), not the day it was found or prepared.
 
 | Stage | First | Then | Cap |
 | --- | --- | --- | --- |

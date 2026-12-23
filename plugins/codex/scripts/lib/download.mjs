@@ -7,6 +7,7 @@
 
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { failure } from './net.mjs';
 
 export const FOLDER = join('output', 'files');
 export const MAX_BYTES = 10 * 1024 * 1024;
@@ -53,8 +54,7 @@ export async function downloadFile(url, { workspace, as = '', timeoutMs = TIMEOU
   try {
     res = await globalThis.fetch(String(url).trim(), { headers: { 'user-agent': 'job-agent' }, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
   } catch (e) {
-    const timedOut = e?.name === 'TimeoutError' || e?.name === 'AbortError';
-    throw new Error(`The file didn't download: ${timedOut ? `no answer within ${timeoutMs / 1000}s` : `network error (${e?.cause?.code ?? e?.message ?? 'failed'})`}. Try once more.`);
+    throw new Error(`The file didn't download: ${failure(e, timeoutMs)}. Try once more.`);
   }
   if ([400, 401, 403, 404, 410].includes(res.status)) throw new Error(`The link no longer works (HTTP ${res.status}): it lasts an hour. Call prepare_application again for a fresh one.`);
   if (res.status !== 200) throw new Error(`The file didn't download: HTTP ${res.status}. Try once more.`);

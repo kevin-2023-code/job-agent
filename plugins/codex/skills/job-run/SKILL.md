@@ -62,7 +62,7 @@ Read each posting against the chosen résumé and the candidate's targets and de
 
 ## 5. Act by mode
 
-- **`shortlist`:** add each pick with a one-line note in the candidate's language (what fits, any risk): `update_shortlist` with `action: "add"` (connected) or `job-agent list add --by agent --note "…"`. The server refuses past 40 picks waiting or past the daily cap; stop adding when it does. Then apply only to rows that are `approved`.
+- **`shortlist`:** add each pick with a one-line note in the candidate's language (what fits, any risk): `update_shortlist` with `action: "add"` (connected) or `job-agent list add --by agent --note "…"`.<!--local--> "Not added" means it is on the list already, or was applied to or set aside, or may have been: leave it, and never use `--force` on a run.<!--/local--> The server refuses past 40 picks waiting or past the daily cap; stop adding when it does. Then apply only to rows that are `approved`.
 - **`list_only`:** only the list's rows (all of them were added or approved by the candidate). Don't search.
 - **`auto`:** start with the to-apply list: a row with `approved` true that isn't marked could-not-apply is the candidate's own yes. Then apply to every role that passed step 4.
 
@@ -77,7 +77,7 @@ Follow `job-apply` for each role, with the résumé from step 2. Take each one t
 
 ## 7. Roles you couldn't apply to
 
-Mark them, with a kind and a short reason: `update_shortlist` with `action: "could_not_apply"` and a note that starts with the kind (connected; a role not on the list is put on it), or locally `job-agent list add --company C --role R --url U --by agent` first when the role is not on the list yet, then `job-agent list skip <id> --kind <kind> --note "…"`. Kinds: `sign_in`, `not_a_fit`, `required_question`, `closed`, `other`.
+Mark them, with a kind and a short reason: `update_shortlist` with `action: "could_not_apply"` and a note that starts with the kind (connected; a role not on the list is put on it), or locally `job-agent list skip <id> --kind <kind> --note "…"` (a role that isn't on the list yet: `--company C --role R --url U` in place of the id). Kinds: `sign_in`, `not_a_fit`, `required_question`, `closed`, `other`.
 
 In the summary, name each site that needs the candidate once, not every role. When they say they signed in (or allowed it), put those roles back and work them again: `update_shortlist` with `action: "put_back"` and `kind: "sign_in"` (connected).
 

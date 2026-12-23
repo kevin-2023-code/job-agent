@@ -64,7 +64,9 @@ export function parseArgs(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a.startsWith('--')) {
+    const pair = /^--([\w-]+)=([^]*)$/.exec(a); // --status=applied
+    if (pair) out[pair[1]] = pair[2];
+    else if (a.startsWith('--')) {
       const key = a.slice(2);
       const next = argv[i + 1];
       if (next === undefined || next.startsWith('--')) out[key] = true;
@@ -73,3 +75,20 @@ export function parseArgs(argv) {
   }
   return out;
 }
+
+/**
+ * What is wrong with a command's options, or ''. `options` names those it has, `=` after one that needs a
+ * value: "company= role= force". What it would leave out in silence, the candidate would think was saved.
+ */
+export function wrongOption(args, options) {
+  const needs = new Map(options.split(' ').filter(Boolean).map((o) => [o.replace('=', ''), o.endsWith('=')]));
+  for (const [key, value] of Object.entries(args)) {
+    if (key === '_') continue;
+    if (!needs.has(key)) return `There is no option --${key} here${needs.size ? `. Options: ${[...needs.keys()].map((k) => `--${k}`).join(', ')}` : ''}.`;
+    if (needs.get(key) && value === true) return `--${key} needs a value.`;
+  }
+  return '';
+}
+
+/** The row numbers given to a command: "12", "#12" or "1,2", each once. */
+export const rowIds = (words) => [...new Set(words.flatMap((w) => w.split(',')).map((w) => w.trim().replace(/^#/, '')).filter(Boolean))];
