@@ -37,6 +37,6 @@ Drives your own Chrome.
 
 ## What the agent does and doesn't do in the browser
 
-- Fills text fields, dropdowns, checkboxes and multi-page forms; uploads your résumé and cover letter.
+- Fills text fields, dropdowns, checkboxes and multi-page forms; uploads your résumé and cover letter. A browser tool usually reads only the folder it was started in, so `job-agent download` saves the résumé in your workspace first.
 - Stops and hands over at: the final Submit (unless you set your agent to send), any sign-in or account creation, CAPTCHAs, email or SMS codes, payment or ID-number fields, and self-identification questions you haven't told it to decline.
 - To turn filling off and always get an answer sheet instead: `apply.fill_forms: false` in `profile/profile.yml`, or just tell the agent.

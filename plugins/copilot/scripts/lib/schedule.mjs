@@ -24,6 +24,26 @@ export const CRON_MARK = '# job-agent daily run';
 export const RUN_PROMPT =
   "Run my job search now: follow the job-run skill, or, without it, call TrueInterview's get_shortlist and follow its how_to_work. This run was started by my daily schedule: it creates no schedule, nobody is watching, so never wait for an answer. Record anything that needs me as could-not-apply with its kind, and go on to the next role. End with the short summary.";
 
+/**
+ * The run's prompt with the commands spelled out as they are allowed. An agent that has the
+ * MCP alone knows of none, and it needs one: a form takes the résumé from disk, and a browser
+ * tool usually reads only the workspace. `launcher`: `job-agent` is on the run's PATH.
+ */
+export function runPrompt(jobAgent, launcher = false) {
+  const node = `node ${/\s/.test(jobAgent) ? `"${jobAgent}"` : jobAgent}`;
+  const as = launcher ? ` job-agent is a command in this run (job-agent list); if your shell doesn't find it, type ${node} instead.` : '';
+  return `${RUN_PROMPT}${as} To attach my resume to a form, save the file here first: ${launcher ? 'job-agent' : node} download '<resume_file.url>'`;
+}
+
+/**
+ * The run's own `job-agent` command: a script for a folder the runner puts first on the
+ * agent's PATH, so what the skills write works as typed and an allow rule can name just this.
+ * Copilot CLI needs it: it matches a shell rule to the command's name alone, and a rule for
+ * `node` allows any code. Not on Windows, where it would be a .cmd file: cmd splits a link at
+ * its `&` and runs the rest.
+ */
+export const launcher = (node, jobAgent) => `#!/bin/sh\nexec ${shellQuote(node)} ${shellQuote(jobAgent)} "$@"\n`;
+
 // ---------- time and days ----------
 
 /** "9:30", "09:30", "9:30am", "9pm", "21:00" → { hour, minute }. */
@@ -101,10 +121,36 @@ export function nextRun({ time, days = 'daily', lastRunDate }, now = new Date())
 // The agent must be signed in to TrueInterview once interactively: a headless run cannot
 // open a browser for a sign-in, and uses the stored token.
 
-const shellWord = (s) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${String(s).replace(/'/g, `'\\''`)}'`);
+const shellQuote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+const shellWord = (s) => (/^[\w@%+=:,./-]+$/.test(s) ? s : shellQuote(s));
 
 /** The browser MCP servers a run may use when the agent has them configured. */
 export const BROWSER_SERVERS = ['playwright', 'claude-in-chrome', 'chrome-devtools'];
+
+/**
+ * The servers a Claude Code run may use, by the name Claude Code gives their tools. That name
+ * says where the server came from, and an allow rule needs it exactly: `trueinterview` is the
+ * one `job-agent install` adds, `plugin_<plugin>_<server>` one a plugin brings along,
+ * `claude_ai_<name>` a connector added on claude.ai.
+ */
+export const CLAUDE_SERVERS = [
+  'trueinterview', 'plugin_job-agent_trueinterview', 'claude_ai_TrueInterview',
+  ...BROWSER_SERVERS, 'plugin_playwright_playwright', 'plugin_chrome-devtools-mcp_chrome-devtools',
+];
+
+/**
+ * The ways an agent writes `job-agent` in a shell, as the start of the command line: the
+ * command itself, the path as it is and in quotes, and from `~` when it is in the home folder
+ * (the form the skills give). An allow rule compares text, so each form needs its own.
+ */
+export function jobAgentCommands(jobAgent, home = '') {
+  const slashes = (p) => p.replace(/\\/g, '/');
+  const paths = [...new Set([jobAgent, slashes(jobAgent)])];
+  const forms = paths.flatMap((p) => [p, `"${p}"`]);
+  const base = slashes(home).replace(/\/$/, '');
+  if (base && slashes(jobAgent).startsWith(`${base}/`)) forms.push(`~${slashes(jobAgent).slice(base.length)}`);
+  return ['job-agent', ...forms.map((f) => `node ${f}`)];
+}
 
 /** MCP server names in a Codex config.toml (`[mcp_servers.<name>]`). */
 export function codexServers(toml) {
@@ -113,23 +159,36 @@ export function codexServers(toml) {
   return [...names];
 }
 
-/** Gemini CLI policy (Policy Engine TOML): the run's MCP servers allowed without asking. */
-export function geminiPolicy(servers) {
+/** Plugin ids in a Codex config.toml (`[plugins."<plugin>@<marketplace>"]`). */
+export function codexPlugins(toml) {
+  const ids = new Set();
+  for (const m of String(toml ?? '').matchAll(/^\s*\[plugins\."([^"]+)"[^\]]*\]/gm)) ids.add(m[1]);
+  return [...ids];
+}
+
+/** Gemini CLI policy (Policy Engine TOML): the run's MCP servers and the job-agent commands, allowed without asking. */
+export function geminiPolicy(servers, commands = []) {
+  const shell = commands.length
+    ? ['[[rule]]', 'toolName = "run_shell_command"', `commandPrefix = [${commands.map((c) => JSON.stringify(c)).join(', ')}]`, 'decision = "allow"', 'priority = 100', '']
+    : [];
   return [
     '# Written by `job-agent schedule install`; `job-agent schedule remove` deletes it.',
-    '# It lets the daily job-search run use these MCP servers without asking.',
+    '# It lets the daily job-search run use these MCP servers and commands without asking.',
     '',
-    ...servers.flatMap((name) => ['[[rule]]', `mcpName = "${name}"`, 'decision = "allow"', 'priority = 100', '']),
+    // Its docs call mcpName alone enough, but the released CLI wants a toolName in every rule
+    // and throws the whole file away without one (0.74).
+    ...servers.flatMap((name) => ['[[rule]]', `mcpName = "${name}"`, 'toolName = "*"', 'decision = "allow"', 'priority = 100', '']),
+    ...shell,
   ].join('\n');
 }
 
 /** OpenCode permissions for the run (OPENCODE_PERMISSION): no questions, a narrow shell. */
-export function opencodePermission(jobAgent) {
+export function opencodePermission(jobAgent, home) {
   return JSON.stringify({
     question: 'deny',
     edit: 'allow',
     webfetch: 'allow',
-    bash: { '*': 'deny', [`node ${jobAgent} *`]: 'allow', 'job-agent *': 'allow' },
+    bash: { '*': 'deny', ...Object.fromEntries(jobAgentCommands(jobAgent, home).map((c) => [`${c} *`, 'allow'])) },
   });
 }
 
@@ -139,12 +198,12 @@ export const AGENT_RUNNERS = {
     bin: 'claude',
     // -p runs one prompt and exits; dontAsk refuses whatever the allow list doesn't name,
     // instead of waiting for an answer nobody gives. JSON output carries the final message.
-    args({ prompt, jobAgent }) {
+    args({ prompt, jobAgent, home }) {
       const allowed = [
-        'mcp__trueinterview', ...BROWSER_SERVERS.map((s) => `mcp__${s}`),
+        ...CLAUDE_SERVERS.map((s) => `mcp__${s}`),
         'Read', 'Glob', 'Grep', 'WebFetch', 'WebSearch',
         'Edit(./**)', 'Write(./**)',
-        `Bash(node ${jobAgent} *)`, 'Bash(job-agent *)',
+        ...jobAgentCommands(jobAgent, home).map((c) => `Bash(${c} *)`),
       ];
       return ['-p', prompt, '--permission-mode', 'dontAsk', '--allowedTools', allowed.join(','), '--output-format', 'json'];
     },
@@ -157,10 +216,14 @@ export const AGENT_RUNNERS = {
     bin: 'codex',
     // exec runs one prompt and turns down every approval request; the sandbox keeps writes in
     // the workspace (with network on, for job-agent scan and check), and only the TrueInterview
-    // and browser servers configured here get their tool calls approved.
-    args({ prompt, workspace, summaryFile, servers = [] }) {
-      const approve = servers.filter((s) => s === 'trueinterview' || BROWSER_SERVERS.includes(s))
-        .flatMap((s) => ['-c', `mcp_servers.${s}.default_tools_approval_mode="approve"`]);
+    // and browser servers configured here get their tool calls approved: those in config.toml,
+    // and the one the Job Agent plugin brings (Codex keeps a plugin's servers under the plugin's
+    // id). Codex splits a -c key on every dot and reads no quotes in it, so the id goes in bare.
+    args({ prompt, workspace, summaryFile, servers = [], plugins = [] }) {
+      const approve = [
+        ...servers.filter((s) => s === 'trueinterview' || BROWSER_SERVERS.includes(s)).map((s) => `mcp_servers.${s}`),
+        ...plugins.filter((id) => /^job-agent@[\w-]+$/.test(id)).map((id) => `plugins.${id}.mcp_servers.trueinterview`),
+      ].flatMap((key) => ['-c', `${key}.default_tools_approval_mode="approve"`]);
       return ['exec', '--skip-git-repo-check', '-C', workspace, '-s', 'workspace-write', '-c', 'sandbox_workspace_write.network_access=true', ...approve, '--output-last-message', summaryFile, prompt];
     },
     summaryFromFile: true,
@@ -168,9 +231,11 @@ export const AGENT_RUNNERS = {
   gemini: {
     label: 'Gemini CLI',
     bin: 'gemini',
-    // Only these servers load; the policy file job-agent writes allows their tools.
+    // Only these servers load; the policy file job-agent writes allows their tools and the
+    // job-agent commands. A headless run has no file or page-reading tool unless edits are
+    // approved (auto_edit: files in the workspace only); any other shell command stays refused.
     args({ prompt }) {
-      return ['-p', prompt, '-o', 'json', '--allowed-mcp-server-names', ['trueinterview', ...BROWSER_SERVERS].join(','), '--skip-trust'];
+      return ['-p', prompt, '-o', 'json', '--approval-mode', 'auto_edit', '--allowed-mcp-server-names', ['trueinterview', ...BROWSER_SERVERS].join(','), '--skip-trust'];
     },
     summary: (stdout) => {
       try { return JSON.parse(stdout).response ?? null; } catch { return null; }
@@ -179,10 +244,10 @@ export const AGENT_RUNNERS = {
   copilot: {
     label: 'GitHub Copilot CLI',
     bin: 'copilot',
-    args({ prompt }) {
+    args({ prompt, launcher: named }) {
       return ['-p', prompt, '-s', '--no-ask-user',
         '--allow-tool', 'trueinterview', ...BROWSER_SERVERS.flatMap((s) => ['--allow-tool', s]),
-        '--allow-tool', 'write', '--allow-tool', 'shell(node:*)', '--allow-tool', 'shell(job-agent:*)'];
+        '--allow-tool', 'write', '--allow-tool', named ? 'shell(job-agent:*)' : 'shell(node:*)'];
     },
   },
   opencode: {
@@ -193,7 +258,7 @@ export const AGENT_RUNNERS = {
     args({ prompt }) {
       return ['run', prompt];
     },
-    env: ({ jobAgent }) => ({ OPENCODE_PERMISSION: opencodePermission(jobAgent) }),
+    env: ({ jobAgent, home }) => ({ OPENCODE_PERMISSION: opencodePermission(jobAgent, home) }),
   },
   cursor: {
     label: 'Cursor CLI',

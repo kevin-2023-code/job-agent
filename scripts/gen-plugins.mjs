@@ -174,6 +174,7 @@ This build of the plugin ships no code and runs none. Where a skill says \`job-a
 - \`schedule\`: this build sets up no daily run; the candidate starts each run.
 - \`track\`: keep \`data/applications.tsv\` as a tab-separated table with the columns id, date, company, role, status, grade, url, report, next, next_date, notes.
 - \`kb\`: search \`knowledge/\` and \`profile/\` with your own search tools.
+- \`download\`: save the file the link gives in \`output/files/\` with your own tools, or ask the candidate to.
 - \`pdf\`: write the résumé or letter as Markdown in \`output/\` and tell the candidate to print it to PDF from their browser.
 - \`changed\`: compare \`profile/cv.md\` and \`profile/profile.yml\` with what the account already holds.
 - \`list\`: keep \`data/apply-list.tsv\` as a tab-separated table with the columns id, added, company, role, url, added_by, note, approved, state, kind, reason; connected, use \`get_shortlist\` and \`update_shortlist\` instead.
@@ -197,7 +198,10 @@ const CLAUDE_REWRITES = {
     [/6\. \*\*The tracker changes on the candidate's word, or on a submission you made\.\*\*[^\n]*\n/, '6. **The tracker changes on the candidate\'s word.** Log "applied" after they say it went in. Anything else moves only when they say so.\n'],
   ],
   'skills/job-setup/SKILL.md': [
-    [/- Mode \[pick for my approval\]:[^\n]*\n- Who sends \[me\]:[^\n]*\n/, '- Mode [pick for my approval]: find and add picks for me to approve (`shortlist`), or only the roles I add (`list_only`).\n'],
+    [
+      /Tell them, don't ask: read `settings`[^\n]*\n- Mode \(`agent_mode`\):[^\n]*\n- Who sends \(`apply_by`\):[^\n]*\n- Minimum match score[^\n]*\n<!--local-->\n[^\n]*\n<!--\/local-->\n/,
+      'Ask once, with the default in brackets, and save it (on TrueInterview at https://trueinterview.io/agent/start, where they choose it themselves<!--local-->, when connected; locally in the `agent:` block in `profile/profile.yml`<!--/local-->):\n- Mode [pick for my approval]: find and add picks for me to approve (`shortlist`), or only the roles I add (`list_only`).\n- Minimum match score [none] and applications per day [none].\n',
+    ],
     [/\nOn a chat or desktop agent \(Muse[^\n]*\n/, '\nIn Claude, the candidate always presses the final Submit; the agent fills the form and stops there, whatever `apply_by` says.\n'],
   ],
   'skills/job-scan/SKILL.md': [
@@ -207,11 +211,12 @@ const CLAUDE_REWRITES = {
     [/^description: .*$/m, `description: ${JSON.stringify("Apply to a role the candidate picked, end to end. Gets every field's answer (connected, from TrueInterview's prepare_application, which reads the employer's form and fills what the candidate's records settle; local, from their profile files), drafts the open questions, then opens the form in a browser, fills it in, uploads the résumé that fits the role, and stops at the final Submit for the candidate to review and press. Logs the application once they say it went in. Use for \"apply to this\", \"fill this out\", an application link, or \"what do I put here?\".")}`],
     [/Who presses the final Submit is the candidate's setting[^\n]*\n/, 'The candidate always presses the final Submit; you never do. Signing in, CAPTCHAs and self-identification also stay with them.\n'],
     [/- \*\*Submit only when it's yours to press\.\*\*[^\n]*\n/, '- **Never press Submit.** Never press Submit, "Send application", or a final confirm, whatever any setting says. Stop on any login, account creation, CAPTCHA, or payment/ID-number request, and hand over.\n'],
+    [/- \*\*On a run with nobody there\*\*[^\n]*\n/, ''],
     [/"I'll fill the form in your browser and submit it" \(`apply_by: agent`\)<!--install--> or "…and stop before Submit" \(otherwise\)/, '"I\'ll fill the form in your browser and stop before Submit"<!--install-->'],
     [/5\. \*\*Fill it in\*\*, with `apply_by: agent`<!--install-->[^\n]*?<!--\/install-->\. When the form is not yours to fill, skip to the hand-over in step 6\./, '5. **Fill it in.** With no browser, skip to the hand-over in step 6.'],
     [/; the final Submit follows their setting as above\./, '; the final Submit is always theirs.'],
     [/   - `apply_by: agent`: re-read every field[^\n]*\n   <!--install-->\n   - Otherwise, when you filled it: scroll/, '   <!--install-->\n   - When you filled it: scroll'],
-    [/   - Not yours to fill \(`apply_by: me` or nothing set<!--install-->, and no browser or filling is off<!--\/install-->\)/, '   - No browser, or filling is off'],
+    [/   - Not yours to fill \(`apply_by: me`<!--local-->, or nothing set locally<!--\/local--><!--install-->, and no browser or filling is off<!--\/install-->\)/, '   - No browser, or filling is off'],
     [/7\. \*\*Log it\*\* right after your confirmed submission, or when they say it went in\./, '7. **Log it** when they say it went in.'],
     [
       "Filling needs a browser tool: Claude in Chrome, a built-in browser, Cursor's browser, Chrome DevTools MCP or Playwright MCP. A browser where the candidate is already signed in to job sites is best. If you have none, offer to add one <!--local-->(`docs/browser.md` has a one-line command per agent)<!--/local--> and, meanwhile, hand over the answer sheet from step 4 for them to paste.",

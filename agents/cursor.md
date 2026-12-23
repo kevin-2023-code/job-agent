@@ -47,6 +47,6 @@ The daily run uses Cursor's command-line agent (`cursor-agent`). It answers its 
 
 ## 5. Choose how it works
 
-On TrueInterview, set your mode (find and apply / pick for your approval / only the roles you add), who sends, a minimum match score and applications per day. The agent reads them at the start of every run, so a change applies from the next run without a new message.
+On TrueInterview, set your mode (find and apply / pick for your approval / only the roles you add), who sends, a minimum match score and applications per day. Until you do, it finds the roles and submits the applications itself, at a match of 60 or more, up to 30 a day. The agent reads them at the start of every run, so a change applies from the next run without a new message.
 
 Print this setup any time with `job-agent agent cursor`.

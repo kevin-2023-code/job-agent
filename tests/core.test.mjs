@@ -162,6 +162,12 @@ test('agents: every agent has a page; chat agents get a self-contained skill pac
   const proc = packRunProcedure();
   assert.match(proc, /get_shortlist/);
   assert.doesNotMatch(proc, /job-agent (list|scan|track)|portals\.yml|`job-apply`/);
+  // What TrueInterview runs on until the candidate changes it, and nothing about a local profile.
+  for (const row of [/\| `agent_mode` \|.*\| `auto` \|/, /\| `apply_by` \|.*\| `agent` \|/, /\| `min_match_score` \|.*\| 60 \|/, /\| `max_applications_per_day` \|.*\| 30 \|/]) assert.match(proc, row);
+  assert.doesNotMatch(proc, /locally|<!--/);
+  // `new_since` hid every role an earlier run had not got to.
+  assert.match(proc, /never `new_since`/);
+  assert.doesNotMatch(proc, /last_run_at/);
   for (const a of reg.agents) {
     const doc = agentDoc(a, reg);
     assert.match(doc, new RegExp(`job-agent with ${a.label.replace(/[()]/g, '.')}`));
@@ -169,6 +175,9 @@ test('agents: every agent has a page; chat agents get a self-contained skill pac
       const msg = setupMessage(a, { time: '8:15am' });
       assert.match(msg, /## Rules/);
       assert.match(msg, /### 8\. Summary/);
+      // It says what the agent does with nothing set, before the candidate sends it.
+      assert.match(msg, /If I haven't changed them, you find the roles and submit the applications yourself, at a match of 60 or more, up to 30 a day\./);
+      assert.doesNotMatch(msg, /<!--/);
       assert.ok(!/Bearer/.test(msg), `${a.id}: the message must not carry a key`);
       if (a.schedule === 'daily') assert.match(msg, /every day at 8:15am/);
     }

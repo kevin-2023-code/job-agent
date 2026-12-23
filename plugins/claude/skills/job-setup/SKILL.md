@@ -7,7 +7,7 @@ description: "First-run onboarding for job-agent, right after install. Signs the
 
 > Connected vs local mode, the workspace, the `job-agent <command>` scripts and the rules: the `job-agent` skill (or `AGENTS.md`). Read it once per session.
 
-Goal: in one sitting, the candidate's TrueInterview account holds everything an application needs, so later they only pick roles and press Submit. Ask as few questions as possible, all at once, and save their answers as part of setup (their agent may ask them to approve each write; that's expected).
+Goal: in one sitting, the candidate's TrueInterview account holds everything an application needs, so no later application stops to ask. Ask as few questions as possible, all at once, and save their answers as part of setup (their agent may ask them to approve each write; that's expected).
 
 ## 1. Sign in (default; don't ask whether)
 

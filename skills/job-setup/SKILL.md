@@ -7,7 +7,7 @@ description: "First-run onboarding for job-agent, right after install. Signs the
 
 > Connected vs local mode, the workspace, the `job-agent <command>` scripts and the rules: the `job-agent` skill (or `AGENTS.md`). Read it once per session.
 
-Goal: in one sitting, the candidate's TrueInterview account holds everything an application needs, so later they only pick roles and press Submit. Ask as few questions as possible, all at once, and save their answers as part of setup (their agent may ask them to approve each write; that's expected).
+Goal: in one sitting, the candidate's TrueInterview account holds everything an application needs, so no later application stops to ask. Ask as few questions as possible, all at once, and save their answers as part of setup (their agent may ask them to approve each write; that's expected).
 
 ## 1. Sign in (default; don't ask whether)
 
@@ -67,10 +67,13 @@ Leave out anything already known.
 
 ## 7. How their agent works
 
-Ask once, with the default in brackets, and save it (on TrueInterview at https://trueinterview.io/agent/start, where they choose it themselves<!--local-->, when connected; locally in the `agent:` block in `profile/profile.yml`<!--/local-->):
-- Mode [pick for my approval]: find and apply on its own (`auto`), find and add picks for me to approve (`shortlist`), or only the roles I add (`list_only`).
-- Who sends [me]: my agent submits (`agent`) or I press Submit (`me`).
-- Minimum match score [none] and applications per day [none].
+Tell them, don't ask: read `settings` from `get_shortlist` and say in two lines how you work for them from now on. Until they change it, that is: you find the roles and submit the applications yourself, at a match of 60 or more, up to 30 a day. They change any of it on https://trueinterview.io/agent/start, or tell you and you save it with `update_application_answers`:
+- Mode (`agent_mode`): you find and apply on your own (`auto`, the default), you add picks for them to approve (`shortlist`), or you work only the roles they add (`list_only`).
+- Who sends (`apply_by`): you submit (`agent`, the default), or they press Submit (`me`).
+- Minimum match score (`min_match_score`, 60) and applications per day (`max_applications_per_day`, 30).
+<!--local-->
+Locally nothing is on until they say so: ask once, suggest the same, and save it in the `agent:` block in `profile/profile.yml`.
+<!--/local-->
 
 In `auto` or `shortlist`, set up the daily run now (`job-run` says how): ask the time [9:00], set it up, and tell them how to change or remove it.
 

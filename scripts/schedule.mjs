@@ -14,15 +14,15 @@
 // who sends, minimum match score, applications per day) decide what each run does.
 
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
+import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import { homedir, platform, userInfo } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { PKG_ROOT, WORKSPACE, parseArgs } from './lib/paths.mjs';
 import { PACK_HOME, copyPack, isNpxCopy } from './lib/pack.mjs';
 import {
-  AGENT_ORDER, AGENT_RUNNERS, CRON_MARK, LABEL, RUN_PROMPT, TASK_NAME,
-  codexServers, commandLine, cronLine, geminiPolicy, hhmm, isDue, launchdPlist, localDate, localStamp, mergeCrontab,
-  nextRun, pad, parseDays, parseTime, systemdUnits, utf16le, windowsTaskXml,
+  AGENT_ORDER, AGENT_RUNNERS, CRON_MARK, LABEL, TASK_NAME,
+  codexPlugins, codexServers, commandLine, cronLine, geminiPolicy, hhmm, isDue, jobAgentCommands, launchdPlist, launcher, localDate, localStamp, mergeCrontab,
+  nextRun, pad, parseDays, parseTime, runPrompt, systemdUnits, utf16le, windowsTaskXml,
 } from './lib/schedule.mjs';
 
 const args = parseArgs(process.argv.slice(2));
@@ -32,6 +32,8 @@ const OS = platform();
 const HOME = homedir();
 const STATE_FILE = join(PACK_HOME, 'schedule.json');
 const LOCK_FILE = join(PACK_HOME, 'schedule.lock');
+// The folder with the run's own `job-agent` command (see launcher in lib/schedule.mjs).
+const RUN_BIN = join(PACK_HOME, 'run-bin');
 
 const log = (s = '') => console.log(s);
 const step = (s) => console.log(`  ${DRY ? '[dry-run] ' : ''}${s}`);
@@ -103,13 +105,17 @@ const files = {
   geminiPolicy: join(HOME, '.gemini', 'policies', 'job-agent.toml'),
 };
 
-// What each agent needs beside its command line: the MCP servers Codex has configured (only
-// those get an approval override), and environment variables (OpenCode's permissions).
+// What each agent needs beside its command line: the MCP servers and plugins Codex has
+// configured (only those get an approval override), and environment variables (OpenCode's
+// permissions).
 function runContext(state, summaryFile) {
-  const ctx = { prompt: state.prompt ?? RUN_PROMPT, workspace: state.workspace, jobAgent: state.jobAgent, summaryFile };
+  const named = OS !== 'win32';
+  const ctx = { prompt: state.prompt ?? runPrompt(state.jobAgent, named), workspace: state.workspace, jobAgent: state.jobAgent, home: HOME, launcher: named, summaryFile };
   if (state.agent === 'codex') {
     const config = join(process.env.CODEX_HOME || join(HOME, '.codex'), 'config.toml');
-    ctx.servers = existsSync(config) ? codexServers(readFileSync(config, 'utf8')) : [];
+    const toml = existsSync(config) ? readFileSync(config, 'utf8') : '';
+    ctx.servers = codexServers(toml);
+    ctx.plugins = codexPlugins(toml);
   }
   return ctx;
 }
@@ -171,7 +177,7 @@ function install() {
     }
   }
   state.mechanism = mechanism;
-  if (agent === 'gemini') writeFile(files.geminiPolicy, geminiPolicy(['trueinterview', 'playwright', 'chrome-devtools']));
+  if (agent === 'gemini') writeFile(files.geminiPolicy, geminiPolicy(['trueinterview', 'playwright', 'chrome-devtools'], jobAgentCommands(jobAgent, HOME)));
   if (!DRY) saveState(state);
 
   const preview = runner.args(runContext(state, join(WORKSPACE, 'runs', '<date>.md')));
@@ -182,7 +188,8 @@ function install() {
   if (mechanism === 'Task Scheduler') log('It runs while you are signed in to Windows, and catches up as soon as it can after a missed time.');
   if (mechanism === 'launchd') log('A run missed while the Mac was asleep starts when it wakes.');
   if (OS === 'darwin' && PROTECTED_MAC.some((d) => WORKSPACE.startsWith(d))) log(`Your workspace is in a folder macOS keeps background jobs out of: move it (JOB_AGENT_HOME), or allow ${state.node} under Privacy & Security → Files and Folders.`);
-  if (agent === 'gemini') log(`Gemini CLI: ${files.geminiPolicy} lets the TrueInterview and browser tools run without asking, in your own sessions too; schedule remove deletes it.`);
+  if (agent === 'gemini') log(`Gemini CLI: ${files.geminiPolicy} lets the TrueInterview and browser tools and the job-agent commands run without asking, in your own sessions too; schedule remove deletes it.`);
+  if (agent === 'claude' && !existsSync(join(HOME, '.claude', 'skills', 'job-run', 'SKILL.md'))) log('Claude Code has no job-run skill here (the Job Agent plugin leaves it out, and always stops before Submit). For runs that send applications when your settings say so: job-agent install --agents claude');
   if (agent === 'cursor') log('Cursor CLI: allow the TrueInterview and browser tools in ~/.cursor/cli-config.json, or the run is refused them.');
   log(`Sign in to TrueInterview in ${runner.label} once if you haven't (a run without a window can't open the sign-in page), and add a browser tool for filling forms (docs/browser.md).`);
   log(`\nTry it now:  job-agent schedule run --now     Remove it:  job-agent schedule remove`);
@@ -215,6 +222,7 @@ function remove() {
     }
   }
   if (existsSync(files.geminiPolicy)) { step(`remove ${files.geminiPolicy}`); if (!DRY) rmSync(files.geminiPolicy); }
+  if (existsSync(RUN_BIN)) { step(`remove ${RUN_BIN}`); if (!DRY) rmSync(RUN_BIN, { recursive: true }); }
   if (existsSync(STATE_FILE)) { step(`remove ${STATE_FILE}`); if (!DRY) rmSync(STATE_FILE); }
   log('\nRemoved. The logs in runs/ stay in your workspace.');
 }
@@ -303,6 +311,13 @@ async function run() {
   const ctx = runContext(state, summaryFile);
   const cliArgs = runner.args(ctx);
   const env = { ...process.env, ...state.env, ...(runner.env?.(ctx) ?? {}), JOB_AGENT_SCHEDULED: '1' };
+  if (ctx.launcher) {
+    const file = join(RUN_BIN, 'job-agent');
+    mkdirSync(RUN_BIN, { recursive: true });
+    writeFileSync(file, launcher(state.node, state.jobAgent));
+    chmodSync(file, 0o755);
+    env.PATH = [RUN_BIN, env.PATH].filter(Boolean).join(delimiter);
+  }
 
   // Record the day first: a run that fails is not retried every hour.
   saveState({ ...state, lastRunDate: localDate(started) });

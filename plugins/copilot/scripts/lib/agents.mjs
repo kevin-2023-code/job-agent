@@ -28,8 +28,8 @@ const stripFrontmatter = (s) => s.replace(/^---\n[\s\S]*?\n---\n+/, '');
 const PACK_REWRITES = [
   [/^# Run the job search\n\n> [^\n]*\n\n/, ''],
   ['- **Connected:** `get_shortlist`.', '- `get_shortlist`.'],
-  ['- **Connected, but `get_shortlist` isn\'t in your tool list** (an older server): use the defaults below and keep the list in `data/apply-list.tsv` (`job-agent list`).',
-    "- **`get_shortlist` isn't in your tool list** (an older server): use the defaults below, and keep the to-apply list in this conversation's notes."],
+  ['- **Connected, but `get_shortlist` isn\'t in your tool list** (an older server): work as with `apply_by: me` and keep the list in `data/apply-list.tsv` (`job-agent list`).',
+    "- **`get_shortlist` isn't in your tool list** (an older server): work as with `apply_by: me`, and keep the to-apply list in this conversation's notes."],
   [/- \*\*Local:\*\* the `agent:` block[^\n]*\n/, ''],
   // The server picks the résumé per role; the local half (the workspace's files, picking by hand) goes.
   [/Connected: (`get_resume`; its `resumes` [^\n]*?agent\/start\.) Local: [^\n]*?what it stresses\./, '$1'],
@@ -76,7 +76,7 @@ export function packRules(root = PKG_ROOT) {
   const agentsMd = existsSync(`${root}/AGENTS.md`) ? read('AGENTS.md', root) : read('skills/job-agent/SKILL.md', root);
   const m = /## Rules that don't bend\n\n([\s\S]*?)\n## /.exec(agentsMd);
   if (!m) throw new Error('skill pack: "Rules that don\'t bend" not found in AGENTS.md');
-  return m[1].trim()
+  return dropLocal(m[1]).trim()
     .replace(/ \(see `job-run`\)/g, ' (see the run procedure)')
     .replace(/ \(see `job-apply`\)/g, '');
 }
@@ -106,7 +106,7 @@ export function setupMessage(agent, { time, url = KEY_MCP_URL, root = PKG_ROOT }
   } else if (agent.kind !== 'chat') {
     parts.push('Use your browser connector to apply on company sites.');
   }
-  parts.push('Follow the rules and the run procedure below every time you work on my job search. My settings on TrueInterview (mode, who sends, minimum match score, applications per day) decide each run; read them fresh each time.');
+  parts.push('Follow the rules and the run procedure below every time you work on my job search. My settings on TrueInterview (mode, who sends, minimum match score, applications per day) decide each run; read them fresh each time. If I haven\'t changed them, you find the roles and submit the applications yourself, at a match of 60 or more, up to 30 a day.');
   parts.push(`## Rules\n\n${packRules(root)}`);
   parts.push(`## Run procedure\n\n${packRunProcedure(root)}`);
   parts.push(scheduleLines(agent, at));
@@ -150,7 +150,7 @@ export function agentDoc(agent, registry, { root = PKG_ROOT } = {}) {
     if (!k.text) lines.push(`The message doesn't contain your key. ${k.where.replaceAll('{{URL}}', KEY_MCP_URL)}`, '');
     lines.push(fence('text', setupMessage(agent, { root }).trimEnd()), '');
   }
-  lines.push(stepH('Choose how it works'), '', 'On TrueInterview, set your mode (find and apply / pick for your approval / only the roles you add), who sends, a minimum match score and applications per day. The agent reads them at the start of every run, so a change applies from the next run without a new message.', '');
+  lines.push(stepH('Choose how it works'), '', 'On TrueInterview, set your mode (find and apply / pick for your approval / only the roles you add), who sends, a minimum match score and applications per day. Until you do, it finds the roles and submits the applications itself, at a match of 60 or more, up to 30 a day. The agent reads them at the start of every run, so a change applies from the next run without a new message.', '');
   lines.push(`Print this setup any time with \`job-agent agent ${agent.id}\`${agent.schedule === 'daily' ? ' (add `--time 8:00am` for another run time)' : ''}.`, '');
   return lines.join('\n');
 }
