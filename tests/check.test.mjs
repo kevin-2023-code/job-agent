@@ -160,7 +160,7 @@ test('a network error or a timeout is unknown, never closed', async () => {
   assert.equal(busy.r.status, 'unknown');
 });
 
-test('Ashby: listed is open, unlisted is open with a note, absent from the board is closed', async () => {
+test('Ashby: listed is open, unlisted is open with a note, absent from the board proves nothing', async () => {
   const id = '0b7c4a2e-1111-2222-3333-444455556666';
   const url = `https://jobs.ashbyhq.com/acme/${id}`;
   const board = (jobs) => () => json({ jobs });
@@ -171,8 +171,9 @@ test('Ashby: listed is open, unlisted is open with a note, absent from the board
   const unlisted = await check(url, board([{ id, title: 'ML Engineer', isListed: false }]));
   assert.equal(unlisted.r.status, 'open');
   assert.match(unlisted.r.notes[0], /unlisted/);
-  const closed = await check(url, board([{ id: 'another', title: 'Other' }]));
-  assert.equal(closed.r.status, 'closed');
+  const absent = await check(url, board([{ id: 'another', title: 'Other' }]));
+  assert.equal(absent.r.status, 'unknown'); // an unlisted posting stays open behind its link
+  assert.match(absent.r.next, /Open the posting page/);
   const noBoard = await check(url, () => json({}, 404));
   assert.equal(noBoard.r.status, 'unknown');
 });
@@ -200,14 +201,16 @@ test('Workable: published is open, 404 is closed, another state is unknown; a sh
   assert.equal(share.r.canonical_url, 'https://apply.workable.com/acme/j/A1B2C3D4E5/');
 });
 
-test('Recruitee: the full offers list decides', async () => {
+test('Recruitee: an offer on the public list is open, one that is not proves nothing', async () => {
   const url = 'https://acme.recruitee.com/o/senior-backend-engineer';
   const offers = (list) => () => json({ offers: list });
   const open = await check(url, offers([{ id: 7, slug: 'senior-backend-engineer', title: 'Senior Backend Engineer', company_name: 'Acme', city: 'Amsterdam', country: 'Netherlands', published_at: '2026-12-01 12:00:00 UTC', careers_url: url }]));
   assert.equal(open.r.status, 'open');
   assert.equal(open.r.posted, '2026-12-01');
   assert.equal(open.calls[0].url, 'https://acme.recruitee.com/api/offers/');
-  assert.equal((await check(url, offers([{ id: 8, slug: 'designer', title: 'Designer' }]))).r.status, 'closed');
+  const absent = await check(url, offers([{ id: 8, slug: 'designer', title: 'Designer' }]));
+  assert.equal(absent.r.status, 'unknown'); // an offer can be shared by link only
+  assert.match(absent.r.next, /Open the posting page/);
 });
 
 test('an aggregator or an unsupported link is unknown and asks nothing', async () => {
@@ -234,6 +237,7 @@ test('linkKey: one posting under every link it is shared by, two postings never'
     ['https://www.indeed.com/viewjob?jk=abc123&from=serp&vjs=3', 'https://www.indeed.com/viewjob?jk=abc123'],
     ['https://acme.wd5.myworkdayjobs.com/en-US/External/job/Boston-MA/Data-Engineer_JR-1234?source=LinkedIn', 'https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1234/apply/autofillWithResume'],
     ['https://careers-acme.icims.com/jobs/1234/data-engineer/job?mode=job&iis=x', 'https://careers-acme.icims.com/jobs/1234/data-engineer/job'],
+    ['https://acme.jobs.personio.de/job/1234?language=de&_pc=99#apply', 'https://acme.jobs.personio.com/job/1234'],
   ];
   for (const [a, b] of same) assert.equal(linkKey(a), linkKey(b), `${a} is ${b}`);
   const different = [

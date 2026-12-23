@@ -119,6 +119,7 @@ const NAMED = [
   [/(?:^|\.)indeed\.[a-z.]+$/, (u) => u.searchParams.get('jk') ?? u.searchParams.get('vjk')],
   [/\.myworkday(?:jobs|site)\.com$/, (u) => /_([A-Za-z0-9-]+)(?:\/apply(?:\/.*)?)?\/?$/.exec(u.pathname)?.[1]],
   [/\.icims\.com$/, (u) => /^\/jobs\/(\d+)\//.exec(u.pathname)?.[1]],
+  [/\.jobs\.personio\.com$/, (u) => /^\/job\/(\d+)/.exec(u.pathname)?.[1]],
 ];
 // A parameter that names the posting, one that names the employer on a host many share, and those
 // that only say how someone got there or how to show the page.
@@ -134,7 +135,7 @@ export function linkKey(url) {
   if (key) return key;
   const u = toUrl(url);
   if (!u) return String(url ?? '').trim();
-  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  const host = u.hostname.toLowerCase().replace(/^www\./, '').replace(/(?<=\.jobs\.personio)\.de$/, '.com'); // one board, two addresses
   for (const [site, idOf] of NAMED) {
     const id = site.test(host) && idOf(u);
     if (id) return `${host.replace(/^[a-z]{2}\.(?=linkedin|indeed)/, '')}:${id.toLowerCase()}`;
@@ -196,7 +197,7 @@ function place(where, model) {
 
 const unknown = (reason, extra = {}) => ({ status: 'unknown', reason, ...extra });
 const NEXT = {
-  page: 'Open the posting page and read it: a full description and an Apply button mean open, a "no longer accepting applications" notice means closed, and a page that does not load proves nothing.',
+  page: 'Open the posting page and read it: a full description and an Apply button mean open, a notice that the job was not found or takes no more applications means closed, and a page that does not load proves nothing.',
   moved: 'The company may have moved to another job system: find its current board (job-agent discover "<Company>") and look for the role there.',
   employer: 'Find the role on the employer\'s own careers page or job board (job-agent discover "<Company>" finds the board), then check that link.',
   retry: 'Try again later.',
@@ -284,7 +285,8 @@ async function lever(p, ctx) {
   };
 }
 
-// Ashby: the API is the whole board, so a posting the board no longer lists is gone.
+// Ashby: the API is the public board. A posting set to unlisted isn't on it, though whoever has its
+// link can still apply, so a posting the board doesn't list is not proven closed.
 async function ashby(p, ctx) {
   const r = await call(`https://api.ashbyhq.com/posting-api/job-board/${p.board}`, { ...ctx.opts, timeoutMs: ctx.opts.timeoutMs ?? SLOW_TIMEOUT_MS });
   if (r.error) return unknown(`Ashby didn't answer: ${r.error}`, { next: NEXT.retry });
@@ -293,7 +295,7 @@ async function ashby(p, ctx) {
   const j = await readJson(r.res);
   if (!Array.isArray(j?.jobs)) return unknown('Ashby answered with something that is not a job board');
   const job = j.jobs.find((x) => typeof x?.id === 'string' && x.id.toLowerCase() === p.id.toLowerCase());
-  if (!job) return { status: 'closed', reason: "Ashby's board for this company answered in full and no longer lists the posting" };
+  if (!job) return unknown("Ashby's public board for this company doesn't list the posting: it closed, or it is unlisted and open only to people with its link", { next: NEXT.page });
   const where = [job.location, ...(job.secondaryLocations ?? []).map((s) => s?.location)].filter((v) => typeof v === 'string' && v).join(' • ');
   return {
     status: 'open', reason: 'Ashby lists the posting',
@@ -350,7 +352,7 @@ async function workable(p, ctx) {
     : unknown(`Workable reports the posting as "${clean(String(j.state ?? 'no state'))}", which is neither clearly open nor closed`, { ...facts, next: NEXT.page });
 }
 
-// Recruitee: the company's complete list of published offers.
+// Recruitee: the company's public offers. One it shares by link only isn't among them.
 async function recruitee(p, ctx) {
   const r = await call(`https://${p.board}.recruitee.com/api/offers/`, ctx.opts);
   if (r.error) return unknown(`Recruitee didn't answer: ${r.error}`, { next: NEXT.retry });
@@ -361,7 +363,7 @@ async function recruitee(p, ctx) {
   const want = p.id.toLowerCase();
   const slugOf = (u) => /\/o\/([^/?#]+)/.exec(String(u ?? ''))?.[1]?.toLowerCase() ?? '';
   const o = j.offers.find((x) => String(x?.slug ?? '').toLowerCase() === want || String(x?.id ?? '') === p.id || slugOf(x?.careers_url) === want);
-  if (!o) return { status: 'closed', reason: "the company's full list of offers on Recruitee no longer has it" };
+  if (!o) return unknown("the company's public offers on Recruitee don't include it: it closed, or it is shared by link only", { next: NEXT.page });
   const where = o.location || [o.city, o.country].filter(Boolean).join(', ');
   return {
     status: 'open', reason: 'Recruitee lists the offer',

@@ -59,8 +59,9 @@ function main() {
   const since = config.synced.commit;
 
   if (argv.includes('--mark')) {
-    config.synced = { commit: head, version, date: new Date().toISOString().slice(0, 10) };
-    writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2) + '\n');
+    // Only this block is written, so the rest of the file keeps its one line per mapped file.
+    const synced = JSON.stringify({ commit: head, version, date: new Date().toISOString().slice(0, 10) }, null, 2).replace(/\n/g, '\n  ');
+    writeFileSync(CONFIG_FILE, readFileSync(CONFIG_FILE, 'utf8').replace(/"synced": \{[^}]*\}/, () => `"synced": ${synced}`));
     console.log(`synced → ${head.slice(0, 12)} (${version})`);
     return;
   }

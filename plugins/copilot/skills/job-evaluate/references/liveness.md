@@ -4,7 +4,7 @@ Check a posting before spending an evaluation on it, and never decide from a sea
 
 ## How to check
 
-1. **The employer's application system first.** A posting on a public system (Greenhouse, Lever, Ashby, Workday, SmartRecruiters and the like) can be checked through that system's public API.<!--local--> `job-agent check <url>` does it and prints the status, the posted date and how many times this company and role were seen before.<!--/local--> A TrueInterview role says it itself: `get_job`'s `hiring` is `open`, `stopped` (the board saw it close) or `maybe_stopped` (taken down for its age, not on the employer's word), and an untracked role that closed is refused `not_found` with `hiring` beside the error. A listing can be a few hours behind, and on `maybe_stopped` the employer's own page is the answer.
+1. **The employer's application system first.** A posting on a public system (Greenhouse, Lever, Ashby, Workday, SmartRecruiters and the like) can be checked through that system's public API.<!--local--> `job-agent check <url>` does it and prints the status, the posted date and how many times this company and role were seen before.<!--/local--> A TrueInterview role says it itself: `get_job`'s `hiring` is `open`, `stopped` (the board saw it close) or `maybe_stopped` (taken down for its age, not on the employer's word), and an untracked role that closed is refused `not_found` with `hiring` beside the error. A listing can be a few hours behind, and on `maybe_stopped` the employer's own page is the answer. A posting the company's public board doesn't list isn't closed for that: some are unlisted, open only to people with the link, and a link from a recruiter is often one of those. Open the link itself.
 2. **Then a browser read** of the page itself, when the API can't say: the posting's body, not the site's header and footer.
 3. **No browser:** a page-to-text fetch, knowing its failure mode (below). An unclear result stays unconfirmed.
 
@@ -13,7 +13,7 @@ Check a posting before spending an evaluation on it, and never decide from a sea
 | Answer | Evidence | Then |
 | --- | --- | --- |
 | **Open** | A title, a real description and a way to apply. An Apply button alone is not a description. | Evaluate it. |
-| **Closed** | Explicit closure on the posting itself ("no longer accepting applications", "this position has been filled"), a 404 or 410, or a hard redirect to the general careers or search page. | Say so and stop: no evaluation, no CV, nothing to apply to. Record it (below). |
+| **Closed** | Explicit closure on the posting itself ("no longer accepting applications", "this position has been filled", "job not found"), a 404 or 410, or a hard redirect to the general careers or search page. | Say so and stop: no evaluation, no CV, nothing to apply to. Record it (below). |
 | **Unconfirmed** | A loading skeleton, a login wall, an error page, an empty page, anything you couldn't read. | Not closed. Ask for the description (pasted, or a screenshot) or another link to the same role. Score nothing without it. |
 
 - **An empty page may hide a frame.** Careers pages often load their job board inside an embedded frame after the outer page. Before calling a page with only a header and footer closed, wait briefly, take one fresh read, and read the frame if the browser shows it; an Apply button in there counts. Still unreadable: unconfirmed.

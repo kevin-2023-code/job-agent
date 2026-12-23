@@ -11,18 +11,22 @@ const NO_COUNTRY = set(names.NO_COUNTRY);
 const WORD_CODES = set(names.WORD_CODES);
 const NO_PLACE = set(names.NO_PLACE);
 const LONG_CODES = new Map(names.LONG_CODES.match(/\w+\s\w+/g).map((pair) => pair.split(/\s/)));
+const LOCAL_CODES = new Set(names.LOCAL_CODES.split(/[;\n]/).flatMap((line) => {
+  const [country, codes] = line.split(':');
+  return codes.trim().split(' ').map((code) => `${country.trim()}-${code}`);
+}));
 
 // --- the names, read once ----------------------------------------------------------------------
 
 // "U.S." is "us". What sets a word apart is a comma of its own ("austin , tx , hybrid"), other
 // punctuation a space.
-const spacedOut = (s) => fold(s).replace(/(?<![a-z0-9])[a-z](?:\.[a-z])+(?![a-z0-9])\.?/g, (m) => m.replace(/\./g, '')).replace(/[,:()[\]{}+*]|\s[-–—]+|[-–—]+\s/g, ' , ')
+const spacedOut = (s) => fold(s).replace(/(?<![a-z0-9])[a-z](?:\.[a-z])+(?![a-z0-9])\.?/g, (m) => m.replace(/\./g, '')).replace(/[,:>()[\]{}+*]|\s[-–—]+|[-–—]+\s/g, ' , ')
   .replace(/[."“”–—_-]+/g, ' ').replace(/[市省区區]|全国|大陆/g, ' ').replace(/\s+/g, ' ').trim();
 
-const NAMES = new Map(); // a name -> the cities it stands for and where they are, the places, the region
+const NAMES = new Map(); // a name -> the cities it stands for and where they are (own), the places, the region
 function named(name) {
   const key = spacedOut(name).replace(/ ,/g, '');
-  if (!NAMES.has(key)) NAMES.set(key, { cities: new Set(), own: [], places: [], area: null, zone: false });
+  if (!NAMES.has(key)) NAMES.set(key, { name: key, cities: new Set(), own: [], places: [], area: null, zone: false });
   return NAMES.get(key);
 }
 const add = (list, place) => { if (!list.some((p) => p.country === place.country && p.part === place.part)) list.push(place); };
@@ -82,23 +86,24 @@ const meanings = (code) => [
 function tokens(text, capitals) {
   const found = [];
   const masked = text.replace(NAMED, (m) => ` \u0001${found.push(NAMES.get(m.replace(/ ,/g, ''))) - 1} `);
-  const isName = (w) => w[0] === '\u0001';
-  const words = withoutRemote(masked).split(' ').filter((w) => w === ',' || isName(w) || (/^\p{L}[^\d]*$/u.test(w) && !/^[a-z]$/.test(w)));
-  const ends = (w) => w === undefined || w === ',';
-  // A code is set apart ("Austin, TX") or in capitals ("US-CA-Menlo Park", but not "Val-de-Marne"). In
-  // a text all of one case it stands beside names only ("austin tx") or ends the text.
+  const isName = (w) => w?.[0] === '\u0001';
+  // A number, or a letter on its own ("1st", "N", "78701"), is no place, but it stands beside one.
+  const words = withoutRemote(masked).split(' ').filter(Boolean).map((w) => (w === ',' || isName(w) || (/^\p{L}[^\d]*$/u.test(w) && !/^[a-z]$/.test(w)) ? w : '#'));
+  const ends = (w) => w === undefined || w === ',' || w === '#';
+  // A code is set apart ("Austin, TX 78701") or in capitals ("US-CA-Menlo Park", but not "Val-de-Marne").
+  // In a text all of one case it stands beside names only ("austin tx") or ends the text.
   const isCode = (w, i) => {
     const [before, after] = [words[i - 1], words[i + 1]];
-    const apart = ends(before) && ends(after);
-    if (WORD_CODES.has(w)) return apart && (capitals ? capitals.has(w) : before === ',' || words.length === 1);
-    if (capitals) return apart || capitals.has(w);
-    return after === undefined || ((ends(before) || isName(before)) && (after === ',' || isName(after)));
+    const apart = before !== '#' && ends(before) && ends(after);
+    const beside = before !== '#' && (ends(before) || isName(before)) && (ends(after) || isName(after)); // "Cambridge, MA USA"
+    if (WORD_CODES.has(w)) return capitals ? beside && capitals.has(w) : apart && (before === ',' || words.length === 1);
+    return capitals ? apart || capitals.has(w) : beside || after === undefined;
   };
   return words.flatMap((w, i) => {
-    if (w === ',') return [];
+    if (w === ',' || w === '#') return [];
     if (isName(w)) return [found[Number(w.slice(1))]];
     // Louisiana after a town, Los Angeles where a location starts with it.
-    if (w === 'la' && words.slice(0, i).every((x) => x === ',') && (ends(words[i + 1]) || isName(words[i + 1]) || NO_PLACE.has(words[i + 1]))) return [NAMES.get('los angeles')];
+    if (w === 'la' && words.slice(0, i).every(ends) && (ends(words[i + 1]) || isName(words[i + 1]) || NO_PLACE.has(words[i + 1]))) return [NAMES.get('los angeles')];
     if (isCode(w, i)) {
       if (LONG_CODES.has(w)) return [{ places: [{ country: LONG_CODES.get(w) }] }];
       const places = /^[a-z]{2}$/.test(w) ? meanings(w) : [];
@@ -111,45 +116,61 @@ function tokens(text, capitals) {
 const touches = (p, q) => p.country === q.country && (!p.part || !q.part || p.part === q.part);
 const inside = (p, q) => p.country === q.country && (!q.part || p.part === q.part);
 const any = (a, b, test) => a.some((p) => b.some((q) => test(p, q)));
-// The countries every one of these can be in, and the places in them as exactly as they are given:
-// "California, US" is California.
-const shared = (lists) => [...new Set(lists[0].map((p) => p.country))].filter((c) => lists.every((l) => l.some((p) => p.country === c)));
-const exact = (lists, countries) => countries.flatMap((c) => {
-  const parts = lists.flat().filter((p) => p.country === c && p.part);
-  return parts.length ? parts : [{ country: c }];
+// The countries every one of these names and codes can be in, and the places in them as exactly as they
+// are given: "California, US" is California. A town is in one state, the last: "Fort Washington, PA".
+const shared = (said) => [...new Set(said[0].places.map((p) => p.country))].filter((c) => said.every((t) => t.places.some((p) => p.country === c)));
+const exact = (said, countries, town) => countries.flatMap((c) => {
+  const parts = said.map((t) => t.places.filter((p) => p.country === c && p.part)).filter((l) => l.length);
+  if (!parts.length) return [{ country: c }];
+  return town ? parts.at(-1) : parts.flat();
 });
+const unique = (places) => [...new Map(places.map((p) => [p.part ?? p.country, p])).values()];
 const agrees = (own, t) => t.places.some((p) => own.some((q) => p.country === q.country));
 
 // Where a town is: `own` are the places it is known in, `said` the names and codes beside it.
 function whereabouts({ own, said, town }) {
-  if (!said.length) return own;
-  const known = said.filter((t) => agrees(own, t)).map((t) => t.places);
+  const known = said.filter((t) => agrees(own, t));
   if (known.length) { // "Portland, OR"; in "Utrecht, UT, Netherlands" UT is no Utah
-    const here = own.filter((p) => known.every((l) => any([p], l, touches)));
-    return here.length ? here : exact(known, shared([own, ...known]));
+    const here = own.filter((p) => known.every((t) => any([p], t.places, touches)));
+    return here.length ? here : exact(known, shared([{ places: own }, ...known]), town);
   }
-  const all = said.map((t) => t.places);
-  const full = said.filter((t) => !t.code).map((t) => t.places);
-  const common = shared(all);
-  if (full.length) return common.length ? exact(all, common) : exact(full, shared(full)); // "Paris, Texas"
-  if (!common.length) return [...own, ...all.flat()]; // "Hoover, AL - BM"
-  // Only codes: a US state after a town, though DE and IN are Germany and India as often. A code
-  // that doesn't fit the city may be a local one ("Milano, MI"), so the city counts too.
-  const state = town && common.includes('us') && !said.some((t) => t.code === 'de' || t.code === 'in');
-  return [...own, ...exact(all, state ? ['us'] : common)];
+  const common = shared(said);
+  const full = said.filter((t) => !t.code);
+  if (full.length) return common.length ? exact(said, common, town) : exact(full, shared(full), town); // "Paris, Texas"
+  if (!common.length) return [...own, ...said.flatMap((t) => t.places)]; // "Hoover, AL - BM"
+  // Only codes. After a town they are a US state, though after a town this script doesn't know, DE and
+  // IN are Germany and India as often.
+  const state = town && common.includes('us') && (own.length > 0 || !said.some((t) => t.code === 'de' || t.code === 'in'));
+  const given = exact(said, state ? ['us'] : common, town);
+  // A code that doesn't fit the city names another town ("Dublin, OH"), or the city's own state in the
+  // way its country writes it ("Milano, MI", "Berlin, BE"): then the city counts as well.
+  const another = given.every((p) => p.part) && !own.some((p) => said.some((t) => LOCAL_CODES.has(`${p.country}-${t.code}`)));
+  return another ? given : [...own, ...given];
 }
+
+// "New York" and "Washington" are a city and a state. After a town they are the state ("Buffalo, New
+// York"), unless that town is elsewhere ("London, New York"). No town is in both Washingtons.
+const isState = (spot, t) => t.places.length > 0 && Boolean(spot?.town) && (!spot.cities.size || any(spot.own, t.places, touches)
+  || !(any(t.own, t.places, touches) || agrees(spot.own, t)));
+
+// "Lebanon, NH" is a town named like a country: its code is a US state's and no country's.
+const isNamesake = (spot, t) => Boolean(t.code) && t.places.every((p) => p.country === 'us') && spot?.said.length === 1 && !spot.town
+  && spot.said[0].name?.length > 3 && spot.said[0].places.every((p) => !p.part && p.country !== 'us' && p.country !== 'ca');
 
 // Does this name or code say where the last place is, or start another?
 function belongs(spot, t) {
   if (!spot.said.length) return true;
-  if (spot.said.some((s) => agrees(spot.own, s))) return agrees(spot.own, t); // "Berlin, Germany, France"
-  if (spot.town && spot.said.every((s) => s.code)) return true;               // "Zeist, UT, Netherlands"
-  return shared([...spot.said, t].map((s) => s.places)).length > 0;            // "California, US", not "US, Canada"
+  if (spot.said.some((s) => any(spot.own, s.places, touches))) return any(spot.own, t.places, touches); // "Berlin, Germany, France"
+  if (spot.town && spot.said.some((s) => s.code && agrees(s.places, t) && !any(s.places, t.places, touches))) return false; // "Astoria, NY, New Jersey"
+  if (spot.town && spot.said.every((s) => s.code)) return true; // "Zeist, UT, Netherlands"
+  return shared([...spot.said, t]).length > 0;                  // "California, US", not "US, Canada"
 }
 
 function readPart(part) {
   const text = spacedOut(part);
-  const capitals = /[a-z]/.test(part) ? new Set((part.match(/(?<![\p{L}\d])[A-Z]{2,3}(?![\p{L}\d])/gu) ?? []).map((w) => w.toLowerCase())) : null;
+  const capitals = /[a-z]/.test(part) ? new Set([...part.matchAll(/(?<![\p{L}\d])[A-Z]{2,3}(?![\p{L}\d])/gu)]
+    .filter((m) => !(/\p{Lu}{4} $/u.test(part.slice(0, m.index)) && /^ \p{Lu}{4}/u.test(part.slice(m.index + m[0].length)))) // "METROPOLITANA DE SANTIAGO"
+    .map((m) => m[0].toLowerCase())) : null;
   const spots = [];
   let spot = null;
   const start = (s = {}) => { spot = { cities: new Set(), own: [], also: [], said: [], rest: [], town: false, area: null, zone: false, ...s }; spots.push(spot); };
@@ -161,22 +182,24 @@ function readPart(part) {
     } else if (t.area) {
       start({ area: t.area, zone: t.zone });
       spot = null;
-    } else if (t.cities?.size) {
-      const city = { cities: t.cities, own: t.own, town: true };
-      const led = spot && !spot.town && spot.said.every((s) => any(s.places, t.own, touches)); // "US-CA-San Francisco"
+    } else if (t.cities?.size && !isState(spot, t)) {
+      const city = { cities: t.cities, own: [...t.own, ...t.places], also: t.places, town: true };
+      const led = spot && !spot.town && spot.said.every((s) => any(s.places, city.own, touches)); // "US-CA-San Francisco"
       if (led) Object.assign(spot, city);
-      else start({ ...city, also: t.places }); // "New York" is a state as well
+      else start(city);
     } else {
-      if (!spot || !belongs(spot, t)) start();
+      if (isNamesake(spot, t)) Object.assign(spot, { town: true, rest: [spot.said[0].name], said: [] });
+      else if (!spot || !belongs(spot, t)) start();
+      if (spot.town && !spot.cities.size && any(t.own ?? [], t.places, touches)) spot.cities = t.cities; // "Midtown, New York" may be in the city
       spot.said.push(t);
     }
   }
   const words = withoutRemote(text).replace(/[ ,]+/g, ' ').trim();
   if (!spots.length && words && !/\p{L}/u.test(words)) start(); // coordinates, a postcode
   const read = spots.map((s) => {
-    const places = whereabouts(s);
+    const places = unique(s.said.length ? whereabouts(s) : s.own);
     return {
-      cities: s.cities, places, said: s.said.length > 0, also: s.said.length ? [] : s.also, area: s.area, zone: s.zone,
+      cities: s.cities, places, town: s.town, said: s.said.length > 0, also: s.said.length ? [] : s.also, area: s.area, zone: s.zone,
       rest: s.rest.join(' '), text: words, unknown: !places.length && !s.area,
     };
   });
@@ -188,6 +211,16 @@ function readPart(part) {
   });
 }
 
+// What the rest of the line settles: "Perth WA / Australia" is no Washington.
+function together(read) {
+  const countries = new Set(read.filter((s) => !s.town && s.places.length === 1).map((s) => s.places[0].country));
+  for (const s of read) {
+    const here = s.places.filter((p) => countries.has(p.country));
+    if (here.length) s.places = here;
+  }
+  return read;
+}
+
 const cache = new Map();
 /**
  * The places a location names: "London / Berlin; Remote - US" is three, "Hybrid" none. Each has its
@@ -196,10 +229,10 @@ const cache = new Map();
  * could be anywhere.
  */
 export function readPlaces(location) {
-  const key = String(location ?? '');
+  const key = String(location ?? '').slice(0, 2000);
   if (!cache.has(key)) {
     if (cache.size > 5000) cache.clear();
-    cache.set(key, key.normalize('NFKC').split(/[;|/•·・、\n]|(?<!,)\s(?:or|and|oder|und|&)\s/i).flatMap(readPart));
+    cache.set(key, together(key.normalize('NFKC').split(/[;|/•·・、\n]|(?<!,)\s(?:or|and|oder|und|&)\s/i).flatMap(readPart)));
   }
   return cache.get(key);
 }

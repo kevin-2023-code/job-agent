@@ -32,13 +32,17 @@ test('a place answers to its other names, and a country to its cities and states
     US: [
       ['San Francisco', true], ['NYC Office', true], ['Austin, TX', true], ['Seattle, Washington', true], ['Remote, U.S.', true], ['U.S Remote', true], ['Remote - USA', true],
       ['Springfield, IL', true], ['Springfield IL', true], ['US-CA-Menlo Park', true], ['Costa Mesa, CA (OC-00)', true], ['Bellingham, WA - Hub', true], ['TX', true],
+      ['Remote US PA', true], ['Austin, TX 78701', true], ['San Juan, PR', true], ['1530 FM 973 Taylor, TX, USA', true], ['12 N 1st St, San Jose, CA', true],
       ['Sydney, Australia', false], ['Berlin, DE', false], ['Tbilisi, Georgia', false], ['Toronto, ON, CA', false], ['Usca, La Libertad, Peru', false],
     ],
     'United States': [['Boston, MA', true], ['Toronto, Canada', false]],
     California: [['San Diego, CA', true], ['Palo Alto', true], ['CA - Corona', true], ['Vancouver, Canada', false], ['Tijuana, Baja California, Mexico', false]],
     CA: [['San Diego, California', true], ['Chicago, IL', false]],
     'new york': [['NYC', true], ['Brooklyn', true], ['Buffalo, NY', true], ['Sunnyvale, CA', false]],
-    'New York, NY': [['New York City', true], ['Buffalo, NY', false]],
+    'New York, NY': [['New York City', true], ['Midtown, New York', true], ['Buffalo, NY', false], ['Buffalo, New York', false]],
+    Washington: [['Washington, DC', true], ['Seattle, WA', true], ['Vancouver, Washington, United States', true], ['Boston', false]],
+    'Washington, DC': [['Washington, D.C.', true], ['Washington, United States', true], ['Seattle, Washington', false], ['Renton, Washington', false]],
+    'Washington DC': [['Washington, DC (Hybrid)', true], ['Renton, Washington', false]],
     UK: [['London', true], ['London, England', true], ['London, gb', true], ['Belfast', true], ['Sydney, New South Wales', false], ['Kyiv, Ukraine', false]],
     Germany: [['Berlin', true], ['Berlin, Deutschland', true], ['Köln-Bonn', true], ['DE - Hamburg', true], ['10245 Berlin', true], ['Munich, BY, DE', true], ['Val-de-Marne, France', false]],
     Canada: [['Toronto, CA', true], ['Waterdown, ON, CA', true], ['Remote (CAN)', true], ['Québec', true], ['New Brunswick, NJ', true], ['San Diego, CA', false]],
@@ -55,14 +59,32 @@ test('a place answers to its other names, and a country to its cities and states
 
 test('one name in several places: what stands beside it decides, else it may be any of them', () => {
   placed({
-    'London, UK': [['London', true], ['London, Ontario', false]],
+    'London, UK': [['London', true], ['London, New York', true], ['London, Ontario', false]],
     'Portland, OR': [['Portland', true], ['Portland, OR (Hybrid)', true], ['Portland, ME', false]],
     Georgia: [['Atlanta, GA', true], ['Tbilisi, Georgia', true], ['Austin, TX', false]],
     France: [['Paris', true], ['Paris, Texas', false], ['Brest', true]],
     Netherlands: [['Utrecht, UT, Netherlands', true], ['Zeist, UT, Netherlands', true]],
     Utah: [['Utrecht, UT, Netherlands', false], ['Zeist, UT, Netherlands', false]],
-    Italy: [['Milano, MI', true]], // the province, or Michigan
     'Greenville, SC': [['Greenville, SC', true], ['Greenville, NC', false]],
+  });
+});
+
+test('a town named like a city or a country elsewhere is where its state says', () => {
+  placed({
+    Ireland: [['Dublin', true], ['Dublin, IE', true], ['Dublin, OH', false], ['Dublin, CA', false]],
+    Canada: [['Vancouver, BC', true], ['Vancouver, WA', false], ['Toronto, Ontario, CA', true], ['Ontario, CA', true]],
+    California: [['Toronto, Ontario, CA', false], ['San Carlos, CA, US - CA - SC Road', true], ['Ontario, CA', true]], // the province, or the city east of Los Angeles
+    Lebanon: [['Beirut, Lebanon', true], ['Lebanon, NH', false]],
+    Netherlands: [['Eindhoven, NB', true], ['Holland, MI, United States', false]],
+    Pennsylvania: [['Fort Washington, Pennsylvania', true], ['Fort Washington, PA', true]],
+    'Washington State': [['Fort Washington, Pennsylvania', false], ['Fort Washington, PA', false]],
+    Georgia: [['New York, NY, GA', true], ['New York, NY', false]],
+    // A country's own two letters, or a US state's: the city counts either way.
+    Italy: [['Milano, MI', true]],
+    Germany: [['Berlin, BE', true]],
+    Australia: [['Perth, WA', true], ['Parramatta NSW', true]],
+    // The rest of the line can settle it.
+    US: [['Perth WA / Australia', false], ['Perth, WA, Australia; Seattle, WA', true], ['METROPOLITANA DE SANTIAGO, Chile', false]],
   });
 });
 
@@ -72,9 +94,11 @@ test('several places in one line', () => {
   assert.deepEqual(read('San Francisco, CA, London, UK'), ['us-ca', 'gb-eng']);
   assert.deepEqual(read('US, Canada'), ['us', 'ca']);
   assert.deepEqual(read('California, US'), ['us-ca']);
+  assert.deepEqual(read('Astoria, NY, New Jersey'), ['us-ny', 'us-nj']);
   assert.deepEqual(read('EMEA - Germany - Berlin'), ['de'], 'the region is only the wider name');
   assert.deepEqual(read('Europe, Serbia, Poland'), ['area', 'rs', 'pl']);
   assert.deepEqual(read('Grand Est, France'), ['?', 'fr'], 'no time zone beside a country');
+  assert.deepEqual(read('US > New York > Fishkill'), ['us-ny', '?']);
   assert.deepEqual(read('42.656498775'), ['?']);
   for (const nowhere of ['Hybrid', 'Multiple Locations', 'Remote, Worldwide', 'HQ', 'N/A', '']) assert.deepEqual(read(nowhere), [], nowhere);
 });

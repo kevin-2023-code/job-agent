@@ -10,11 +10,11 @@ us-al alabama: birmingham, huntsville, montgomery
 us-ak alaska: anchorage
 us-az arizona: phoenix, scottsdale, tempe, chandler, tucson, glendale, peoria
 us-ar arkansas: bentonville, little rock, fayetteville
-us-ca california: san francisco=sf=south san francisco, los angeles, san diego, san jose, palo alto, mountain view, menlo park, sunnyvale, santa clara, cupertino, redwood city, san mateo, foster city, oakland, berkeley, emeryville, fremont, san leandro, alameda, pleasanton, livermore, stanford, irvine, costa mesa, santa monica, culver city, pasadena, glendale, burbank, torrance, el segundo, beverly hills, calabasas, long beach, santa barbara, ventura, carlsbad, poway, sacramento, fresno
+us-ca california: san francisco=sf=south san francisco, los angeles, san diego, san jose, palo alto, mountain view, menlo park, sunnyvale, santa clara, cupertino, redwood city, san mateo, foster city, oakland, berkeley, emeryville, fremont, san leandro, alameda, pleasanton, livermore, stanford, irvine, costa mesa, santa monica, culver city, pasadena, glendale, burbank, torrance, el segundo, beverly hills, calabasas, long beach, santa barbara, ventura, carlsbad, poway, sacramento, fresno, richmond, ontario ca
 us-co colorado: denver, boulder, colorado springs, fort collins, aurora
 us-ct connecticut: stamford, hartford, new haven, greenwich, westport
 us-de delaware: wilmington
-us-dc district of columbia: washington dc
+us-dc district of columbia: washington dc=washington
 us-fl florida: miami, tampa, orlando, jacksonville, fort lauderdale, boca raton, st petersburg=saint petersburg
 us-ga georgia: atlanta, alpharetta, columbus
 us-hi hawaii: honolulu
@@ -45,6 +45,7 @@ us-oh ohio: columbus, cleveland, cincinnati, dayton, akron
 us-ok oklahoma: oklahoma city, tulsa
 us-or oregon: portland, hillsboro, beaverton
 us-pa pennsylvania: philadelphia, pittsburgh, king of prussia, conshohocken
+us-pr puerto rico: san juan
 us-ri rhode island: providence
 us-sc south carolina: charleston, greenville, columbia
 us-sd south dakota: sioux falls
@@ -57,7 +58,7 @@ us-wa washington: seattle, bellevue, redmond, kirkland, tacoma, spokane, bothell
 us-wv west virginia: charleston
 us-wi wisconsin: madison, milwaukee, green bay
 us-wy wyoming
-ca-on ontario: toronto, ottawa, waterloo, kitchener, mississauga, markham, brampton, oakville, hamilton, guelph, windsor
+ca-on ontario=ontario ca: toronto, ottawa, waterloo, kitchener, mississauga, markham, brampton, oakville, hamilton, guelph, windsor
 ca-qc quebec: montreal, quebec city, laval, gatineau
 ca-bc british columbia: vancouver, burnaby, surrey, richmond, victoria, kelowna
 ca-ab alberta: calgary, edmonton
@@ -65,8 +66,8 @@ ca-mb manitoba: winnipeg
 ca-sk saskatchewan: saskatoon, regina
 ca-ns nova scotia: halifax
 ca-nb new brunswick
-ca-nl newfoundland
-ca-pe prince edward island
+ca-nl newfoundland: st john's
+ca-pe prince edward island: charlottetown
 ca-yt yukon
 gb uk=gb=great britain=britain
 gb-eng england: london, manchester, birmingham, cambridge, oxford, bristol, leeds, liverpool, newcastle, nottingham, sheffield, brighton, milton keynes, reading, southampton, portsmouth, coventry, leicester, york, slough, guildford, surrey, swindon, basingstoke, telford, norwich, exeter, cheltenham, worcester, lincoln, windsor
@@ -165,7 +166,6 @@ ve: caracas
 uy: montevideo
 py: asuncion
 cr: san jose
-pr: san juan
 do: santo domingo
 tt trinidad
 `;
@@ -189,7 +189,7 @@ benelux: be nl lu
 baltics: ee lv lt
 eastern europe=central europe=cee: pl cz sk hu ro bg hr si rs ua ee lv lt md
 north america=namer=~na=~est=~edt=~cst=~cdt=~mst=~mdt=~pst=~pdt=~eastern time=~central time=~mountain time=~pacific time: us ca mx
-latam=latin america=south america=central america: mx br ar cl co pe uy py bo ec ve cr pa gt sv hn ni do pr
+latam=latin america=south america=central america: mx br ar cl co pe uy py bo ec ve cr pa gt sv hn ni do
 americas=amer: north_america latam
 apac=apj=asia pacific=asia: in sg jp kr cn hk tw my id th vn ph bd pk lk au nz
 southeast asia: sg my id th vn ph
@@ -200,10 +200,17 @@ anz: au nz
 export const LONG_CODES = `are ae arg ar aus au aut at bel be bgd bd bra br can ca che ch chl cl chn cn col co cri cr cze cz deu de dnk dk
 egy eg esp es fin fi fra fr gbr gb grc gr hkg hk hun hu idn id ind in irl ie isr il ita it jpn jp ken ke kor kr lka lk mar ma
 mex mx mys my nga ng nld nl nor no nzl nz pak pk per pe phl ph pol pl prt pt qat qa rou ro sau sa sgp sg swe se tha th tur tr
-twn tw ukr ua vnm vn zaf za`;
+twn tw ukr ua vnm vn zaf za
+nsw au vic au qld au tas au act au`;
 
-// Codes Node has a name for that are no country today, or that boards use for something else (NA).
-export const NO_COUNTRY = 'an bu cs dd dy eu ez fx hv na nh qo rh su tp uk un vd xa xb yd yu zr zz';
+// Codes Node has a name for that are no country today, that boards use for something else (NA, TV, the
+// farm road in "1530 FM 973"), or that are in the table above.
+export const NO_COUNTRY = 'an bu cs dd dy eu ez fm fx hv na nh pr qo rh su tp tv uk un vd xa xb yd yu zr zz';
+// Codes a country writes after its own towns that are a US state's or a Canadian province's too:
+// "Milano, MI", "Eindhoven, NB". After any other country's town they are the state: "Dublin, OH".
+export const LOCAL_CODES = `it: al ar ca co ct me mi mn mo ms mt or pa ri tn va vt; nl: fl nb nh ut; in: ar ga mn or tn
+br: al ma ms mt pa pe sc; au: nt wa; ch: ar ne; mx: bc co mi mo nl; es: ar ct ga md nc ri; ie: co ky mn mo; ro: ar ct il ms nt
+pl: ma sk; cn: hi nm sc sd; co: dc; ve: dc`;
 // Codes that are words too: a place only when set apart, "Bangalore, IN".
 export const WORD_CODES = 'am at be hi id in is it la ma me my no ok on or pa so to';
 
@@ -212,5 +219,5 @@ export const NO_PLACE = `virtual anywhere worldwide world wide global globally i
 in within from the of or based job jobs work working hybrid on site onsite office offices inoffice multiple various several all any
 other location locations cities countries states flexible eligible ok possible optional preferred available nationwide countrywide
 tbd tba time part contract permanent hq headquarter headquarters metro metropolitan area region greater downtown central north
-south east west northern southern eastern western zone zones timezone timezones hour hours employee employees resident residents
+south east west northern southern eastern western zone zones timezone timezones hour hours employee employees worker workers resident residents
 candidate candidates city town state campus main head`;
