@@ -4,7 +4,8 @@
 
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { BOARDS, matchesFilters } from './boards.mjs';
+import { BOARDS } from './boards.mjs';
+import { matchesFilters } from './match.mjs';
 import { parseYaml } from './yaml-lite.mjs';
 
 export const UA = 'job-agent';

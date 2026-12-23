@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { matchesFilters } from '../scripts/lib/boards.mjs';
+import { matchesFilters } from '../scripts/lib/match.mjs';
 import { readTracker, writeTracker, nextId, findRows, stats } from '../scripts/lib/tracker.mjs';
 import { renderMarkdown } from '../scripts/lib/markdown.mjs';
 import { parseDate } from '../scripts/lib/paths.mjs';

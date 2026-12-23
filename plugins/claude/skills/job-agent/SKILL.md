@@ -125,6 +125,7 @@ Local files live in one folder, the workspace. `job-agent where` prints it: the 
 | `profile/cv.md`, `profile/profile.yml`, `profile/stories.md` | CV, targets and preferences (and the `agent:` settings), STAR stories |
 | `profile/career.md`, `profile/rules.md` | The fuller career record behind the CV (`job-profile`); the candidate's standing rules, one a line (`job-retro`) |
 | `profile/resumes/` | Extra résumés, one per kind of role or language, each starting with a `kind:` line |
+| `profile/references.md` | People who may be named as references, each with their consent (`job-apply`). Read it only for a form that asks for references; never upload it |
 | `knowledge/` | Anything the candidate drops in: interview notes, research, recruiter emails, reviews |
 | `portals.yml` | Companies whose public job boards to scan |
 | `data/applications.tsv`, `data/apply-list.tsv`, `data/pipeline.md` | Local tracker, the to-apply list, new postings from scans |
@@ -151,7 +152,7 @@ This build of the plugin ships no code and runs none. Where a skill says `job-ag
 
 | Skill | When |
 | --- | --- |
-| `job-setup` | First run, right after install, or nothing is known about the candidate yet |
+| `job-setup` | First run, right after install, or nothing is known about the candidate yet, whatever they said first ("hi", "how does this work?") |
 | `job-sync` | "Sync my profile", after they edit their résumé or preferences, or when `job-agent changed` lists files |
 | `job-scan` | "Find me roles", "anything new?", a fast first pass over a list, "add these companies to my watch list" |
 | `job-evaluate` | A posting or link, "is this worth it?", "am I a fit?", "is this posting real?" |

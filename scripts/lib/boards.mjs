@@ -2,9 +2,7 @@
 // FETCHERS turn a company from portals.yml into normalized postings:
 // { id, company, title, location, url, posted, remote, salary }
 
-import { isRemote } from './match.mjs';
-
-export { matchesFilters } from './match.mjs';
+import { isRemote } from './remote.mjs';
 
 const UA = { 'user-agent': 'job-agent (+https://github.com/topics/job-agent)' };
 const TIMEOUT_MS = 30_000; // some boards are one answer of tens of megabytes

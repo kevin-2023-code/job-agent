@@ -24,8 +24,9 @@ filters:
     - sales
     - account executive
     - recruiter
-  locations:                # empty = any; one of these is enough. A place answers to its other names (US: "Austin, TX")
-    - remote                # in any wording ("Work from Home"); "Remote, US" also needs it open there
+  locations:                # empty = any; one of these is enough. A country finds its states and cities (US: "Austin, TX")
+    - remote                # in any wording ("Work from Home"). "Remote, Germany" also needs it open there:
+                            # "Remote - EMEA" is, "Remote - US" isn't
     - san francisco
     - new york
     - seattle

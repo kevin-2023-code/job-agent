@@ -63,7 +63,7 @@ The server's `triage_inbox` prompt asks for this same flow in one message. If th
 | --- | --- | --- |
 | **OA invite** (an assessment or take-home) | Link to an assessment platform (HackerRank, CodeSignal, Codility, Karat and so on), "complete within N days", a take-home | `status: "oa"`, the due date in the note |
 | **Interview invite** | Evidence of a real invitation (below): a calendar invite, a scheduling link, a proposed date and time, "we'd like to schedule" a named round | `status: "interview"` with `interview_round` (one past the last known round), and `next_interview_date` if a date is fixed |
-| **Rejection** | "unfortunately", "other candidates", "not moving forward", "position has been filled" | `status: "rejected"`, the stage in the note |
+| **Rejection** | "unfortunately", "other candidates", "not moving forward", "decided not to progress", "position has been filled" | `status: "rejected"`, the stage in the note |
 | **Offer** | "pleased to offer", "offer letter", compensation details, a deadline to accept | `status: "offer"`, the deadline in the note |
 | **Request for information** | They ask for something: availability, documents, references, a form, salary expectations, work authorization | No change. A reply from the candidate is due: list it first |
 | **Recruiter outreach** | A recruiter writing first, no application behind it | No change. Offer `status: "saved"` only if they want to pursue it |
@@ -90,7 +90,7 @@ It is an invite only with evidence of one:
 - a proposed date and time, or a meeting link with one;
 - a direct invitation to a named round, or a request for their availability for one ("we'd like to schedule a 45-minute technical screen: when are you free?").
 
-Not an invite, whatever the wording: a receipt or automatic acknowledgement, even one that thanks them for applying; process wording ("if your profile matches, we will invite you to an interview", "next steps may include a call with the team"); a job alert or a newsletter. Unsure: class it as Application received or as Other or unclear, say what's missing, and leave the row where it is. Never move a row to interview on wording alone.
+Not an invite, whatever the wording: a receipt or automatic acknowledgement, even one that thanks them for applying; process wording ("if your profile matches, we will invite you to an interview", "next steps may include a call with the team"); an invitation refused or put off ("we can't invite you to an interview", which is a rejection; "we may invite you for a future role"); a job alert or a newsletter. Unsure: class it as Application received or as Other or unclear, say what's missing, and leave the row where it is. Never move a row to interview on wording alone.
 
 ## Drafting replies
 

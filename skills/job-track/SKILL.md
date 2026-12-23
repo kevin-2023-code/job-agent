@@ -42,6 +42,8 @@ job-agent track stats
 
 Statuses: `evaluated`, `applied`, `screen`, `interview`, `offer`, `rejected`, `withdrawn`, `skipped`, `ghosted`.
 
+**"Already tracked"** from `track add` means the same posting, or the same title at the same company, has a row: update that one with `set`. `--force` adds another only for a different opening (its own requisition, team or place), once the candidate or the posting says so.
+
 ## The to-apply list
 
 Roles waiting to be applied to, and the ones the agent couldn't do. Read it with `get_shortlist`<!--local--> when connected; locally, with `job-agent list` (`--all` shows done and skipped rows)<!--/local-->. Its `items` are the roles to work (each with `approved`) and the ones that need the candidate (a could-not-apply note of kind `sign_in`, `required_question` or `other`). Roles the agent passed over as `not_a_fit` or `closed` are not in `items`: `passed_over` counts them (`not_a_fit`, `closed`). An older server has no `passed_over` and lists those rows in `items` too.

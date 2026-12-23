@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Your local knowledge base (knowledge/ plus profile/).
+// Your local knowledge base (knowledge/ plus profile/, without the people in profile/references.md:
+// their details are read only for a form that asks for references).
 //   index                 write knowledge/INDEX.md: every file with its title and headings
 //   search <terms...>     rank files and show matching lines (all terms, case-insensitive)
 
@@ -22,8 +23,8 @@ function walk(dir, out = []) {
   return out;
 }
 
-const files = () => [...walk(PATHS.knowledge), ...walk(join(WORKSPACE, 'profile'))];
 const rel = (f) => relative(WORKSPACE, f).replace(/\\/g, '/');
+const files = () => [...walk(PATHS.knowledge), ...walk(join(WORKSPACE, 'profile'))].filter((f) => rel(f) !== 'profile/references.md');
 
 const [cmd, ...rest] = process.argv.slice(2);
 const args = parseArgs(rest);

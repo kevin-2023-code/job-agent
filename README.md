@@ -79,7 +79,7 @@ Or clone the repo and open the folder in your agent: `AGENTS.md`, `CLAUDE.md`, `
 **TrueInterview is the default** and connects without asking. Every skill also works without it:
 
 - **Connected.** With the [TrueInterview](https://trueinterview.io) MCP signed in, the agent gets live postings across companies ranked for you, how each company actually interviews (rounds, topics, recently reported questions), fit scores, your résumé and saved answers, every application form read and answered from your records, and a tracker shared with the website. A free account works.
-- **Local.** Without it, everything runs from your own files: résumé, preferences, a `knowledge/` folder of your interview notes and research, and the public Greenhouse, Lever, Ashby and SmartRecruiters boards of the companies you list.
+- **Local.** Without it, everything runs from your own files: résumé, preferences, a `knowledge/` folder of your interview notes and research, and the public Greenhouse, Lever, Ashby, SmartRecruiters, Workable and Recruitee boards of the companies you list.
 
 The agent checks which mode it's in and never stops because the server is missing.
 
@@ -128,7 +128,7 @@ Each day at that time it starts your agent without a window, with the run proced
 | "Is this worth it?" + a link | `job-evaluate` | First, is it still open and listed by the employer itself; then the fit (TrueInterview's match score, or locally an A–F grade on six weighted dimensions with every requirement mapped to your résumé), a separate verdict on whether the posting is real, the company's interview record and a two-minute report |
 | "Which of these should I go for?" | `job-compare` | Two or more roles or offers side by side, an order to apply in, and why |
 | "Tell me about this company" / "is it safe to join?" | `job-research` | The business, recent moves, engineering culture, likely challenges and red flags, each with its source, plus the questions to ask |
-| "Tailor my résumé" | `job-tailor` | A tailored résumé (and letter, or application email) with every change shown, nothing invented, as an upload-ready PDF; an ATS check and an optional hiring manager's read |
+| "Tailor my résumé" | `job-tailor` | A tailored résumé (and letter, or application email) with every change shown, every figure, date and employer checked against your records, nothing invented, as an upload-ready PDF; an ATS check and an optional hiring manager's read |
 | "Apply to this" | `job-apply` | Every field answered from your records, open questions drafted, the form filled in your browser and the résumé that fits the role attached. Submitted by your agent or left for you to press, as you set it |
 | "I heard back from…" | `job-track` | Tracker updated with each outcome and its reason, honest weekly numbers |
 | "Who should I follow up with?" | `job-followup` | What is due, by stage and your own numbers, a short draft for each, and what has gone silent |
@@ -150,7 +150,7 @@ What the skills talk to, and what goes there:
 | --- | --- | --- |
 | TrueInterview MCP (`https://trueinterview.io/api/mcp`) | Connected mode (the default) | What you ask about (a role, a company, a form), and what you ask it to save: résumé, job-search preferences, application-form answers, notes, tracker updates. Never self-identification answers, ID or card numbers, or passwords. [Privacy policy](https://trueinterview.io/privacy) |
 | Employer application pages (in your agent's browser) | When you ask it to apply, or on a run in a mode that applies | The answers for that form and your résumé file; submitted by your agent only when you've set it to send |
-| Public job-board APIs (Greenhouse, Lever, Ashby, SmartRecruiters; `check` also Workable and Recruitee) | `job-agent scan`, `check`, `discover` | Nothing about you: it reads public postings for the companies in `portals.yml`, one posting's status, or a company's board name |
+| Public job-board APIs (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee) | `job-agent scan`, `check`, `discover` | Nothing about you: it reads public postings for the companies in `portals.yml`, one posting's status, or a company's board name |
 | TrueInterview's file links | `job-agent download` | Nothing new: it saves the résumé file a TrueInterview link points to in `output/files/`, for your agent's browser to attach |
 | Your computer's scheduler (launchd, systemd or cron, Task Scheduler) | `job-agent schedule install` | Nothing leaves your computer: one entry that starts your agent at the time you chose |
 | GitHub (raw.githubusercontent.com, npm via npx) | Only when you run the installer | Nothing about you: it downloads job-agent |
@@ -163,7 +163,7 @@ Your `knowledge/` folder, reports, stories and local files are never uploaded by
 
 ## What it won't do
 
-- Invent anything about you.
+- Invent anything about you. `job-agent facts` lists what a draft says that your files don't.
 - Press the final Submit unless you've set your agent to send applications. Send an email or message anyone: it drafts; you send.
 - Sign in for you, create accounts, handle passwords, or solve CAPTCHAs.
 - Answer self-identification questions unless you've told it to decline them.
@@ -198,6 +198,7 @@ job-agent schedule install --agent claude        # a daily run from your compute
 job-agent track list | due | stats              # local tracker
 job-agent list | add | approve | skip | back     # local to-apply list
 job-agent agent muse --message --time 8:00am    # setup message for a chat agent
+job-agent facts <draft.md>                       # figures, dates, employers, skills in a draft that no file of yours has
 job-agent pdf <file.md>                          # Markdown → PDF via your Chrome/Edge
 job-agent kb search stripe onsite                # search knowledge/
 job-agent doctor                                 # check setup

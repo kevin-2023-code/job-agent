@@ -2,7 +2,7 @@
 // in a CV, the role lines, the skills and the names in the text are looked up in their files. A
 // plain comparison: it finds what no record has, not whether a figure is used for the right thing.
 
-import { fold, spaced } from './match.mjs';
+import { fold, spaced } from './words.mjs';
 
 // --- figures ---------------------------------------------------------------------------------
 

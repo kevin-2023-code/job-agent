@@ -126,6 +126,7 @@ Local files live in one folder, the workspace. `job-agent where` prints it: the 
 | `profile/cv.md`, `profile/profile.yml`, `profile/stories.md` | CV, targets and preferences (and the `agent:` settings), STAR stories |
 | `profile/career.md`, `profile/rules.md` | The fuller career record behind the CV (`job-profile`); the candidate's standing rules, one a line (`job-retro`) |
 | `profile/resumes/` | Extra résumés, one per kind of role or language, each starting with a `kind:` line |
+| `profile/references.md` | People who may be named as references, each with their consent (`job-apply`). Read it only for a form that asks for references; never upload it |
 | `knowledge/` | Anything the candidate drops in: interview notes, research, recruiter emails, reviews |
 | `portals.yml` | Companies whose public job boards to scan |
 | `data/applications.tsv`, `data/apply-list.tsv`, `data/pipeline.md` | Local tracker, the to-apply list, new postings from scans |
@@ -133,13 +134,13 @@ Local files live in one folder, the workspace. `job-agent where` prints it: the 
 
 ## Running the scripts
 
-`job-agent <command>` means: `node <root>/bin/job-agent.mjs <command>`, where `<root>` is the job-agent folder: two levels above any `skills/<name>/SKILL.md` when that folder holds `bin/job-agent.mjs`, otherwise `~/.job-agent` (where `job-agent install` puts it). If you can't find it, `npx -y github:kevin-2023-code/job-agent <command>` works anywhere with Node 18+. Commands: `install`, `where`, `init`, `changed`, `scan`, `check`, `discover`, `track`, `list`, `agent`, `download`, `pdf`, `kb`, `schedule`, `doctor`. `job-agent schedule install --agent <cli> --time <HH:MM>` runs `job-run` once a day with the candidate's agent CLI from the computer's own scheduler (launchd, a systemd timer or cron, Task Scheduler); `schedule status` shows it, `schedule remove` deletes it.
+`job-agent <command>` means: `node <root>/bin/job-agent.mjs <command>`, where `<root>` is the job-agent folder: two levels above any `skills/<name>/SKILL.md` when that folder holds `bin/job-agent.mjs`, otherwise `~/.job-agent` (where `job-agent install` puts it). If you can't find it, `npx -y github:kevin-2023-code/job-agent <command>` works anywhere with Node 18+. Commands: `install`, `where`, `init`, `changed`, `scan`, `check`, `discover`, `track`, `list`, `agent`, `download`, `facts`, `pdf`, `kb`, `schedule`, `doctor`. `job-agent schedule install --agent <cli> --time <HH:MM>` runs `job-run` once a day with the candidate's agent CLI from the computer's own scheduler (launchd, a systemd timer or cron, Task Scheduler); `schedule status` shows it, `schedule remove` deletes it.
 
 ## Skills
 
 | Skill | When |
 | --- | --- |
-| `job-setup` | First run, right after install, or nothing is known about the candidate yet |
+| `job-setup` | First run, right after install, or nothing is known about the candidate yet, whatever they said first ("hi", "how does this work?") |
 | `job-sync` | "Sync my profile", after they edit their résumé or preferences, or when `job-agent changed` lists files |
 | `job-run` | "Run my job search", a scheduled daily run, "work my list": the whole loop, by the candidate's mode |
 | `job-scan` | "Find me roles", "anything new?", a fast first pass over a list, "add these companies to my watch list" |

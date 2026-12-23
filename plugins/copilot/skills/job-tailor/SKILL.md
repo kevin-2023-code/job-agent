@@ -16,6 +16,7 @@ Tailoring is choosing, ordering and wording what is already true. Most of it is 
 - Every line traces to their résumé, their saved answers or what they told you. No new employer, title, date, degree, number, tool, team or scope.
 - The posting's words go in only where they name the same work, done in that role: "Express.js APIs" can become "REST microservices using Express.js"; "PostgreSQL with Supabase" never becomes "PostgreSQL on AWS RDS".
 - They built something only if their résumé says they built it. Using a tool is not building it, and being on the team that shipped it is not shipping it.
+- A link that proves a certificate, an award or a paper goes in only when they gave it: never look one up for them, and never build one from a number.
 - Verbs keep their weight: "Used Kafka" never becomes "Led a Kafka migration". A weak opener (helped, worked on, responsible for) gives way to a stronger verb only when they tell you they owned the work.
 - A figure from anywhere else (their stories, notes, an old draft) goes in only once they confirm it. Don't put the number to them as a yes-or-no: ask whether it is right as stated, what the right figure is, whether to leave the number out, or whether they don't know. "Don't know" keeps it out, this time and next.
 - A must-have they lack stays missing. Say so before you write, and suggest how to meet it: adjacent work to lead with, a line in the letter, an answer for the interview.
@@ -45,7 +46,7 @@ Tailoring is choosing, ordering and wording what is already true. Most of it is 
 2. Lead with the two or three experiences from the report's angle. Cut what doesn't serve this role.
 3. Rewrite the two- to four-line summary for this role from their own story: no founder story, reason for leaving or career change they didn't tell you. Order skills by the posting's priorities; a gap never goes in.
 4. Reorder bullets within each role, the strongest evidence for this posting first.
-5. List the changes (moved / reworded old → new / cut) and wait for an OK.
+5. `job-agent facts output/<company>-<role>/cv.md` lists every figure, date, employer, title and skill in the draft that no record has. Fix those lines first. Then list the changes (moved / reworded old → new / cut) and wait for an OK.
 6. `job-agent pdf output/<company>-<role>/cv.md` writes `cv.html` and `cv.pdf` beside it and prints the page count. Add `--letter` for an employer in the US or Canada (A4 otherwise). With no browser it can drive, open `cv.html` and print it to PDF. The renderer draws headings, paragraphs, `-` bullets, bold and links: no tables or numbered lists.
 7. A letter goes in `cover-letter.md` in the same folder, shown first, then rendered the same way.
 
@@ -63,7 +64,7 @@ Check the draft against their résumé yourself, whoever wrote it, and say what 
 
 - **Titles** exactly as on the résumé, apart from case and spacing. A different one: ask whether it is deliberate framing or a slip; never pick one silently.
 - **Every role, newest first.** Tailor through the summary, skills and bullet order, never by moving or dropping a role; a layout that isn't reverse-chronological only when they ask. Their headings, skill groups, the descriptor beside an employer and the education lines stay.
-- **Nothing new**: no number, tool, title, date or stronger verb that isn't on the résumé or confirmed by them.
+- **Nothing new**: no number, tool, title, date or stronger verb that isn't on the résumé or confirmed by them. A line that fails is put right or cut, never made vaguer.<!--local--> `job-agent facts <file>` finds them in a CV or a letter (`--source <file>` for a résumé kept outside `profile/`, `--posting <file>` for a letter that quotes the posting); it can't judge a verb, so read those yourself.<!--/local-->
 - **Length**: one page when they want it (ask an early-career candidate once: under about two years of work, or an entry-level target); otherwise two at most, and one usually does under about eight years. A one-page draft well short of the page (under about 90% full) gets the next most relevant real item; one that runs over loses the least relevant. Never hand over a draft longer than they wanted.
 - **Keyword coverage**: of the posting's terms, which are present (in a bullet or the summary), which are thin (only in the skills list, or named once in passing) and which are missing, with the count ("14 of 18 present"). It is a diagnostic: never stuff a term in to raise it.
 - **Machine-readable**: one column, standard headings, real text, contact details in the body, and no invisible characters carried over from text copied off a posting (zero-width spaces, direction marks).

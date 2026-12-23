@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasKeyword, inPlace, isRemote, matchesFilters, placeIsRemote, titleIsRemote } from '../scripts/lib/match.mjs';
+import { matchesFilters, unknownPlaces } from '../scripts/lib/match.mjs';
+import { inPlace, readPlaces } from '../scripts/lib/places.mjs';
+import { isRemote, placeIsRemote, titleIsRemote } from '../scripts/lib/remote.mjs';
+import { hasKeyword } from '../scripts/lib/words.mjs';
 
 const all = (fn, cases) => { for (const [text, want] of cases) assert.equal(fn(text), want, `"${text}" should be ${want}`); };
 
@@ -22,23 +25,68 @@ test('one word, however it is spaced', () => {
   all((t) => hasKeyword(t, 'full stack'), [['Fullstack Engineer', true], ['Full-Stack Developer', true]]);
 });
 
-test('a place answers to its other names', () => {
-  const cases = {
-    US: [['Austin, TX', true], ['Seattle, Washington', true], ['Remote, U.S.', true], ['Remote - USA', true], ['Sydney, Australia', false], ['Berlin, DE', false], ['Tbilisi, Georgia', false]],
+const placed = (cases) => { for (const [want, list] of Object.entries(cases)) all((t) => inPlace(t, want), list); };
+
+test('a place answers to its other names, and a country to its cities and states', () => {
+  placed({
+    US: [
+      ['San Francisco', true], ['NYC Office', true], ['Austin, TX', true], ['Seattle, Washington', true], ['Remote, U.S.', true], ['U.S Remote', true], ['Remote - USA', true],
+      ['Springfield, IL', true], ['Springfield IL', true], ['US-CA-Menlo Park', true], ['Costa Mesa, CA (OC-00)', true], ['Bellingham, WA - Hub', true], ['TX', true],
+      ['Sydney, Australia', false], ['Berlin, DE', false], ['Tbilisi, Georgia', false], ['Toronto, ON, CA', false], ['Usca, La Libertad, Peru', false],
+    ],
     'United States': [['Boston, MA', true], ['Toronto, Canada', false]],
-    California: [['San Diego, CA', true], ['Vancouver, Canada', false]],
+    California: [['San Diego, CA', true], ['Palo Alto', true], ['CA - Corona', true], ['Vancouver, Canada', false], ['Tijuana, Baja California, Mexico', false]],
     CA: [['San Diego, California', true], ['Chicago, IL', false]],
-    NY: [['New York City', true], ['Sunnyvale, CA', false]],
-    'New York': [['NYC', true]],
-    UK: [['London, England', true], ['London, gb', true], ['Kyiv, Ukraine', false]],
+    'new york': [['NYC', true], ['Brooklyn', true], ['Buffalo, NY', true], ['Sunnyvale, CA', false]],
+    'New York, NY': [['New York City', true], ['Buffalo, NY', false]],
+    UK: [['London', true], ['London, England', true], ['London, gb', true], ['Belfast', true], ['Sydney, New South Wales', false], ['Kyiv, Ukraine', false]],
+    Germany: [['Berlin', true], ['Berlin, Deutschland', true], ['Köln-Bonn', true], ['DE - Hamburg', true], ['10245 Berlin', true], ['Munich, BY, DE', true], ['Val-de-Marne, France', false]],
+    Canada: [['Toronto, CA', true], ['Waterdown, ON, CA', true], ['Remote (CAN)', true], ['Québec', true], ['New Brunswick, NJ', true], ['San Diego, CA', false]],
+    India: [['Bengaluru', true], ['Pune, IND', true], ['IN-Mumbai', true], ['Indianapolis, Indiana', false], ['Indianapolis, IN', false]],
     Munich: [['München', true]],
-    Germany: [['Berlin, Deutschland', true]],
     Zurich: [['Zürich', true]],
     Shanghai: [['上海市', true]],
-    'Austin, TX': [['Austin', true], ['Austin, Texas', true], ['Dallas, TX', false]],
-    'Los Angeles': [['New Orleans, LA', false]],
-  };
-  for (const [want, list] of Object.entries(cases)) all((t) => inPlace(t, want), list);
+    Japan: [['東京都中央区', true]],
+    'Austin, TX': [['Austin', true], ['austin tx', true], ['Austin, Texas', true], ['Dallas, TX', false]],
+    'Los Angeles': [['LA', true], ['LA, CA', true], ['New Orleans, LA', false]],
+    'Bay Area': [['Sunnyvale', true], ['San Diego', false]],
+  });
+});
+
+test('one name in several places: what stands beside it decides, else it may be any of them', () => {
+  placed({
+    'London, UK': [['London', true], ['London, Ontario', false]],
+    'Portland, OR': [['Portland', true], ['Portland, OR (Hybrid)', true], ['Portland, ME', false]],
+    Georgia: [['Atlanta, GA', true], ['Tbilisi, Georgia', true], ['Austin, TX', false]],
+    France: [['Paris', true], ['Paris, Texas', false], ['Brest', true]],
+    Netherlands: [['Utrecht, UT, Netherlands', true], ['Zeist, UT, Netherlands', true]],
+    Utah: [['Utrecht, UT, Netherlands', false], ['Zeist, UT, Netherlands', false]],
+    Italy: [['Milano, MI', true]], // the province, or Michigan
+    'Greenville, SC': [['Greenville, SC', true], ['Greenville, NC', false]],
+  });
+});
+
+test('several places in one line', () => {
+  const read = (text) => readPlaces(text).map((p) => [...new Set(p.places.map((q) => q.part ?? q.country))].join('|') || (p.area ? 'area' : '?'));
+  assert.deepEqual(read('London / Berlin; Remote - US'), ['gb-eng', 'de', 'us']);
+  assert.deepEqual(read('San Francisco, CA, London, UK'), ['us-ca', 'gb-eng']);
+  assert.deepEqual(read('US, Canada'), ['us', 'ca']);
+  assert.deepEqual(read('California, US'), ['us-ca']);
+  assert.deepEqual(read('EMEA - Germany - Berlin'), ['de'], 'the region is only the wider name');
+  assert.deepEqual(read('Europe, Serbia, Poland'), ['area', 'rs', 'pl']);
+  assert.deepEqual(read('Grand Est, France'), ['?', 'fr'], 'no time zone beside a country');
+  assert.deepEqual(read('42.656498775'), ['?']);
+  for (const nowhere of ['Hybrid', 'Multiple Locations', 'Remote, Worldwide', 'HQ', 'N/A', '']) assert.deepEqual(read(nowhere), [], nowhere);
+});
+
+test('a region holds its countries, and a country is in its regions', () => {
+  placed({
+    Germany: [['EMEA', true], ['Europe', true], ['EU', true], ['DACH', true], ['APAC', false], ['Nordics', false], ['EMEA - Paris', false]],
+    US: [['North America', true], ['Americas', true], ['NAMER (US, Canada)', true], ['LATAM', false], ['EMEA', false]],
+    Europe: [['Berlin', true], ['London', true], ['EMEA', true], ['Tokyo', false]],
+    EU: [['Madrid', true], ['London', false], ['Europe', true]],
+    'Latin America': [['São Paulo', true], ['North America', false]],
+  });
 });
 
 test('remote in the words boards use, and not when they deny it', () => {
@@ -81,4 +129,26 @@ test('filters: remote, a remote job open somewhere, and a posting that names no 
   assert.equal(passes(['San Francisco'], { location: 'Hybrid' }), true, 'only a work model: the place is unknown');
   assert.equal(passes(['remote'], { location: '' }), false);
   assert.equal(passes(['San Francisco'], { location: 'Remote', remote: true }), false);
+  assert.equal(passes(['hybrid'], { location: 'Berlin (Hybrid)' }), true, 'a filter that names no place is looked up as text');
+});
+
+test('filters: a remote job open to a region, a state or an unnamed area', () => {
+  const passes = (wanted, location) => matchesFilters({ title: 'Engineer', location, remote: true }, { locations: [wanted] });
+  const cases = {
+    'Remote, Germany': [['Remote - EMEA', true], ['Remote - Europe', true], ['Remote (EU)', true], ['Remote - Global', true], ['World Wide - Remote', true], ['Remote (CET +/- 2 hours)', true], ['Munich', true], ['Remote - US', false], ['Remote - APAC', false], ['Remote - UK', false]],
+    'Remote, US': [['Remote - NA', true], ['Remote (EST)', true], ['San Francisco or Remote', true], ['Remote - California', true], ['Remote - East Coast', true], ['Remote - Zone A', true], ['Remote, India, APAC', false], ['Remote, Canada, CA', false]],
+    'Remote, New York': [['Remote - US', true], ['Remote - East Coast', true], ['Austin, TX', true], ['Remote - California', false]],
+    'Remote, UK': [['Remote - EU', false], ['Remote - Europe', true]],
+    Berlin: [['Remote - EMEA', false], ['Remote', false]],
+  };
+  for (const [wanted, list] of Object.entries(cases)) all((t) => passes(wanted, t), list);
+});
+
+test('postings left out because nobody can tell where they are', () => {
+  const job = (location, title = 'Engineer') => ({ title, location, remote: false });
+  const jobs = [job('Entenhausen'), job('Entenhausen'), job('Entenhausen', 'Cook'), job('Berlin'), job('Paris'), job('Hybrid')];
+  assert.deepEqual(unknownPlaces(jobs, { title_include: ['engineer'], locations: ['Germany'] }), [{ place: 'Entenhausen', postings: 2 }]);
+  assert.deepEqual(unknownPlaces(jobs, { locations: ['Berlin', 'Remote, US'] }), [], 'a filter for cities says which');
+  assert.deepEqual(unknownPlaces(jobs, { locations: ['Germany', 'Entenhausen'] }), []);
+  assert.deepEqual(unknownPlaces(jobs, {}), []);
 });

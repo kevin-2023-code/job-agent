@@ -9,9 +9,9 @@ Run it on the file they will upload, not only on the draft.
 - **Real text.** The text can be selected and copied, and there is plenty of it (a few hundred characters at least). A scan or a picture of a résumé reads as empty.
 - **One column.** No sidebars, text boxes or tables used for layout: two columns come out interleaved, line by line.
 - **Standard headings** in the résumé's language: Experience, Education and Skills at least; Summary, Projects and Certifications when they have them. In another language, that language's standard words (Berufserfahrung, Expérience professionnelle, 職務経歴, الخبرة المهنية): never anglicize a heading. Drop an empty section.
-- **Contact details in the body**: name, email, phone, city and links at the top of the page, not in a header or footer, which many parsers skip.
+- **Contact details in the body**: name, email, phone, city and links at the top of the page, not in a header or footer, which many parsers skip. Written out, with no phone, envelope or pin icon before them: an icon comes out as a stray character.
 - **No words as pictures.** No skill bars, logos or icons standing in for text; nothing that matters inside an image.
-- **Dates** in one format throughout ("Mar 2022 – Present", or "03/2022 – present"), and one date range per entry.
+- **Dates** in one format throughout ("Mar 2022 – Present", or "03/2022 – present"): the same month style, dash and word for now in every entry, education too. One date range per entry.
 - **Each part in its place**: the title on the title line, the employer on its own, one entry per role.
 - **Fonts and characters**: standard fonts embedded in the file, UTF-8 text, no characters that turn into boxes.
 - **File**: PDF unless the employer asks for Word, with a plain name (Jane-Doe-Resume.pdf).

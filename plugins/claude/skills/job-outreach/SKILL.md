@@ -40,6 +40,7 @@ Who it's for changes what to lead with, not the shape:
 | A past interviewer, or someone they worked with | The real shared history, specifically, as the candidate tells it | A referral, asked directly |
 
 - Write from their real background and claim nothing their résumé doesn't support: `get_resume` first. Show the draft for them to edit.
+- The same goes for how they know the person: only what the contact's row, their notes or the candidate says. "You interviewed me in March" or "we worked together at Acme" is never assumed from a shared employer or a title; without it, write to them as a stranger.
 - One person at a time. If they want to write to several, draft each note separately; no mass message.
 - A referral ask goes to someone who knows them or shares something real with them (a school, a team). If they want to cold-ask a stranger for a referral, say it rarely works, and offer a question about the work instead.
 
