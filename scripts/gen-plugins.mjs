@@ -2,7 +2,8 @@
 // Maintainers only. Builds one self-contained plugin per agent under plugins/, plus each
 // agent's marketplace file at the repository root, from one source:
 //   AGENTS.md          → skills/job-agent/SKILL.md (the overview skill every plugin loads)
-//   skills/, bin/, scripts/, templates/, examples/, docs/, LICENSE → copied into each plugin
+//   skills/, bin/, scripts/, templates/, examples/, docs/, LICENSE, THIRD_PARTY_NOTICES.md
+//                      → copied into each plugin
 //   distribution/plugin.source.json → manifests and marketplace entries
 //   distribution/agents.json + AGENTS.md + skills/job-run → agents/<id>.md, agents/README.md
 //     (per-agent steps, and the setup message that carries the skill pack to chat agents)
@@ -18,7 +19,8 @@ import { loadRegistry, agentDoc, agentsIndex } from './lib/agents.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const HARNESSES = ['claude', 'codex', 'cursor', 'copilot'];
 const COPY_DIRS = ['skills', 'bin', 'scripts', 'templates', 'examples', 'docs', 'assets'];
-const SKIP = new Set(['scripts/gen-plugins.mjs']);
+// Maintainer scripts: not shipped.
+const SKIP = new Set(['scripts/gen-plugins.mjs', 'scripts/upstream-sync.mjs']);
 
 const src = JSON.parse(readFileSync(join(ROOT, 'distribution', 'plugin.source.json'), 'utf8'));
 const posix = (p) => p.split(sep).join('/');
@@ -167,6 +169,9 @@ This build of the plugin ships no code and runs none. Where a skill says \`job-a
 
 - \`where\` / \`init\`: the workspace is the current folder if it holds \`profile/\`, else \`~/job-agent\`; create \`profile/\`, \`knowledge/\`, \`data/\`, \`reports/\` and \`output/\` there when they're missing.
 - \`scan\`: fetch the public job-board API of each company in \`portals.yml\` (Greenhouse \`https://boards-api.greenhouse.io/v1/boards/<board>/jobs\`, Lever \`https://api.lever.co/v0/postings/<board>?mode=json\`, Ashby \`https://api.ashbyhq.com/posting-api/job-board/<board>\`), keep the postings that match its filters and that \`data/applications.tsv\` doesn't already hold, and list them.
+- \`check\`: read that one posting from the same public APIs (Greenhouse \`…/boards/<board>/jobs/<id>\`, Lever \`https://api.lever.co/v0/postings/<board>/<id>\`, Ashby: the board above, looking for the id). Only a 404, or the posting missing from a board that answered in full, means closed; anything you could not read is unknown, never closed.
+- \`discover\`: try the company's likely board names (lowercase, without Inc, LLC, GmbH or Ltd, joined and hyphenated) on those board APIs, and add the one that answers with its jobs to \`portals.yml\` once the candidate agrees.
+- \`schedule\`: this build sets up no daily run; the candidate starts each run.
 - \`track\`: keep \`data/applications.tsv\` as a tab-separated table with the columns id, date, company, role, status, grade, url, report, next, next_date, notes.
 - \`kb\`: search \`knowledge/\` and \`profile/\` with your own search tools.
 - \`pdf\`: write the résumé or letter as Markdown in \`output/\` and tell the candidate to print it to PDF from their browser.
@@ -265,6 +270,7 @@ function generate() {
   }
   shared.push(['skills/job-agent/SKILL.md', files.get('skills/job-agent/SKILL.md')]);
   shared.push(['LICENSE', readFileSync(join(ROOT, 'LICENSE'), 'utf8')]);
+  shared.push(['THIRD_PARTY_NOTICES.md', readFileSync(join(ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8')]);
   shared.push(['distribution/agents.json', readFileSync(join(ROOT, 'distribution', 'agents.json'), 'utf8')]);
   const readme = readFileSync(join(ROOT, 'distribution', 'PLUGIN_README.md'), 'utf8');
 

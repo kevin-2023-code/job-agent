@@ -7,7 +7,7 @@
       "label": "Claude Code",
       "kind": "cli",
       "skills": "folder",
-      "schedule": "on_request",
+      "schedule": "computer",
       "install": "npx -y github:kevin-2023-code/job-agent install --agents claude",
       "signIn": "Run `claude mcp login trueinterview` (or type `/mcp` inside Claude Code and pick trueinterview).",
       "keyConfig": {
@@ -16,14 +16,15 @@
         "text": "claude mcp remove trueinterview --scope user 2>/dev/null; claude mcp add --scope user --transport http trueinterview {{URL}} --header \"Authorization: Bearer {{KEY}}\""
       },
       "runPrompt": "Run my job search now.",
-      "note": "Runs when you ask. For a daily run, set it up as a scheduled task in the Claude desktop app (it runs while the computer is awake). It applies with Claude in Chrome (start it with `claude --chrome`) or a Playwright MCP server; Chrome uploads files up to 10 MB. Allow Claude in Chrome on the job sites so it doesn't stop to ask on each one."
+      "note": "Runs when you ask, or every day on your computer (step 4). It applies with a Playwright MCP server or Claude in Chrome (start it with `claude --chrome`); Chrome uploads files up to 10 MB. For the daily run, a Playwright MCP server is the dependable choice, since it needs no Chrome window. Allow the browser on the job sites so it doesn't stop to ask on each one.",
+      "scheduleAgent": "claude"
     },
     {
       "id": "codex",
       "label": "Codex",
       "kind": "cli",
       "skills": "folder",
-      "schedule": "on_request",
+      "schedule": "computer",
       "install": "npx -y github:kevin-2023-code/job-agent install --agents codex",
       "signIn": "Run `codex mcp login trueinterview`.",
       "keyConfig": {
@@ -32,14 +33,33 @@
         "text": "[mcp_servers.trueinterview]\nurl = \"{{URL}}\"\nhttp_headers = { Authorization = \"Bearer {{KEY}}\" }"
       },
       "runPrompt": "Run my job search now. Use the Codex Chrome extension to apply on company sites; for a site that needs me signed in, use Chrome, and list any role waiting on a sign-in instead of dropping it.",
-      "note": "Runs when you ask. It applies with the Codex Chrome extension: allow it access to file URLs so it can upload your résumé, and give it access to the job sites ahead of time. The Browser plugin can't upload files."
+      "note": "Runs when you ask, or every day on your computer (step 4). It applies with the Codex Chrome extension: allow it access to file URLs so it can upload your résumé, and give it access to the job sites ahead of time. The Browser plugin can't upload files.",
+      "scheduleAgent": "codex",
+      "scheduleNote": "A scheduled Codex run approves the TrueInterview and browser tools for that run only. If its log in `runs/` shows tool calls cancelled, update Codex: some versions cancel MCP calls in `codex exec`."
+    },
+    {
+      "id": "copilot",
+      "label": "GitHub Copilot CLI",
+      "kind": "cli",
+      "skills": "folder",
+      "schedule": "computer",
+      "scheduleAgent": "copilot",
+      "install": "npx -y github:kevin-2023-code/job-agent install --agents copilot",
+      "signIn": "Start `copilot`; it asks you to sign in to trueinterview the first time.",
+      "keyConfig": {
+        "format": "json",
+        "where": "Add this entry inside \"mcpServers\" in ~/.copilot/mcp-config.json and restart Copilot CLI.",
+        "text": "{\n  \"mcpServers\": {\n    \"trueinterview\": {\n      \"type\": \"http\",\n      \"url\": \"{{URL}}\",\n      \"headers\": { \"Authorization\": \"Bearer {{KEY}}\" },\n      \"tools\": [\"*\"]\n    }\n  }\n}"
+      },
+      "runPrompt": "Run my job search now.",
+      "note": "Runs when you ask, or every day on your computer (step 4). Applying needs a browser MCP (see docs/browser.md); without one it gets each role ready and you submit it."
     },
     {
       "id": "cursor",
       "label": "Cursor",
       "kind": "cli",
       "skills": "folder",
-      "schedule": "on_request",
+      "schedule": "computer",
       "install": "npx -y github:kevin-2023-code/job-agent install --agents cursor",
       "signIn": "Open Cursor Settings → Tools & MCP → trueinterview → Connect.",
       "keyConfig": {
@@ -48,14 +68,16 @@
         "text": "{\n  \"mcpServers\": {\n    \"trueinterview\": {\n      \"url\": \"{{URL}}\",\n      \"headers\": { \"Authorization\": \"Bearer {{KEY}}\" }\n    }\n  }\n}"
       },
       "runPrompt": "Run my job search now.",
-      "note": "Runs when you ask, in a new Agent-mode chat. It applies with Cursor's own browser, which may not upload files: for a form that needs the résumé, it gets the role ready and hands it to you. Turn on auto-run for the browser tool, or it asks before every step."
+      "note": "Runs when you ask, in a new Agent-mode chat, or every day on your computer (step 4). It applies with Cursor's own browser, which may not upload files: for a form that needs the résumé, it gets the role ready and hands it to you. Turn on auto-run for the browser tool, or it asks before every step.",
+      "scheduleAgent": "cursor",
+      "scheduleNote": "The daily run uses Cursor's command-line agent (`cursor-agent`). It answers its own permission prompts from `~/.cursor/cli-config.json`: if the first run's log in `runs/` shows it waiting for approval, allow the TrueInterview and browser tools there."
     },
     {
       "id": "gemini",
       "label": "Gemini CLI",
       "kind": "cli",
       "skills": "folder",
-      "schedule": "on_request",
+      "schedule": "computer",
       "install": "npx -y github:kevin-2023-code/job-agent install --agents gemini",
       "signIn": "Inside Gemini CLI, run `/mcp auth trueinterview`.",
       "keyConfig": {
@@ -64,14 +86,16 @@
         "text": "{\n  \"mcpServers\": {\n    \"trueinterview\": {\n      \"httpUrl\": \"{{URL}}\",\n      \"headers\": { \"Authorization\": \"Bearer {{KEY}}\" }\n    }\n  }\n}"
       },
       "runPrompt": "Run my job search now.",
-      "note": "Runs when you ask. Applying needs a browser MCP (see docs/browser.md); without one it gets each role ready and you submit it."
+      "note": "Runs when you ask, or every day on your computer (step 4). Applying needs a browser MCP (see docs/browser.md); without one it gets each role ready and you submit it.",
+      "scheduleAgent": "gemini",
+      "scheduleNote": "Setting up the daily run also writes a policy file, `~/.gemini/policies/job-agent.toml`, that lets the run use the TrueInterview and browser tools and nothing that changes your files outside the workspace. Removing the schedule removes it."
     },
     {
       "id": "opencode",
       "label": "OpenCode",
       "kind": "cli",
       "skills": "folder",
-      "schedule": "on_request",
+      "schedule": "computer",
       "install": "npx -y github:kevin-2023-code/job-agent install --agents opencode",
       "signIn": "Run `opencode mcp auth trueinterview`.",
       "keyConfig": {
@@ -80,7 +104,8 @@
         "text": "{\n  \"mcp\": {\n    \"trueinterview\": {\n      \"type\": \"remote\",\n      \"url\": \"{{URL}}\",\n      \"headers\": { \"Authorization\": \"Bearer {{KEY}}\" },\n      \"enabled\": true\n    }\n  }\n}"
       },
       "runPrompt": "Run my job search now.",
-      "note": "Runs when you ask. Applying needs a browser MCP (see docs/browser.md); without one it gets each role ready and you submit it."
+      "note": "Runs when you ask, or every day on your computer (step 4). Applying needs a browser MCP (see docs/browser.md); without one it gets each role ready and you submit it.",
+      "scheduleAgent": "opencode"
     },
     {
       "id": "muse",

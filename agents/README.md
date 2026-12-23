@@ -6,11 +6,12 @@ job-agent works with any agent that can call a remote MCP server. Pick yours for
 
 | Agent | How the skills get in | Runs |
 | --- | --- | --- |
-| [Claude Code](claude-code.md) | skills folder (installed) | when you ask |
-| [Codex](codex.md) | skills folder (installed) | when you ask |
-| [Cursor](cursor.md) | skills folder (installed) | when you ask |
-| [Gemini CLI](gemini.md) | skills folder (installed) | when you ask |
-| [OpenCode](opencode.md) | skills folder (installed) | when you ask |
+| [Claude Code](claude-code.md) | skills folder (installed) | when you ask, or daily on your computer |
+| [Codex](codex.md) | skills folder (installed) | when you ask, or daily on your computer |
+| [GitHub Copilot CLI](copilot.md) | skills folder (installed) | when you ask, or daily on your computer |
+| [Cursor](cursor.md) | skills folder (installed) | when you ask, or daily on your computer |
+| [Gemini CLI](gemini.md) | skills folder (installed) | when you ask, or daily on your computer |
+| [OpenCode](opencode.md) | skills folder (installed) | when you ask, or daily on your computer |
 | [Meta Muse](muse.md) | setup message (skill pack) | daily, Pacific Time |
 | [Manus](manus.md) | setup message (skill pack) | daily, Pacific Time |
 | [Grok](grok.md) | setup message (skill pack) | daily, Pacific Time |

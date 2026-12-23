@@ -3,8 +3,10 @@
 // this machine.
 //
 //   job-agent install [--agents claude,codex,...] [--dry-run] [--local] [--no-login] [--url <mcp url>]
-// No prompts: TrueInterview is connected by default; --local skips it.
-//   job-agent uninstall [--agents ...] [--dry-run]
+//                     [--schedule 9:00]
+// No prompts: TrueInterview is connected by default; --local skips it. --schedule also sets
+// up the daily run (job-agent schedule install) with the first agent CLI that can run it.
+//   job-agent uninstall [--agents ...] [--dry-run]   (also removes the daily run)
 //
 // What it does, in order:
 //   1. copies job-agent to ~/.job-agent (the scripts the skills run) and creates the
@@ -26,6 +28,7 @@ import { dirname, join } from 'node:path';
 import { homedir, platform } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { PKG_ROOT, parseArgs } from './lib/paths.mjs';
+import { PACK_HOME, copyPack } from './lib/pack.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 // --local: the candidate wants their own data only, no TrueInterview.
@@ -36,7 +39,6 @@ const WIN = platform() === 'win32';
 const MAC = platform() === 'darwin';
 const URL_ = typeof args.url === 'string' ? args.url : 'https://trueinterview.io/api/mcp';
 const SERVER = 'trueinterview';
-const PACK_HOME = join(HOME, '.job-agent');
 const WORKSPACE = process.env.JOB_AGENT_HOME || join(HOME, 'job-agent');
 const DRY = Boolean(args['dry-run']);
 const SKILLS = readdirSync(join(PKG_ROOT, 'skills')).filter((d) => existsSync(join(PKG_ROOT, 'skills', d, 'SKILL.md')));
@@ -185,18 +187,11 @@ const AGENTS = {
   },
 };
 
-function copyPack() {
+function copyPackStep() {
   if (PKG_ROOT === PACK_HOME) return;
   step(`copy job-agent → ${PACK_HOME}`);
   if (DRY) return;
-  for (const d of ['bin', 'scripts', 'templates', 'examples', 'docs', 'skills', 'assets']) {
-    rmSync(join(PACK_HOME, d), { recursive: true, force: true });
-    cpSync(join(PKG_ROOT, d), join(PACK_HOME, d), { recursive: true });
-  }
-  for (const f of ['AGENTS.md', 'LICENSE', 'package.json']) copyFileSync(join(PKG_ROOT, f), join(PACK_HOME, f));
-  // `job-agent agent` reads the agent registry.
-  mkdirSync(join(PACK_HOME, 'distribution'), { recursive: true });
-  copyFileSync(join(PKG_ROOT, 'distribution', 'agents.json'), join(PACK_HOME, 'distribution', 'agents.json'));
+  copyPack(PKG_ROOT, PACK_HOME);
 }
 
 const doneDirs = new Set();
@@ -250,6 +245,12 @@ log(`job-agent ${MODE}${DRY ? ' (dry run: nothing is changed)' : ''}\n`);
 const chosen = await chooseAgents();
 
 if (MODE === 'uninstall') {
+  // The daily run starts the skills this removes: take it away first.
+  if (existsSync(join(PACK_HOME, 'schedule.json')) && existsSync(join(PACK_HOME, 'bin', 'job-agent.mjs'))) {
+    log('\nDaily run');
+    step('job-agent schedule remove');
+    if (!DRY) spawnSync(process.execPath, [join(PACK_HOME, 'bin', 'job-agent.mjs'), 'schedule', 'remove'], { stdio: 'ignore' });
+  }
   for (const k of chosen) {
     log(`\n${AGENTS[k].label}`);
     removeSkills(AGENTS[k].skills);
@@ -260,7 +261,7 @@ if (MODE === 'uninstall') {
 }
 
 log('\nPack and workspace');
-copyPack();
+copyPackStep();
 if (!DRY) spawnSync(process.execPath, [join(PKG_ROOT, 'scripts', 'setup.mjs')], { stdio: 'ignore', env: { ...process.env, JOB_AGENT_HOME: WORKSPACE } });
 step(`workspace ${WORKSPACE} (your files; existing ones are kept)`);
 
@@ -285,6 +286,22 @@ if (!args['no-mcp'] && !args['no-login'] && left.length) {
   step(`Sign in (or create a free account) ${opened ? 'in the page that just opened' : 'at https://trueinterview.io/connect'}. Each agent's sign-in prompt is then one click.`);
 }
 
+// --schedule: the daily run, with the first agent CLI here that can run headless.
+let scheduled = false;
+if (args.schedule) {
+  const headless = ['claude', 'codex', 'gemini', 'copilot', 'opencode'].find((k) => chosen.includes(k));
+  log('\nDaily run');
+  if (!headless) step('none of the agents here can run on a schedule; ask your agent to run your job search, or use its own scheduled tasks');
+  else {
+    const time = typeof args.schedule === 'string' ? args.schedule : '9:00';
+    step(`job-agent schedule install --agent ${headless} --time ${time}`);
+    if (!DRY) {
+      const r = spawnSync(process.execPath, [join(PACK_HOME, 'bin', 'job-agent.mjs'), 'schedule', 'install', '--agent', headless, '--time', time], { stdio: 'inherit', env: { ...process.env, JOB_AGENT_HOME: WORKSPACE } });
+      scheduled = r.status === 0;
+    }
+  }
+}
+
 log('\nDone.');
 if (left.length && !args['no-mcp']) {
   log('\nFinish connecting TrueInterview (one step each; the agent also prompts you on first use):');
@@ -295,4 +312,5 @@ log(`\nNext: ${first ? `run   ${first} "set me up"   (or open any of your agents
 log(args['no-mcp']
   ? 'It builds your profile from your résumé in your local workspace.'
   : 'It signs you in if needed, then saves your résumé and application preferences to your TrueInterview account.');
+if (!scheduled) log('Daily run: say "run my job search every day at 9" to your agent, or: job-agent schedule install --time 9:00');
 log(`Your files: ${WORKSPACE}    Remove everything: npx -y github:kevin-2023-code/job-agent uninstall`);

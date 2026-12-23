@@ -1,7 +1,7 @@
 {
   "name": "job-agent",
   "interface": {
-    "displayName": "job-agent"
+    "displayName": "Job Agent by TrueInterview"
   },
   "plugins": [
     {

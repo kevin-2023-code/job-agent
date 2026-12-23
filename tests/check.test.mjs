@@ -1,0 +1,328 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  EXIT, aggregatorOf, checkPosting, detectPosting, formatCheck, historyFor, historyLine, readHistory, titleKey, withHistory,
+} from '../scripts/lib/liveness.mjs';
+import { formatSeen, readSeen, rememberSeen, seenId } from '../scripts/lib/seen.mjs';
+
+const NOW = new Date('2026-12-08T12:00:00Z');
+const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+const redirect = (location) => new Response(null, { status: 302, headers: { location } });
+
+// Run fn with fetch replaced by handler(url, options); the calls made are passed to fn.
+async function withFetch(handler, fn) {
+  const real = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, opts = {}) => {
+    calls.push({ url: String(url), opts });
+    return handler(String(url), opts);
+  };
+  try { return await fn(calls); } finally { globalThis.fetch = real; }
+}
+const check = (url, handler, opts = {}) => withFetch(handler, async (calls) => ({ r: await checkPosting(url, { now: NOW, ...opts }), calls }));
+
+test('detectPosting reads the posting links of each supported ATS', () => {
+  const lv = '5f1c2d3e-aaaa-bbbb-cccc-1234567890ab';
+  const ab = '0b7c4a2e-1111-2222-3333-444455556666';
+  const cases = [
+    ['https://job-boards.greenhouse.io/acme/jobs/4012345', { ats: 'greenhouse', board: 'acme', id: '4012345' }],
+    ['https://boards.greenhouse.io/acme/jobs/4012345?gh_src=abc#app', { ats: 'greenhouse', board: 'acme', id: '4012345' }],
+    ['https://boards.eu.greenhouse.io/embed/job_app?for=acme&token=4012345', { ats: 'greenhouse', board: 'acme', id: '4012345' }],
+    ['https://www.acme.example/careers/roles?gh_jid=4012345', { ats: 'greenhouse', id: '4012345', host: 'www.acme.example' }],
+    [`https://jobs.lever.co/acme/${lv}`, { ats: 'lever', apiHost: 'api.lever.co', board: 'acme', id: lv }],
+    [`https://jobs.lever.co/acme/${lv}/apply`, { ats: 'lever', apiHost: 'api.lever.co', board: 'acme', id: lv }],
+    [`https://jobs.eu.lever.co/acme/${lv}`, { ats: 'lever', apiHost: 'api.eu.lever.co', board: 'acme', id: lv }],
+    [`https://jobs.ashbyhq.com/acme/${ab}`, { ats: 'ashby', board: 'acme', id: ab }],
+    [`https://jobs.ashbyhq.com/acme/${ab}/application`, { ats: 'ashby', board: 'acme', id: ab }],
+    ['https://jobs.smartrecruiters.com/AcmeCorp/743999912345678-senior-backend-engineer', { ats: 'smartrecruiters', board: 'AcmeCorp', id: '743999912345678' }],
+    ['https://apply.workable.com/acme/j/A1B2C3D4E5/', { ats: 'workable', board: 'acme', id: 'A1B2C3D4E5' }],
+    ['https://apply.workable.com/acme/jobs/view/A1B2C3D4E5', { ats: 'workable', board: 'acme', id: 'A1B2C3D4E5' }],
+    ['https://apply.workable.com/j/A1B2C3D4E5', { ats: 'workable', id: 'A1B2C3D4E5' }],
+    ['https://acme.recruitee.com/o/senior-backend-engineer', { ats: 'recruitee', board: 'acme', id: 'senior-backend-engineer' }],
+  ];
+  for (const [url, want] of cases) assert.deepEqual(detectPosting(url), want, url);
+
+  for (const url of [
+    'https://boards.greenhouse.io/acme', // a board, not a posting
+    'https://jobs.lever.co/acme',
+    'https://jobs.lever.co/..%2F..%2Fadmin/x', // a segment that could change the API path
+    'https://acme.example/careers/123',
+    'ftp://jobs.lever.co/acme/x',
+    'not a url',
+  ]) assert.equal(detectPosting(url), null, url);
+});
+
+test('aggregators are recognised, ATS hosts are not', () => {
+  for (const url of ['https://www.linkedin.com/jobs/view/4000001', 'https://uk.indeed.com/viewjob?jk=abc', 'https://www.indeed.co.uk/viewjob?jk=abc', 'https://www.builtinnyc.com/job/x/1', 'https://wellfound.com/jobs/1']) {
+    assert.ok(aggregatorOf(url), url);
+  }
+  for (const url of ['https://jobs.lever.co/acme/1', 'https://boards.greenhouse.io/acme/jobs/1', 'nonsense']) assert.equal(aggregatorOf(url), '', url);
+});
+
+test('Greenhouse: 200 is open, with the facts, the age and a polite request', async () => {
+  const { r, calls } = await check('https://job-boards.greenhouse.io/acme/jobs/4012345', (url) => {
+    assert.equal(url, 'https://boards-api.greenhouse.io/v1/boards/acme/jobs/4012345');
+    return json({ id: 4012345, title: 'Senior Backend Engineer', company_name: 'Acme Robotics', location: { name: 'Remote, US' }, first_published: '2026-11-28T09:00:00Z', updated_at: '2026-12-01T09:00:00Z', absolute_url: 'https://job-boards.greenhouse.io/acme/jobs/4012345' });
+  });
+  assert.equal(r.status, 'open');
+  assert.equal(r.ats, 'greenhouse');
+  assert.equal(r.title, 'Senior Backend Engineer');
+  assert.equal(r.company, 'Acme Robotics');
+  assert.equal(r.location, 'Remote, US');
+  assert.equal(r.posted, '2026-11-28');
+  assert.equal(r.updated, '2026-12-01');
+  assert.equal(r.age_days, 10);
+  assert.equal(r.age_from, 'posted');
+  assert.equal(r.canonical_url, 'https://job-boards.greenhouse.io/acme/jobs/4012345');
+  assert.equal(EXIT[r.status], 0);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].opts.headers['user-agent'], 'job-agent');
+  assert.ok(calls[0].opts.signal, 'every request has a deadline');
+  assert.equal(calls[0].opts.redirect, 'error');
+});
+
+test('Greenhouse: 404 is closed once the board answers without the posting', async () => {
+  const { r, calls } = await check('https://boards.greenhouse.io/acme/jobs/4012345', (url) => (
+    url.endsWith('/jobs/4012345') ? json({ status: 404 }, 404) : json({ jobs: [{ id: 999, title: 'Other role' }] })
+  ));
+  assert.equal(r.status, 'closed');
+  assert.match(r.reason, /404/);
+  assert.equal(calls[1].url, 'https://boards-api.greenhouse.io/v1/boards/acme/jobs');
+  assert.equal(EXIT[r.status], 1);
+});
+
+test('Greenhouse: a 404 on a board that is gone, or that still lists the posting, stays unknown', async () => {
+  const gone = await check('https://boards.greenhouse.io/acme/jobs/4012345', () => json({}, 404));
+  assert.equal(gone.r.status, 'unknown');
+  assert.match(gone.r.next, /job-agent discover/);
+  const listed = await check('https://boards.greenhouse.io/acme/jobs/4012345', (url) => (
+    url.endsWith('/jobs/4012345') ? json({}, 404) : json({ jobs: [{ id: 4012345 }] })
+  ));
+  assert.equal(listed.r.status, 'unknown');
+});
+
+test('Greenhouse: a 410 stands when the board list cannot be read', async () => {
+  const { r } = await check('https://boards.greenhouse.io/acme/jobs/4012345', (url) => {
+    if (url.endsWith('/jobs/4012345')) return json({}, 410);
+    throw new TypeError('fetch failed');
+  });
+  assert.equal(r.status, 'closed');
+  assert.match(r.reason, /410/);
+});
+
+test('Greenhouse: gh_jid on a company site finds its board through the embed redirect', async () => {
+  const { r, calls } = await check('https://www.acme.example/careers/roles?gh_jid=4012345', (url, opts) => {
+    if (url.startsWith('https://boards.greenhouse.io/embed/job_app')) {
+      assert.equal(opts.redirect, 'manual');
+      return redirect('https://job-boards.greenhouse.io/embed/job_app?for=acme&token=4012345');
+    }
+    return json({ id: 4012345, title: 'Data Engineer', location: { name: 'Berlin' }, updated_at: '2026-12-06T09:00:00Z' });
+  });
+  assert.equal(r.status, 'open');
+  assert.equal(r.board, 'acme');
+  assert.equal(calls[1].url, 'https://boards-api.greenhouse.io/v1/boards/acme/jobs/4012345');
+  assert.equal(r.company, 'acme', 'no company name from the API or portals.yml: the board name');
+  assert.equal(r.age_from, 'updated');
+  assert.equal(r.age_days, 2);
+});
+
+test('the company name comes from portals.yml when the vendor gives none', async () => {
+  const portals = { companies: [{ name: 'Acme Robotics', ats: 'lever', board: 'acme' }] };
+  const { r } = await check('https://jobs.lever.co/acme/abc-123', () => json({ id: 'abc-123', text: 'Platform Engineer', categories: { allLocations: ['London'] }, workplaceType: 'hybrid', createdAt: Date.parse('2026-12-01T00:00:00Z'), hostedUrl: 'https://jobs.lever.co/acme/abc-123' }), { portals });
+  assert.equal(r.status, 'open');
+  assert.equal(r.company, 'Acme Robotics');
+  assert.equal(r.location, 'London · Hybrid');
+  assert.equal(r.posted, '2026-12-01');
+});
+
+test('Lever: a 404 is not proof, so it stays unknown', async () => {
+  const { r } = await check('https://jobs.lever.co/acme/abc-123', () => json({ ok: false }, 404));
+  assert.equal(r.status, 'unknown');
+  assert.equal(EXIT[r.status], 2);
+});
+
+test('a network error or a timeout is unknown, never closed', async () => {
+  const net = await check('https://boards.greenhouse.io/acme/jobs/1', () => { throw new TypeError('fetch failed'); });
+  assert.equal(net.r.status, 'unknown');
+  assert.match(net.r.reason, /network error/);
+  // A request that never answers. AbortSignal.timeout's timer doesn't keep Node alive (a
+  // real request's socket does), so hold the event loop open until the deadline fires.
+  const slow = await check('https://jobs.lever.co/acme/abc-123', (url, opts) => new Promise((resolve, reject) => {
+    const hold = setTimeout(() => reject(new Error('the deadline never fired')), 5000);
+    opts.signal.addEventListener('abort', () => { clearTimeout(hold); reject(opts.signal.reason); });
+  }), { timeoutMs: 20 });
+  assert.equal(slow.r.status, 'unknown');
+  assert.match(slow.r.reason, /no answer within/);
+  const busy = await check('https://boards.greenhouse.io/acme/jobs/1', () => json({}, 503));
+  assert.equal(busy.r.status, 'unknown');
+});
+
+test('Ashby: listed is open, unlisted is open with a note, absent from the board is closed', async () => {
+  const id = '0b7c4a2e-1111-2222-3333-444455556666';
+  const url = `https://jobs.ashbyhq.com/acme/${id}`;
+  const board = (jobs) => () => json({ jobs });
+  const open = await check(url, board([{ id: id.toUpperCase(), title: 'ML Engineer', location: 'New York', isRemote: true, publishedAt: '2026-12-02T00:00:00Z', jobUrl: url }]));
+  assert.equal(open.r.status, 'open');
+  assert.equal(open.r.location, 'New York · Remote');
+  assert.equal(open.calls[0].url, 'https://api.ashbyhq.com/posting-api/job-board/acme');
+  const unlisted = await check(url, board([{ id, title: 'ML Engineer', isListed: false }]));
+  assert.equal(unlisted.r.status, 'open');
+  assert.match(unlisted.r.notes[0], /unlisted/);
+  const closed = await check(url, board([{ id: 'another', title: 'Other' }]));
+  assert.equal(closed.r.status, 'closed');
+  const noBoard = await check(url, () => json({}, 404));
+  assert.equal(noBoard.r.status, 'unknown');
+});
+
+test('SmartRecruiters: active decides; a 404 proves nothing', async () => {
+  const url = 'https://jobs.smartrecruiters.com/AcmeCorp/743999912345678-senior-backend-engineer';
+  const posting = (active) => () => json({ id: '743999912345678', name: 'Senior Backend Engineer', active, company: { name: 'Acme Corp' }, location: { city: 'Austin', country: 'us', remote: false }, releasedDate: '2026-11-30T00:00:00Z' });
+  assert.equal((await check(url, posting(true))).r.status, 'open');
+  const closed = await check(url, posting(false));
+  assert.equal(closed.r.status, 'closed');
+  assert.equal(closed.r.company, 'Acme Corp');
+  assert.equal((await check(url, () => json({}, 404))).r.status, 'unknown');
+});
+
+test('Workable: published is open, 404 is closed, another state is unknown; a share link resolves its account', async () => {
+  const url = 'https://apply.workable.com/acme/j/A1B2C3D4E5/';
+  assert.equal((await check(url, () => json({ state: 'published', title: 'Designer', remote: true }))).r.status, 'open');
+  assert.equal((await check(url, () => json({ error: 'Job not found' }, 404))).r.status, 'closed');
+  assert.equal((await check(url, () => json({ state: 'archived', title: 'Designer' }))).r.status, 'unknown');
+  const share = await check('https://apply.workable.com/j/A1B2C3D4E5', (u) => (
+    u === 'https://apply.workable.com/j/A1B2C3D4E5' ? redirect('/acme/j/A1B2C3D4E5') : json({ state: 'published', title: 'Designer' })
+  ));
+  assert.equal(share.r.status, 'open');
+  assert.equal(share.calls[1].url, 'https://apply.workable.com/api/v2/accounts/acme/jobs/A1B2C3D4E5');
+  assert.equal(share.r.canonical_url, 'https://apply.workable.com/acme/j/A1B2C3D4E5/');
+});
+
+test('Recruitee: the full offers list decides', async () => {
+  const url = 'https://acme.recruitee.com/o/senior-backend-engineer';
+  const offers = (list) => () => json({ offers: list });
+  const open = await check(url, offers([{ id: 7, slug: 'senior-backend-engineer', title: 'Senior Backend Engineer', company_name: 'Acme', city: 'Amsterdam', country: 'Netherlands', published_at: '2026-12-01 12:00:00 UTC', careers_url: url }]));
+  assert.equal(open.r.status, 'open');
+  assert.equal(open.r.posted, '2026-12-01');
+  assert.equal(open.calls[0].url, 'https://acme.recruitee.com/api/offers/');
+  assert.equal((await check(url, offers([{ id: 8, slug: 'designer', title: 'Designer' }]))).r.status, 'closed');
+});
+
+test('an aggregator or an unsupported link is unknown and asks nothing', async () => {
+  const agg = await check('https://www.linkedin.com/jobs/view/4000001', () => { throw new Error('no request expected'); });
+  assert.equal(agg.r.status, 'unknown');
+  assert.match(agg.r.next, /employer/);
+  assert.equal(agg.calls.length, 0);
+  const other = await check('https://careers.acme.example/jobs/123', () => { throw new Error('no request expected'); });
+  assert.equal(other.r.status, 'unknown');
+  assert.equal(other.calls.length, 0);
+  assert.equal((await check('not a link', () => json({}))).r.status, 'unknown');
+});
+
+test('titleKey matches one role re-listed, never two openings', () => {
+  assert.equal(titleKey('Sr. Backend Engineer (m/w/d)'), titleKey('Senior Backend Engineer'));
+  assert.equal(titleKey('Backend Engineer, Payments'), titleKey('Payments - Backend Engineer'));
+  assert.notEqual(titleKey('Backend Engineer - Berlin'), titleKey('Backend Engineer - Munich'));
+  assert.notEqual(titleKey('Senior Backend Engineer'), titleKey('Staff Backend Engineer'));
+  assert.notEqual(titleKey('Engineer (UK/US)'), titleKey('Engineer'));
+});
+
+function workspace(pipeline, seen) {
+  const dir = mkdtempSync(join(tmpdir(), 'ja-check-'));
+  const files = { pipeline: join(dir, 'pipeline.md'), seen: join(dir, 'seen.json') };
+  if (pipeline !== undefined) writeFileSync(files.pipeline, pipeline);
+  if (seen !== undefined) writeFileSync(files.seen, JSON.stringify(seen));
+  return files;
+}
+
+const PIPELINE = `# Pipeline
+
+## Scan 2026-10-01
+
+- [ ] **Acme Robotics** — [Senior Backend Engineer](https://boards.greenhouse.io/acme/jobs/111) · Remote · posted 2026-09-30
+- [x] **Acme Robotics** — [Senior Backend Engineer - Berlin](https://boards.greenhouse.io/acme/jobs/112) · Berlin
+
+## Scan 2026-11-20
+
+- [ ] **Acme Robotics** — [Sr. Backend Engineer](https://boards.greenhouse.io/acme/jobs/222) · Remote
+- [ ] **Globex** — [Senior Backend Engineer](https://jobs.lever.co/globex/abc) · Remote
+`;
+
+test('history counts earlier sightings of the company and role, and flags a repost', () => {
+  const history = readHistory(workspace(PIPELINE, ['gh:acme:111', 'gh:acme:222']));
+  const result = { url: 'https://boards.greenhouse.io/acme/jobs/333', key: 'gh:333', ats: 'greenhouse', board: 'acme', title: 'Senior Backend Engineer', company: 'Acme Robotics' };
+  const h = historyFor(result, history, NOW);
+  assert.equal(h.posting_seen, false);
+  assert.equal(h.sightings, 2, 'the Berlin opening and the other company are different roles');
+  assert.equal(h.first_seen, '2026-10-01');
+  assert.equal(h.other_link_count, 2);
+  assert.equal(h.other_links[0].url, 'https://boards.greenhouse.io/acme/jobs/222', 'newest first');
+  assert.equal(h.repost, true);
+  assert.match(historyLine(h, 'open'), /seen 2 times before.*Possible repost/);
+});
+
+test('history: links first seen the same day are concurrent openings, not a repost', () => {
+  const pipeline = `## Scan 2026-11-20\n\n- [ ] **Acme** — [Data Engineer](https://boards.greenhouse.io/acme/jobs/1) · Paris\n- [ ] **Acme** — [Data Engineer](https://boards.greenhouse.io/acme/jobs/2) · Lyon\n`;
+  const history = readHistory(workspace(pipeline));
+  const h = historyFor({ url: 'https://boards.greenhouse.io/acme/jobs/1', key: 'gh:1', ats: 'greenhouse', board: 'acme', title: 'Data Engineer', company: 'Acme' }, history, NOW);
+  assert.equal(h.posting_seen, true);
+  assert.equal(h.repost, false);
+  assert.equal(h.concurrent, true);
+});
+
+test('history: no files is "no history"; a closed posting gets its title from the earlier scan', () => {
+  assert.equal(readHistory(workspace()), null);
+  assert.equal(historyLine(historyFor({ url: 'https://boards.greenhouse.io/acme/jobs/1' }, null)), 'no history (no earlier scans in this workspace)');
+  const history = readHistory(workspace(PIPELINE));
+  const r = withHistory({ url: 'https://boards.greenhouse.io/acme/jobs/222', key: 'gh:222', ats: 'greenhouse', board: 'acme', status: 'closed', title: '', company: 'acme', notes: [] }, history, NOW);
+  assert.equal(r.title, 'Sr. Backend Engineer');
+  assert.equal(r.company, 'Acme Robotics');
+  assert.equal(r.history.posting_seen, true);
+  assert.match(historyLine(r.history, 'closed'), /Another link for this role to check: https:\/\/boards\.greenhouse\.io\/acme\/jobs\/111/);
+  const unseen = historyFor({ url: 'https://jobs.lever.co/other/x', key: 'lv:x', title: 'Chef', company: 'Bistro' }, history, NOW);
+  assert.equal(historyLine(unseen), 'no history (not in earlier scans)');
+});
+
+test('formatCheck prints the status first and strips nothing it needs', () => {
+  const text = formatCheck({ status: 'open', title: 'Designer', company: 'Acme', reason: 'Ashby lists the posting', location: 'Remote', posted: '2026-10-01', updated: '', age_days: 68, age_from: 'posted', canonical_url: 'https://jobs.ashbyhq.com/acme/1', notes: [], history: null, next: '' }, { maxAgeDays: 30 });
+  assert.match(text, /^OPEN · Designer · Acme/);
+  assert.match(text, /68 days ago, older than your scan's 30-day limit/);
+  assert.match(text, /no history/);
+});
+
+test('seen.json: scan keeps who, what, where and when; check reads it without pipeline.md', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ja-seen-'));
+  const path = join(dir, 'seen.json');
+  writeFileSync(path, JSON.stringify(['gh:acme:111']));
+  const old = readSeen(path);
+  const jobs = [
+    { id: 'gh:acme:111', company: 'Acme Robotics', title: 'Senior Backend Engineer', url: 'https://boards.greenhouse.io/acme/jobs/111' },
+    { id: 'gh:acme:222', company: 'Acme Robotics', title: 'Sr. Backend Engineer', url: 'https://boards.greenhouse.io/acme/jobs/222' },
+    { id: 'gh:acme:222', company: 'Acme Robotics', title: 'Sr. Backend Engineer', url: 'https://boards.greenhouse.io/acme/jobs/222' },
+  ];
+  const list = rememberSeen(old, jobs, '2026-11-20');
+  assert.deepEqual(list.map(seenId), ['gh:acme:111', 'gh:acme:222'], 'an id already there or given twice is kept once');
+  assert.equal(list[0], 'gh:acme:111', 'an old bare id stays as it was');
+  assert.deepEqual(list[1], { id: 'gh:acme:222', company: 'Acme Robotics', title: 'Sr. Backend Engineer', url: 'https://boards.greenhouse.io/acme/jobs/222', date: '2026-11-20' });
+  writeFileSync(path, formatSeen(list));
+  assert.deepEqual(readSeen(path), list, 'one entry a line still reads back');
+
+  const history = readHistory({ seen: path, pipeline: join(dir, 'pipeline.md') });
+  const h = historyFor({ url: 'https://boards.greenhouse.io/acme/jobs/333', key: 'gh:333', ats: 'greenhouse', board: 'acme', title: 'Senior Backend Engineer', company: 'Acme Robotics' }, history, NOW);
+  assert.equal(h.sightings, 1);
+  assert.equal(h.first_seen, '2026-11-20');
+  assert.equal(historyFor({ url: 'https://boards.greenhouse.io/acme/jobs/111', key: 'gh:111', ats: 'greenhouse', board: 'acme' }, history, NOW).posting_seen, true);
+});
+
+test('seen.json: a broken file stops the scan instead of starting the history over', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ja-seen-'));
+  const path = join(dir, 'seen.json');
+  assert.deepEqual(readSeen(path), [], 'no file yet is an empty history');
+  writeFileSync(path, '{"oops"');
+  assert.throws(() => readSeen(path), /not valid JSON/);
+  writeFileSync(path, '{}');
+  assert.throws(() => readSeen(path), /should hold a list/);
+  assert.equal(formatSeen([]), '[]\n');
+});

@@ -16,3 +16,6 @@ portals.yml
 .env
 *.log
 .DS_Store
+
+# Upstream checkout for scripts/upstream-sync.mjs (maintainers)
+.upstream/

@@ -2,11 +2,12 @@
 // Scan the public job boards in portals.yml for new matching postings.
 //   node scripts/scan.mjs [--company <name>] [--days <n>] [--all] [--json] [--dry-run]
 
-import { readFileSync, writeFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { PATHS, readYaml, parseArgs, today } from './lib/paths.mjs';
 import { FETCHERS, matchesFilters } from './lib/boards.mjs';
 import { readTracker } from './lib/tracker.mjs';
+import { readSeen, rememberSeen, seenId, formatSeen } from './lib/seen.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const portals = readYaml(PATHS.portals);
@@ -25,7 +26,9 @@ if (typeof args.company === 'string') {
   if (!companies.length) { console.error(`No company matching "${args.company}" in portals.yml`); process.exit(1); }
 }
 
-const seen = new Set(existsSync(PATHS.seen) ? JSON.parse(readFileSync(PATHS.seen, 'utf8')) : []);
+let seenList;
+try { seenList = readSeen(PATHS.seen); } catch (e) { console.error(e.message); process.exit(1); }
+const seen = new Set(seenList.map(seenId).filter(Boolean));
 const trackedUrls = new Set(readTracker().map((r) => r.url).filter(Boolean));
 
 const results = [];
@@ -69,7 +72,6 @@ if (!args['dry-run'] && fresh.length) {
     .sort((a, b) => (b.posted || '').localeCompare(a.posted || ''))
     .map((j) => `- [ ] **${j.company}** — [${j.title}](${j.url}) · ${j.location || 'location n/a'}${j.posted ? ` · posted ${j.posted}` : ''}${j.salary ? ` · ${j.salary}` : ''}`);
   appendFileSync(PATHS.pipeline, `\n## Scan ${today()}\n\n${lines.join('\n')}\n`);
-  for (const j of fresh) seen.add(j.id);
-  writeFileSync(PATHS.seen, JSON.stringify([...seen]));
+  writeFileSync(PATHS.seen, formatSeen(rememberSeen(seenList, fresh, today())));
 }
 if (errors.length && !results.length) process.exit(1);

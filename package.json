@@ -1,7 +1,7 @@
 {
   "name": "job-agent",
-  "version": "0.4.6",
-  "description": "Open-source job-search skills for any AI agent: find and score roles, tailor your résumé, apply on company sites (submitted by your agent or left for you, as you set it), set up Muse, Manus, Qwen and other chat agents, track and prep. Uses the TrueInterview MCP when connected, your local files when not.",
+  "version": "0.5.0",
+  "description": "Job Agent by TrueInterview: open-source job-search skills for any AI agent. Find and score roles, check that postings are real and still open, tailor your résumé, apply on company sites (submitted by your agent or left for you, as you set it), run it every day on your own machine, weigh offers, track, follow up and prep. Uses the TrueInterview MCP when connected, your local files when not.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -15,7 +15,10 @@
     "kb": "node bin/job-agent.mjs kb",
     "doctor": "node bin/job-agent.mjs doctor",
     "gen:plugins": "node scripts/gen-plugins.mjs",
-    "test": "node --test && node scripts/gen-plugins.mjs --check"
+    "test": "node --test && node scripts/gen-plugins.mjs --check",
+    "schedule": "node bin/job-agent.mjs schedule",
+    "check": "node bin/job-agent.mjs check",
+    "discover": "node bin/job-agent.mjs discover"
   },
   "keywords": [
     "job-search",
@@ -28,7 +31,10 @@
     "codex",
     "cursor",
     "copilot",
-    "gemini-cli"
+    "gemini-cli",
+    "job-agent",
+    "job-application",
+    "automation"
   ],
   "bin": {
     "job-agent": "bin/job-agent.mjs"
@@ -36,6 +42,7 @@
   "files": [
     "bin",
     "scripts",
+    "!scripts/upstream-sync.mjs",
     "templates",
     "examples",
     "docs",
@@ -44,6 +51,7 @@
     "agents",
     "distribution/agents.json",
     "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
     "assets"
   ],
   "repository": {

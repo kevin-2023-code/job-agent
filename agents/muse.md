@@ -49,9 +49,15 @@ Go by `settings.apply_by` as it comes back: the server has already worked out wh
 
 If you don't know whether the candidate will need visa sponsorship and their search reaches outside mainland China, ask once and save the answer (connected: `update_application_answers` with `requires_sponsorship`; local: `profile.yml`).
 
+**Standing instructions.** Read what the candidate asked runs to do or avoid before picking anything: their notes on TrueInterview (`list_context_notes`: goals, target companies, constraints, preferences such as "never Acme", "remote only", "apply to the Stripe role if it reopens"). A company on their do-not-apply list is never picked or applied to. When they ask in a session for something a later run should do, save it (`save_context_note` with the topic it fits), and once a run has done a one-off request, say so in its summary.
+
 On a **scheduled** run in `list_only`, do nothing else: tell the candidate this mode doesn't need the schedule and they can delete it (or switch modes), then stop.
 
-**The daily schedule** (`auto` and `shortlist`). If your app can schedule tasks and no daily task exists for this yet, create one that runs this procedure once a day, and tell the candidate the time and how to change or delete it. One task is enough: check before you add another. On a scheduled run nobody may be there, so never wait for an answer: record what needs the candidate as could-not-apply (step 7) and go on to the next role.
+**The daily schedule** (`auto` and `shortlist`). A run that a schedule started creates no schedule. Otherwise, when no daily task exists for this yet, set one up, then tell the candidate the time and how to change or delete it. One is enough: check before you add another.
+- Your app schedules tasks itself (Muse, Manus, Grok, Qwen, WorkBuddy and the like): create one that runs this procedure once a day.
+- Otherwise: runs happen when they ask ("run my job search").
+
+On a scheduled run nobody may be there, so never wait for an answer: record what needs the candidate as could-not-apply (step 7) and go on to the next role.
 
 ### 2. Résumés
 
@@ -65,6 +71,7 @@ On a **scheduled** run in `list_only`, do nothing else: tell the candidate this 
 ### 4. Decide fit
 
 Read each posting against the chosen résumé and the candidate's targets and deal-breakers.
+- **Open and real first**, before a match check or an application. Closed (`get_job` answers, or refuses `not_found`, with `hiring: stopped`, or the posting's own page says it no longer takes applications): could-not-apply with kind `closed`. `maybe_stopped` or no answer is not closed: look at the page. A listing on a job board or aggregator that you can't find on the employer's own careers site or application system is probably filled or never real: kind `closed`, note "not on the employer's site". A red flag that the posting isn't genuine (a fee asked of the candidate, a recruiter moving the conversation to a chat app or sending code to run, an employer you can't identify, a description that contradicts itself) is never applied to on a run: kind `other`, note "posting looks suspicious: <the signal>", and the candidate decides. An old posting is not suspicious by itself: `get_job`'s `legitimacy` tier reads age alone, so a `suspicious` tier means confirm the role on the employer's own site before applying, not a red flag about the employer.
 - `min_match_score` set: only roles whose match (`match_resume_to_job`, with `job_ids` for several at once) reaches it.
 - Not set: judge it yourself; use a match check only when unsure.
 - Every role you look at and pass on: mark it could-not-apply (step 7) with kind `not_a_fit` and the reason, so the next runs leave it out for 7 days. (`skip_job` is the candidate's own "not interested" on the board; don't use it for this.)
@@ -92,7 +99,7 @@ In the summary, name each site that needs the candidate once, not every role. Wh
 
 ### 8. Summary
 
-End every run with a short message in the candidate's language: applied (role, company), prepared for them to send, picks waiting for approval, could not apply and why, how many applications are left today, and anything they should look at (a tailored résumé, an answer you chose for them, a résumé other than the one the server picked). Under ten lines.
+End every run with a short message in the candidate's language: applied (role, company), prepared for them to send, picks waiting for approval, could not apply and why, how many applications are left today, and anything they should look at (a tailored résumé, an answer you chose for them, a résumé other than the one the server picked, a posting set aside as suspicious). Under ten lines.
 
 **The daily record.** When `get_shortlist` returns `history`, it holds the last days' counts: applied, could not apply by kind, passed over, picks added. The counts come from the list as it is now, so when `history_complete` is false older days may be low: say so. Open the summary with the day before from it ("yesterday: 4 applied, 1 needs your sign-in"), and answer from it when the candidate asks how the runs went. It is null when it could not be read, and an older server has none: say you have no record of earlier runs, never that nothing happened.
 
