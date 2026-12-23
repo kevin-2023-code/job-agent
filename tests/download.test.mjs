@@ -18,7 +18,7 @@ async function withFetch(handler, fn) {
 const workspace = () => mkdtempSync(join(tmpdir(), 'job-agent-dl-'));
 
 test('download takes TrueInterview file links and no other', () => {
-  for (const ok of [LINK, 'https://trueinterview.io/files/x.pdf', 'https://files.trueinterview.io/x.pdf']) assert.equal(isFileLink(ok), true, ok);
+  for (const ok of [LINK, 'https://trueinterview.io/files/x.pdf', 'https://trueinterview.io/api/mcp/files/abc/Resume.pdf', 'https://files.trueinterview.io/x.pdf']) assert.equal(isFileLink(ok), true, ok);
   for (const no of [
     'http://trueinterview.io/x.pdf', 'https://eviltrueinterview.io/x.pdf', 'https://trueinterview.io.evil.com/x.pdf',
     'https://user:pw@trueinterview.io/x.pdf', 'https://trueinterview.io:8443/x.pdf',
@@ -77,4 +77,12 @@ test('typeOf reads PDF, .docx and .doc from their first bytes', () => {
   assert.equal(typeOf(Buffer.from([0x50, 0x4b, 0x03, 0x04, 0])), '.docx');
   assert.equal(typeOf(Buffer.from([0xd0, 0xcf, 0x11, 0xe0])), '.doc');
   assert.equal(typeOf(Buffer.from('MZ')), '');
+});
+
+test('a link on our own site is saved under the name its answer gives, else the plain one in the address', async () => {
+  const own = 'https://trueinterview.io/api/mcp/files/abc/Resume.pdf';
+  const headers = { 'content-disposition': `attachment; filename="Ana_Diaz_Resume.pdf"; filename*=UTF-8''Ana_Diaz_Resume.pdf` };
+  const save = (answer) => withFetch(() => answer, () => downloadFile(own, { workspace: workspace() }));
+  assert.equal((await save(file(PDF, 200, headers))).filename, 'Ana_Diaz_Resume.pdf');
+  assert.equal((await save(file(PDF))).filename, 'Resume.pdf');
 });

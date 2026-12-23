@@ -17,7 +17,7 @@ const toUrl = (input) => {
   try { return new URL(String(input ?? '').trim()); } catch { return null; }
 };
 
-/** Is this a file link of TrueInterview's: its own site, or a signed link into its file storage? */
+/** Is this a file link of TrueInterview's: its own site, or (a server before MCP 1.40) a signed link into its file storage? */
 export function isFileLink(input) {
   const u = toUrl(input);
   if (!u || u.protocol !== 'https:' || u.port || u.username || u.password) return false;
@@ -47,6 +47,13 @@ const nameInLink = (url) => {
   try { return u?.searchParams.get('download') || decodeURIComponent(last); } catch { return last; }
 };
 
+// The address names no candidate; the answer's header has the file's own name.
+const nameInHeader = (res) => {
+  const header = res.headers.get('content-disposition') ?? '';
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header)?.[1];
+  try { return encoded ? decodeURIComponent(encoded) : /filename="([^"]+)"/i.exec(header)?.[1] ?? ''; } catch { return ''; }
+};
+
 /** Fetch the file and save it under <workspace>/output/files. Returns { path, filename, bytes }; throws with what to do next. */
 export async function downloadFile(url, { workspace, as = '', timeoutMs = TIMEOUT_MS } = {}) {
   if (!isFileLink(url)) throw new Error('Not a TrueInterview file link. Pass resume_file.url exactly as prepare_application gave it, in quotes.');
@@ -63,7 +70,7 @@ export async function downloadFile(url, { workspace, as = '', timeoutMs = TIMEOU
   if (bytes.length > MAX_BYTES) throw new Error('The file is over 10 MB: not saved.');
   const ext = typeOf(bytes);
   if (!ext) throw new Error('The link answered with something that is not a PDF or Word file: not saved.');
-  const filename = fileName(as || nameInLink(url), ext);
+  const filename = fileName(as || nameInHeader(res) || nameInLink(url), ext);
   const dir = join(workspace, FOLDER);
   const path = join(dir, filename);
   mkdirSync(dir, { recursive: true });
