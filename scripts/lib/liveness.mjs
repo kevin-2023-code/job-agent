@@ -311,6 +311,8 @@ function ghGuesses(host, portals) {
   return [...new Set([...fromPortals, label])].filter(safe).slice(0, 3);
 }
 
+const listed = (values) => values.filter((v) => typeof v === 'string' && v).join(' • ');
+
 // Lever: a per-posting endpoint. Its public API also leaves out confidential postings that
 // are still open, so a 404 there is not proof.
 async function lever(p, ctx) {
@@ -320,7 +322,7 @@ async function lever(p, ctx) {
   if (r.res.status !== 200) return unknown(`Lever answered HTTP ${r.res.status}`, { next: NEXT.retry });
   const j = await readJson(r.res);
   if (String(j?.id ?? '').toLowerCase() !== p.id.toLowerCase()) return unknown('Lever answered with something that is not this posting');
-  const where = j?.categories?.allLocations?.length ? j.categories.allLocations.join(' • ') : j?.categories?.location;
+  const where = listed([j?.categories?.allLocations].flat()) || j?.categories?.location;
   return {
     status: 'open', reason: 'Lever lists the posting',
     title: clean(j?.text), location: place(where, workModel(j?.workplaceType)), posted: day(j?.createdAt), canonical_url: httpsUrl(j?.hostedUrl),
@@ -338,7 +340,7 @@ async function ashby(p, ctx) {
   if (!Array.isArray(j?.jobs)) return unknown('Ashby answered with something that is not a job board');
   const job = j.jobs.find((x) => typeof x?.id === 'string' && x.id.toLowerCase() === p.id.toLowerCase());
   if (!job) return unknown("Ashby's public board for this company doesn't list the posting: it closed, or it is unlisted and open only to people with its link", { next: NEXT.page });
-  const where = [job.location, ...(job.secondaryLocations ?? []).map((s) => s?.location)].filter((v) => typeof v === 'string' && v).join(' • ');
+  const where = listed([job.location, ...[job.secondaryLocations].flat().map((s) => s?.location)]);
   return {
     status: 'open', reason: 'Ashby lists the posting',
     title: clean(job.title), location: place(where, workModel(job.workplaceType, job.isRemote)), posted: day(job.publishedAt), canonical_url: httpsUrl(job.jobUrl),

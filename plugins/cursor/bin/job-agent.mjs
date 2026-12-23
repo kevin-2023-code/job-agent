@@ -73,6 +73,7 @@ Reads the public job boards of the companies in portals.yml and adds new posting
   approve <id> | approve --all          say yes to an agent's pick, or to every one waiting
   done <id>                             applied to: it leaves the list
   skip <id> --kind K [--note text]      not applied to; K is sign_in, not_a_fit, required_question, closed or other
+  skip --company C --role R [--url U] --kind K [--note text]    the same for a role that isn't on the list yet
   back <id>                             put a skipped row back
   remove <id>`,
   agent: `job-agent agent                               the agents it knows

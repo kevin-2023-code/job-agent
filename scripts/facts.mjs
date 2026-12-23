@@ -99,6 +99,7 @@ else {
     }
     if (r.translated && r.named.length) console.log('This draft is in another language than the records, so a title, an employer, a school or a skill is listed for being translated: compare each with the record yourself.');
     if (!r.missing.length && !r.posting.length && !r.named.length) console.log('Everything looked up is in the records.');
+    if (r.nouns) console.log('German capitalises every noun, so of the names in running text only an employer after "bei", a firm (GmbH, AG), a school and names like "PostgreSQL" or "AWS" are looked up: check the others yourself.');
     console.log('');
   }
   console.log(`Compared with ${records.map((r) => name(r.file)).join(', ')}.${unread.length ? ` Not read: ${unread.join(', ')}.` : ''}`);

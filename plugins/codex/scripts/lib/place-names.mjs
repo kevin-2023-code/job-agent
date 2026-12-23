@@ -76,9 +76,9 @@ gb-wls wales: cardiff, swansea
 gb-nir northern ireland: belfast
 ie: dublin=都柏林, cork, galway, limerick
 fr: paris=ile de france=巴黎=パリ, lyon, toulouse, marseille, nantes, bordeaux, lille, grenoble, rennes, montpellier, strasbourg, nice, rouen, angers, brest, reims, nancy, sophia antipolis
-de deutschland: berlin=柏林=ベルリン, munich=munchen=muenchen=慕尼黑=ミュンヘン, hamburg=汉堡, cologne=koln=koeln, frankfurt=法兰克福, stuttgart, dusseldorf=duesseldorf, leipzig, dresden, nuremberg=nurnberg=nuernberg, hanover=hannover, karlsruhe, heidelberg, bonn, potsdam, darmstadt, mannheim, walldorf, aachen, bremen, essen, dortmund, bochum, duisburg, munster=muenster, bielefeld, paderborn, wolfsburg, braunschweig, kiel, freiburg, ulm, augsburg, regensburg, erlangen, ingolstadt, wiesbaden, mainz, jena
-at osterreich: vienna=wien, graz, linz, salzburg, innsbruck, klagenfurt
-ch schweiz=suisse=svizzera: zurich=zuerich=苏黎世, geneva=geneve=genf=日内瓦, basel=bale, lausanne, bern=berne, zug, lucerne=luzern, lugano, winterthur, st gallen=sankt gallen
+de deutschland=deutschlandweit=bundesweit: berlin=柏林=ベルリン, munich=munchen=muenchen=慕尼黑=ミュンヘン, hamburg=汉堡, cologne=koln=koeln, frankfurt=法兰克福, stuttgart, dusseldorf=duesseldorf, leipzig, dresden, nuremberg=nurnberg=nuernberg, hanover=hannover, karlsruhe, heidelberg, bonn, potsdam, darmstadt, mannheim, walldorf, aachen, bremen, essen, dortmund, bochum, duisburg, munster=muenster, bielefeld, paderborn, wolfsburg, braunschweig, kiel, freiburg, ulm, augsburg, regensburg, erlangen, ingolstadt, wiesbaden, mainz, jena
+at osterreich=osterreichweit: vienna=wien, graz, linz, salzburg, innsbruck, klagenfurt
+ch schweiz=suisse=svizzera=schweizweit: zurich=zuerich=苏黎世, geneva=geneve=genf=日内瓦, basel=bale, lausanne, bern=berne, zug, lucerne=luzern, lugano, winterthur, st gallen=sankt gallen
 nl nederland=holland: amsterdam=阿姆斯特丹, rotterdam, utrecht, eindhoven, the hague=den haag, delft, groningen, leiden, haarlem, arnhem, nijmegen, breda, tilburg, maastricht, amersfoort, hilversum, amstelveen, veldhoven
 be belgique=belgie: brussels=bruxelles=brussel, antwerp=antwerpen, ghent=gent, leuven, liege, mechelen
 es espana: madrid=马德里, barcelona=巴塞罗那, valencia, malaga, seville=sevilla, bilbao, zaragoza, cordoba, alicante, granada, palma, murcia
@@ -172,6 +172,7 @@ tt trinidad
 
 // A name for the cities around one, all in the same state.
 export const METROS = `
+dc metro=dc area=dmv=washington metro: washington dc
 bay area=silicon valley=旧金山湾区=硅谷: san francisco, san jose, oakland, berkeley, emeryville, palo alto, mountain view, menlo park, sunnyvale, santa clara, cupertino, redwood city, san mateo, foster city, fremont, san leandro, alameda, pleasanton, livermore, stanford
 `;
 

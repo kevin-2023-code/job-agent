@@ -46,7 +46,7 @@ Tailoring is choosing, ordering and wording what is already true. Most of it is 
 2. Lead with the two or three experiences from the report's angle. Cut what doesn't serve this role.
 3. Rewrite the two- to four-line summary for this role from their own story: no founder story, reason for leaving or career change they didn't tell you. Order skills by the posting's priorities; a gap never goes in.
 4. Reorder bullets within each role, the strongest evidence for this posting first.
-5. `job-agent facts output/<company>-<role>/cv.md` lists every figure, date, degree, employer, title and skill in the draft that no record has. Fix those lines first. Then list the changes (moved / reworded old → new / cut) and wait for an OK.
+5. `job-agent facts output/<company>-<role>/cv.md` lists what the draft states that no record has: figures, dates, degrees, employers, titles and skills. Fix those lines first. Then list the changes (moved / reworded old → new / cut) and wait for an OK.
 6. `job-agent pdf output/<company>-<role>/cv.md` writes `cv.html` and `cv.pdf` beside it and prints the page count. Add `--letter` for an employer in the US or Canada (A4 otherwise). With no browser it can drive, open `cv.html` and print it to PDF. The renderer draws headings, paragraphs, `-` bullets, bold and links: no tables or numbered lists.
 7. A letter goes in `cover-letter.md` in the same folder, shown first, then rendered the same way.
 

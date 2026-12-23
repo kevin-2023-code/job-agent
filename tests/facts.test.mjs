@@ -90,6 +90,77 @@ test('a degree is its level, kind and subject, not the letters', () => {
   assert.deepEqual(missing('I hold a Ph.D. in Biology and a Master of Arts.', other), ['Ph.D. in Biology', 'Master of Arts'], 'a candidate has none yet, and initials are no degree');
 });
 
+test('beside a degree: the school and the honours are looked up; a product, a place or a round is no degree', () => {
+  const at = (line, records = cv) => missing(CV.replace('**B.S. Computer Science**, University of Texas', line), records);
+  for (const [line, found] of [
+    ['**B.S. Computer Science from Stanford University**', ['Stanford University']], ['**BSc Computer Science from MIT**', ['MIT']], ['### B.S. Computer Science at Rice University', ['Rice University']], ['**B.S. Computer Science with highest honors**, University of Texas', ['highest honors']],
+    ['**B.S. Computer Science summa cum laude**, University of Texas', ['summa cum laude']], ['**B.S. Computer Science, minor in Physics**', ['Physics']], ['**B.S. Computer Science and Physics**', ['B.S. Computer Science and Physics']], ['**Scrum Master in a team of 4**', ['Scrum Master in a team of 4']],
+    ['**Graduated with a B.S. degree in Computer Science from the University of Texas**', []], ['**Bachelor of Science degree, Computer Science**', []], ['**B.S. Computer Science degree (Boston, MA)**', ['Boston']],
+  ]) assert.deepEqual(at(line), found, line);
+  const honours = readRecords([CV.replace('**B.S. Computer Science**', '**B.S. Computer Science and Mathematics (magna cum laude)**')]);
+  for (const line of ['**B.S. Mathematics & Computer Science with high honors**', '**B.S. Computer Science, magna cum laude**', '**B.S. Computer Science cum laude**']) assert.deepEqual(at(line, honours), [], line);
+  // What only looks like one backs none, and is none.
+  const plain = readRecords([CV.replace('**B.S. Computer Science**, University of Texas — 2019', '').replace('Kubernetes, AWS', 'Kubernetes, AWS, MS Office · Databases: MS SQL').replace('Austin, TX\n*Mar', 'Boston, MA (Remote)\n*Mar').replace('for billing', 'for billing, at a Series B tech company with a $5 M tech budget')]);
+  assert.deepEqual(missing("I hold a Master's degree, an MSc, a Master of Arts, a B.Tech and an M.Tech.", plain), ["Master's degree", 'MSc', 'Master of Arts', 'B.Tech', 'M.Tech.']);
+  const draft = `${CV.replace('**B.S. Computer Science**, University of Texas — 2019', '').replace('Austin, TX\n*Mar', 'Boston, MA (Hybrid)\n*Mar').replace('for billing', 'for a Series B tech company, with a $5 M tech budget')}\nBoston, MA Mar 2022 – Present\n`;
+  assert.deepEqual(missing(draft.replace('Kubernetes, AWS', 'Microsoft Office, Kubernetes, AWS'), plain), []);
+  assert.deepEqual(missing(CV.replace('# Kim Ito', '# Dr. Kim Ito'), cv), ['Dr.']);
+});
+
+test('figures in words, and changes in words', () => {
+  const records = readRecords(['A team of 4. H-1B. Costs 40% lower.']);
+  for (const [text, found] of Object.entries({
+    'three million users': ['three million'], 'one billion events': ['one billion'], 'two hundred of them': ['two hundred'], 'a hundred engineers': ['a hundred'], 'a million dollars': ['a million'], 'half a million': ['half a million'], 'two dozen teams': ['two dozen'], 'two hundred and fifty': ['two hundred and fifty'],
+    'grew fivefold': ['fivefold'], 'cut by a third': ['a third'], 'cut in half': ['in half'], 'by half': ['by half'], 'two thirds of it': ['two thirds'], 'helped double revenue': ['double'], 'quintupled': ['quintupled'], '4m users': ['4m'], '4m monthly active users': ['4m'], '$4m': ['$4m'],
+    'zweihundertfünfzig Kunden': ['zweihundertfünfzig'], 'eine Million Nutzer': ['eine Million'], 'fünfzehn Entwickler': ['fünfzehn'], 'fünfköpfiges Team': ['fünf'], 'Umsatz verdoppeln': ['verdoppeln'], 'Halbierung der Kosten': ['Halbierung'], 'um ein Drittel': ['ein Drittel'], '减少三分之一': ['三分之一'],
+    'one of the first two teams, a third reason, twice a week, half the team': [], 'to double-check a double major': [], 'im letzten Jahrhundert, Hunderte Kunden, einfach': [], 'vierköpfiges Team, four people, a 4m wall': [],
+  })) assert.deepEqual(missing(text, records), found, text);
+  const backed = readRecords(['3,000,000 users, 250 customers, 24 services, 5x throughput, 33% less, 50% fewer pages, 2x revenue, 1.5 years, p99 from 2.1 s to 0.8 s. 0.5M rows. 6 stores. 5m users.']);
+  for (const text of ['three million users', 'two hundred and fifty customers', 'zweihundertfünfzig Kunden', 'two dozen services', 'fivefold', 'fünffach', 'by a third', 'in half', 'Verdopplung', 'one and a half years', 'anderthalb Jahre', '2,100 ms to 800 ms', '800ms', 'half a million rows', 'half a dozen stores', '5M users', 'five million users']) assert.deepEqual(missing(text, backed), [], text);
+});
+
+test('a CV as people write it: label and list, a state in full, short dates, short lines of a summary', () => {
+  const same = (draft, records = cv) => { const r = checkDraft(draft, records, { now }); return [said(r.missing), said(r.named)]; };
+  const none = [[], []];
+  assert.deepEqual(same(CV.replaceAll('Austin, TX\n', 'Austin, Texas\n')), none);
+  assert.deepEqual(same(CV.replace('Austin, TX\n', 'Dallas, Texas\n')), [['Dallas'], []]);
+  assert.deepEqual(same(CV.replace('*Mar 2022 – Present*', '*03/22 – Present*').replace('*Jun 2019 – Feb 2022*', '*06/19 – 02/22*')), none);
+  assert.deepEqual(same(CV, readRecords([CV.replace('*Mar 2022 – Present*', '*03.22 – heute*').replace('*Jun 2019 – Feb 2022*', "*06/19-02/22*")])), none);
+  assert.deepEqual(same(CV.replace('- Led', '**Tech** Go, Kafka, Rust\n\n- Led')), [['Rust'], []]);
+  assert.deepEqual(same(CV.replace('*Jun 2019', '*01/18').replace('– Feb 2022', '– 02/22')), [['01/18'], []]);
+  assert.deepEqual(same(CV.replace('from 2.1 s to 0.8 s', 'from 2,100 ms to 800 ms').replace('- Led', '**Key achievements**\n\n- Led')), none);
+  assert.deepEqual(same(CV.replace('Go, Python, SQL · Kafka · Postgres · Kubernetes, AWS', '**Languages** — Go, Python, SQL, Rust\n- Storage | Postgres, Apache Kafka\nCloud: Amazon AWS, Kubernetes')), [['Rust', 'Amazon AWS'], ['Languages', 'Storage']]);
+  assert.deepEqual(same(CV.replace('Backend engineer with 7 years in Go and Python.', 'Backend engineer, event-driven systems, Terraform modules, Go')), [[], ['event-driven systems', 'Terraform modules']]);
+  assert.deepEqual(same(CV.replace('Backend engineer with 7 years', 'Principal backend engineer with 7 years')), [[], ['Principal backend engineer']]);
+});
+
+test('names in a letter: whole lines count, an address is one thing, a maker is an employer', () => {
+  const named = (text, posting = null) => { const r = checkDraft(text, cv, { posting, now }); return [said(r.missing), said(r.posting), said(r.named)]; };
+  // Wrapped by hand, its lines begin with "to" and "re".
+  assert.deepEqual(named('Dear Dana,\n\nAt Hikari Data I moved ingestion\nto Snowflake for Shopify, and\nre-wrote the APIs in Scala.\n\nKim Ito'), [[], [], ['Snowflake', 'Shopify', 'Scala']]);
+  assert.deepEqual(named('Re: Staff Engineer (Job ID 48213)\nTo the Globex hiring team,\n\nOn the DES and MIT teams I used Rust.'), [[], [], ['DES', 'MIT', 'Rust']]);
+  const head = 'Kim Ito\n12 Oak Street, Austin, TX 78701\n\nGlobex Inc.\n500 Howard Street, Suite 400\nSan Francisco, CA 94105\n\nDear Dana,\n\nI led a team of 4.';
+  assert.deepEqual(named(head), [[], [], ['12 Oak Street, Austin, TX 78701', '500 Howard Street, Suite 400', 'San Francisco, CA 94105', 'Globex']]);
+  assert.deepEqual(named(head, readRecords(['Globex Inc. · 500 Howard Street, Suite 400, San Francisco, CA 94105'])), [[], ['500 Howard Street, Suite 400', 'San Francisco, CA 94105', 'Globex'], ['12 Oak Street, Austin, TX 78701']]);
+  assert.deepEqual(missing(CV.replace('Austin, TX ·', '12 Oak Street, Austin, TX 78701 ·'), cv), ['12 Oak Street, Austin, TX 78701'], 'in a CV it is their own');
+  // Whatever an address looks like, above the greeting its line is listed once, and a claim there stays one.
+  for (const line of ['221B Baker Street, London NW1 6XE', '1017 BX Amsterdam', '12 rue de la Paix, 75002 Paris', '3 Church Street #12-01, Singapore 049483', '〒100-0005 東京都千代田区丸の内1-1-1', 'P.O. Box 1187', 'Data Engineer (R-2024-1187)']) assert.deepEqual(named(`${line}\n\nDear Dana,\n\nI led a team of 4.`), [[], [], [line]]);
+  assert.deepEqual(named('Re: Data Engineer, 83% faster\n\nDear Dana,\n\nI led 1017 people.'), [['83%', '1017'], [], []]);
+  for (const line of ['Job ID 48213', 'Job #4821', 'Kennziffer 2026/117', 'Ref: 2024-1187']) assert.deepEqual(named(`I am writing about ${line}.`), [[], [], []], line);
+  assert.deepEqual(named('I kept posting 250 articles, in my side job 2017 – 2018.'), [['2017', '2018', '250'], [], []]);
+  const sre = readRecords([`${CV}\nWorked with the SRE team on cloud infrastructure and S3.`]);
+  assert.deepEqual(said(checkDraft('As a Google SRE I moved Amazon S3 data to Google Cloud with Apache Kafka and Apache Beam.', sre, { now }).named), ['Google', 'Google Cloud', 'Apache Beam']);
+});
+
+test('a German letter: employers, schools and degrees are looked up, other nouns are said not to be', () => {
+  const de = readRecords(['## Erfahrung\n\n### Teamleiterin, Nordwind GmbH — Berlin\n*März 2021 – heute*\n\n- Umsatz verdoppelt, Team von vier Personen, mit Kotlin.\n\n## Ausbildung\n\nPromotion in Physik, Universität Bremen — 2020\nDiplom Informatik, TU Dresden — 2016']);
+  const of = (text) => { const r = checkDraft(`Sehr geehrte Frau Weber,\n\n${text}\n\nMit freundlichen Grüßen`, de, { now }); return [said(r.missing), said(r.named), r.nouns]; };
+  assert.deepEqual(of('bei der Nordwind GmbH habe ich als promovierte Physikerin und Diplom-Informatikerin ein vierköpfiges Team geleitet und konnte den Umsatz verdoppeln. Bei Rückfragen stehe ich gern zur Verfügung.'), [[], [], true]);
+  assert.deepEqual(of('bei Google und Siemens habe ich mit Rust, Scala und Terraform gearbeitet. Mein Masterstudium der Chemie habe ich an der Universität Heidelberg mit Bestnote abgeschlossen, das Team von zwölf Personen bei der Südwind AG geleitet.'),
+    [['zwölf', 'Masterstudium der Chemie'], ['Google', 'Siemens', 'Rust', 'Scala', 'Terraform', 'Südwind', 'Universität Heidelberg'], true]);
+  assert.equal(checkDraft('Promotion to Senior Engineer in 2021 for the work on billing with Kafka and Go.', cv, { now }).counts.degree, 0, 'in English it is no doctorate');
+});
+
 test('a tool under any heading, a word of growth and a comment are looked up too', () => {
   for (const head of ['Core Competencies', 'Expertise', 'Languages', 'What I work with']) {
     assert.deepEqual(said(checkDraft(`${CV}\n## ${head}\n\n- Terraform\n- Python\n- Rust and Go\n`, cv, { now }).missing), ['Terraform', 'Rust'], head);
@@ -103,7 +174,7 @@ test('a tool under any heading, a word of growth and a comment are looked up too
 test('names in a letter, and in a CV without headings', () => {
   const bent = 'Dear Hiring Team,\n\nAs a Staff Engineer at Google I led the Terraform platform. I hold a PhD in Physics from Stanford.\n\nBest regards,\nKim Ito\n';
   const r = checkDraft(bent, cv, { now });
-  assert.deepEqual([said(r.missing), said(r.named)], [['PhD in Physics'], ['Staff', 'Google', 'Terraform', 'Stanford']]);
+  assert.deepEqual([said(r.missing), said(r.named)], [['PhD in Physics'], ['Staff Engineer', 'Google', 'Terraform', 'Stanford']]);
   const posting = readRecords(['Globex plans routes. You will run Terraform and our Ray clusters.']);
   const own = checkDraft('Dear Globex team,\n\nAt Hikari Data I led a team of 4 on Kafka, and I would bring that to Globex. I have used Terraform for years.', cv, { posting, now });
   assert.deepEqual([said(own.missing), said(own.posting), said(own.named)], [[], ['Globex', 'Terraform'], []]);
@@ -112,7 +183,7 @@ test('names in a letter, and in a CV without headings', () => {
   assert.deepEqual(said(checkDraft(opened, cv, { now }).named), []);
   assert.deepEqual(checkDraft(opened, cv, { posting, now }).named.map((x) => [x.text, x.posting]), [['Terraform', true]]);
   const flat = CV.replace(/^## /gm, '').replace('Kubernetes, AWS', 'Kubernetes, AWS, Rust').replace('Austin, TX ·', 'Staff Engineer · Austin, TX ·');
-  assert.deepEqual([missing(flat, cv), said(checkDraft(flat, cv, { now }).named)], [['Rust'], ['Staff']]);
+  assert.deepEqual([missing(flat, cv), said(checkDraft(flat, cv, { now }).named)], [['Rust'], ['Staff Engineer']]);
 });
 
 test('one figure however it is written, two figures never', () => {

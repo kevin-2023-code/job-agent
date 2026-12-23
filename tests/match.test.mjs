@@ -81,13 +81,13 @@ test('a code that is a city as well', () => {
     'Los Angeles': [['NYC, LA', true], ['New York, San Francisco, LA', true], ['SF / LA', true], ['Hybrid - LA', true], ['Baton Rouge, LA', false], ['Metairie, LA', false]],
     Louisiana: [['Monroe, LA', true], ['Alexandria, LA', true], ['NYC, LA', false]],
     'New York, NY': [['NY', true], ['SF/NY', true], ['Remote - USA - NY', true], ['Albany, NY', false]],
-    'Washington, DC': [['DC', true], ['Hybrid, DC', true], ['US-DC-Remote', true]],
+    'Washington, DC': [['DC', true], ['Hybrid, DC', true], ['US-DC-Remote', true], ['Arlington, VA (DC Metro)', true], ['Washington DC Metro Area', true], ['Arlington, VA', false]],
     Pennsylvania: [['US-PA-Malvern', true], ['Remote US PA', true]],
-    Seattle: [['SEA', true], ['SEA, SF, NYC, CHI', true], ['US-SEA', true], ['Sea Point, Cape Town', false]],
+    Seattle: [['SEA', true], ['SEA, SF, NYC, CHI', true], ['US-SEA', true], ['Sea Point, Cape Town', false], ['SEA - Singapore', false], ['SEA (Jakarta, Bangkok)', false]],
     Chicago: [['US-SF-HQ, US-NYC, US-CHI', true]],
     Canada: [['TOR', true]],
     Denver: [['DEN', true], ['Den Haag', false]],
-    Singapore: [['SEA', true], ['SEA, NYC', false], ['APAC', true], ['EMEA', false]], // a city and a country
+    Singapore: [['SEA', true], ['SEA - Singapore', true], ['SEA, NYC', false], ['APAC', true], ['EMEA', false]], // a city and a country
   });
 });
 
@@ -139,6 +139,7 @@ test('several places in one line', () => {
 
 test('a region holds its countries, and a country is in its regions', () => {
   placed({
+    Deutschland: [['Bundesweit', true], ['Remote (deutschlandweit)', true], ['schweizweit', false]],
     Germany: [['EMEA', true], ['Europe', true], ['EU', true], ['DACH', true], ['APAC', false], ['Nordics', false], ['EMEA - Paris', false]],
     US: [['North America', true], ['Americas', true], ['NAMER (US, Canada)', true], ['LATAM', false], ['EMEA', false]],
     Europe: [['Berlin', true], ['London', true], ['EMEA', true], ['Tokyo', false]],

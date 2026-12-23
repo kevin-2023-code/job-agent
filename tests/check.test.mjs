@@ -180,6 +180,16 @@ test('Ashby: listed is open, unlisted is open with a note, absent from the board
   assert.equal(noBoard.r.status, 'unknown');
 });
 
+test('a location in a shape nobody expects is left out, and the posting is still read', async () => {
+  const id = '0b7c4a2e-1111-2222-3333-444455556666';
+  for (const odd of ['Berlin', 5, true, {}, null, [null, { location: 7 }, 'x']]) {
+    const lever = await check(`https://jobs.lever.co/acme/${id}`, () => json({ id, text: 'ML Engineer', categories: { location: 'Berlin', allLocations: odd } }));
+    assert.deepEqual([lever.r.status, lever.r.location], ['open', Array.isArray(odd) ? 'x' : 'Berlin'], JSON.stringify(odd));
+    const ashby = await check(`https://jobs.ashbyhq.com/acme/${id}`, () => json({ jobs: [{ id, title: 'ML Engineer', location: 'Berlin', secondaryLocations: odd }] }));
+    assert.deepEqual([ashby.r.status, ashby.r.location], ['open', 'Berlin'], JSON.stringify(odd));
+  }
+});
+
 test('SmartRecruiters: active decides; a 404 proves nothing', async () => {
   const url = 'https://jobs.smartrecruiters.com/AcmeCorp/743999912345678-senior-backend-engineer';
   const posting = (active) => () => json({ id: '743999912345678', name: 'Senior Backend Engineer', active, company: { name: 'Acme Corp' }, location: { city: 'Austin', country: 'us', remote: false }, releasedDate: '2026-11-30T00:00:00Z' });

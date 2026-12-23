@@ -127,8 +127,13 @@ function tokens(text, capitals) {
     const city = cityOf(w, i);
     if (city) return [city];
     if (isCode(w, i)) {
-      // "SEA" alone may be Southeast Asia as well.
-      if (CITY_CODES.has(w) && (!capitals || capitals.has(w))) return [NAMES.get(CITY_CODES.get(w)), ...(w === 'sea' && words.every((x) => x === w || ends(x) || NO_PLACE.has(x)) ? [NAMES.get('southeast asia')] : [])];
+      if (CITY_CODES.has(w) && (!capitals || capitals.has(w))) {
+        // "SEA" alone may be Southeast Asia as well, and beside a place there it is: "SEA - Singapore".
+        const asia = w === 'sea' && NAMES.get('southeast asia');
+        const there = (x) => [...(nameAt(x)?.own ?? []), ...(nameAt(x)?.places ?? [])].some((p) => asia.area.has(p.country));
+        if (asia && words.some(there)) return [asia];
+        return [NAMES.get(CITY_CODES.get(w)), ...(asia && words.every((x) => x === w || ends(x) || NO_PLACE.has(x)) ? [asia] : [])];
+      }
       if (LONG_CODES.has(w)) return [{ places: [{ country: LONG_CODES.get(w) }] }];
       const places = /^[a-z]{2}$/.test(w) ? meanings(w) : [];
       if (places.length) return [{ places, code: w }];
