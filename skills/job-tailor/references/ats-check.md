@@ -14,7 +14,7 @@ Run it on the file they will upload, not only on the draft.
 - **Dates** in one format throughout ("Mar 2022 – Present", or "03/2022 – present"): the same month style, dash and word for now in every entry, education too. One date range per entry.
 - **Each part in its place**: the title on the title line, the employer on its own, one entry per role.
 - **Fonts and characters**: standard fonts embedded in the file, UTF-8 text, no characters that turn into boxes.
-- **File**: PDF unless the employer asks for Word, with a plain name (Jane-Doe-Resume.pdf).
+- **File**: PDF unless the employer asks for Word, named `First_Last_Resume.pdf` and nothing more.
 - **Keywords where they count**: the posting's main terms in the summary (the top five), in the first bullet of each relevant role, and in the skills section, each only where the work backs it.
 - **No tricks**: no hidden or white text, no pasted keyword lists. Systems and recruiters catch them, and they read as dishonest.
 

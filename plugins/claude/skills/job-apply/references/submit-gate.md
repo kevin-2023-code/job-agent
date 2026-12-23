@@ -20,7 +20,7 @@ Plain text, one field per line, so it pastes cleanly:
 ```
 Stripe, Senior ML Engineer (Greenhouse)
 Form:   <apply_url>
-Résumé: Resume_ML_2026.pdf, <resume_file.url> (the link works for an hour)
+Résumé: Ada_King_Resume.pdf, <resume_file.url> (the link works for an hour)
 
 First name → <from your résumé>
 Last name → <from your résumé>
