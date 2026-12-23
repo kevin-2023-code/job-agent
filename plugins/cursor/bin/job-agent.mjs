@@ -127,7 +127,7 @@ if (cmd === '--version' || cmd === '-v' || cmd === 'version') {
   list      the to-apply list (list, add, approve, done, skip, back, remove)
   agent     setup for one agent: Claude Code, Codex, Copilot, Cursor, Gemini, OpenCode, Muse, Manus, Grok, Qwen, WorkBuddy
   download  save the résumé file from a TrueInterview link in output/files, for a form
-  facts     what a CV, letter or answer states that your own files don't: job-agent facts <draft.md>
+  facts     what a CV, letter or answer states that your own files don't: job-agent facts <draft>
   pdf       Markdown CV or letter → HTML + PDF
   kb        search or index knowledge/
   schedule  the daily run with your agent CLI (install, status, run, remove)

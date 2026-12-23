@@ -17,4 +17,10 @@ test('kb search reads the notes and the profile, never the people who may be nam
   assert.match(search('jordan'), /profile\/cv\.md/);
   assert.doesNotMatch(search('jordan'), /references\.md|Example/);
   assert.match(search('consent'), /No file mentions/);
+  // Quoted words are a phrase; when nobody wrote it that way, its words.
+  assert.doesNotMatch(search('platform team'), /cv\.md|word for word/);
+  const words = search('jordan platform');
+  assert.match(words, /^No file has "jordan platform" word for word; these have all the words:/);
+  assert.match(words, /knowledge\/acme\.md[\s\S]*profile\/cv\.md|profile\/cv\.md[\s\S]*knowledge\/acme\.md/);
+  assert.match(search('jordan payroll'), /No file mentions/);
 });

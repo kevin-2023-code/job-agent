@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchesFilters, unknownPlaces } from '../scripts/lib/match.mjs';
+import { matchesFilters, strangePlaces, unknownPlaces } from '../scripts/lib/match.mjs';
 import { inPlace, readPlaces } from '../scripts/lib/places.mjs';
 import { isRemote, placeIsRemote, titleIsRemote } from '../scripts/lib/remote.mjs';
 import { hasKeyword } from '../scripts/lib/words.mjs';
@@ -57,6 +57,22 @@ test('a place answers to its other names, and a country to its cities and states
     'Los Angeles': [['LA', true], ['LA, CA', true], ['New Orleans, LA', false]],
     'Bay Area': [['Sunnyvale', true], ['San Diego', false]],
     'Bosnia and Herzegovina': [['Sarajevo', true], ['Sarajevo, Bosnia and Herzegovina', true]],
+  });
+});
+
+test('a place asked for in Chinese, Japanese or Korean, and written in English by the board', () => {
+  placed({
+    美国: [['New York, NY', true], ['Remote - US', true], ['Toronto, ON', false]],
+    加拿大: [['Toronto, ON', true], ['San Diego, CA', false]],
+    加州: [['San Diego, CA', true], ['Austin, TX', false]],
+    纽约: [['NYC', true], ['New York, NY', true], ['Boston', false]],
+    旧金山湾区: [['Sunnyvale', true], ['San Diego', false]],
+    欧洲: [['Berlin', true], ['EMEA', true], ['Austin, TX', false]],
+    '德国柏林': [['Berlin', true], ['Munich', false]],
+    台灣: [['Taipei', true]],
+    アメリカ: [['Seattle, WA', true]],
+    미국: [['Seattle, WA', true]],
+    海湾: [['Sunnyvale', false]],
   });
 });
 
@@ -197,4 +213,9 @@ test('postings left out because nobody can tell where they are', () => {
   assert.deepEqual(unknownPlaces(jobs, { locations: ['Germany', 'Entenhausen'] }), []);
   assert.deepEqual(unknownPlaces([job('Entenhausen; London, UK'), job('Remote-Friendly (Travel-Required) | London, UK'), job('Hub - London')], { locations: ['Germany'] }), [{ place: 'Entenhausen; London, UK', postings: 1 }], 'one of several');
   assert.deepEqual(unknownPlaces(jobs, {}), []);
+});
+
+test('a place in the filters that no posting writes and nobody knows', () => {
+  const jobs = ['Berlin', 'Entenhausen', 'Hybrid'].map((location) => ({ location }));
+  assert.deepEqual(strangePlaces(jobs, ['Germny', 'Germany', 'Entenhausen', 'Remote', 'Remote, Germny', 'hybrid', '德国', 'EMEA', 'SF']), ['Germny', 'Remote, Germny']);
 });

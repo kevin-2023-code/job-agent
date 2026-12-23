@@ -19,7 +19,7 @@ Includes the two reviews that were waiting: `24693d41..540be9dd` (job-agent#11) 
 | A posting the public board doesn't list may be unlisted, open to people with its link (Recruitee has the same) | #9093 | `scripts/lib/liveness.mjs`, `job-evaluate` (`liveness.md`) |
 | A closed line is ticked off, a gated one stays with what it needs, both in the candidate's language | #9533, #9325 | `job-scan`, `job-evaluate` |
 | Remote in other words ("Work from Home", "Fully Remote"), and not when the text denies it | #9229, #9445, #9491, #9388, #9564, #9567 | `scripts/lib/remote.mjs`, `job-scan`, `docs/scoring.md` |
-| Places by code, city, state and region: our own reading, checked against 313 spellings the upstream met and 10,000 real postings | #8869, #8986, #9481, #9525, #9532, #9562, #9691, #9719, #9792 | `scripts/lib/places.mjs`, `place-names.mjs`, `match.mjs` |
+| Places by code, city, state and region: our own reading, checked against 313 spellings the upstream met and 20,000 real postings | #8869, #8986, #9481, #9525, #9532, #9562, #9691, #9719, #9792 | `scripts/lib/places.mjs`, `place-names.mjs`, `match.mjs` |
 | One posting under several links is one row | #9571, #9673, #9715 | `scripts/lib/liveness.mjs` (`linkKey`), `same-job.mjs` |
 | Workable and Recruitee boards; Lever's pay section belongs to the posting | #9037 | `scripts/lib/boards.mjs`, `discover.mjs` |
 | A board that answers "too many requests" is waited out once a run, and Workable is asked one at a time | #9509, #8847 | `scripts/lib/boards.mjs`, `discover.mjs` |

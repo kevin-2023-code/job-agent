@@ -46,6 +46,13 @@ for (const code of LETTERS.flatMap((a) => LETTERS.map((b) => a + b))) {
   COUNTRIES.add(code);
   add(named(name).places, { country: code });
 }
+for (const language of ['zh', 'zh-Hant', 'ja', 'ko']) { // "美国"
+  const local = new Intl.DisplayNames([language], { type: 'region', fallback: 'none' });
+  for (const country of new Set(table(names.PLACES).map(([head]) => head.slice(0, 2)))) {
+    const name = local.of(country.toUpperCase());
+    if (name && /[^\x00-\x7f]/.test(name)) add(named(name).places, { country });
+  }
+}
 for (const [head, cities] of table(names.PLACES)) {
   const [, code, called] = /^(\S+)\s*(.*)$/.exec(head);
   const place = { country: code.slice(0, 2), ...(code.length > 2 && { part: code }) };

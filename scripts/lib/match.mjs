@@ -36,6 +36,12 @@ export function matchesFilters(job, filters = {}, now = new Date()) {
   return true;
 }
 
+/** The places the filters ask for that this script doesn't know, unless one of these postings writes them: "Germny". */
+export const strangePlaces = (jobs, wanted) => wanted.filter((l) => {
+  const asked = readPlaces(l);
+  return asked.length > 0 && asked.every((want) => want.unknown) && !jobs.some((job) => hasKeyword(job.location, l));
+});
+
 /**
  * The places of postings that match but for their place, when one of those is a town this script
  * doesn't know and the filters ask for a state, a country or a region it may lie in: [{ place, postings }].

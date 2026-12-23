@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { exampleContacts, exampleValues, isExample, ownStories } from '../scripts/lib/example.mjs';
-import { careerRecords, checkDraft, profileRecords, readRecords, storyRecords } from '../scripts/lib/facts.mjs';
+import { careerRecords, checkDraft, draftText, profileRecords, readRecords, storyRecords } from '../scripts/lib/facts.mjs';
 import { PKG_ROOT } from '../scripts/lib/paths.mjs';
 import { parseYaml } from '../scripts/lib/yaml-lite.mjs';
 
@@ -138,6 +138,121 @@ test('other languages: records in one, the draft in another', () => {
   assert.deepEqual(missing('Led a team of 4 on Kafka: 30M to 120M events a day, latency down 60%, 3x throughput, ¥2M saved since March 2021. 12 services.', zh), ['12']);
 });
 
+const ZH = `# 李娜
+138-0000-1111 | li.na@example.org
+
+## 教育背景
+2018.09-2021.06  青山大学  软件工程  硕士
+2014.09-2018.06  青山大学  计算机科学与技术  本科
+
+## 工作经历
+**2021.07-至今  青云网络  后端开发工程师**
+- 负责支付网关的设计与开发，QPS 从 2000 提升到 1.2万，可用性达到 99.99%
+- 使用Go和Redis实现分布式限流，将超时率降低了35%，指导3名新人
+
+**2020.03-2020.09  蓝海科技  后端实习生**
+- 基于Spring Boot开发库存服务，响应时间缩短一半
+
+## 专业技能
+- 熟练掌握 Go、Java，熟悉 MySQL、Redis 等中间件的使用与调优
+- 熟悉分布式系统，有高并发场景的实战经验
+`;
+
+test('a Chinese CV: figures, dates, degrees, titles and skills as people write them', () => {
+  const zh = readRecords([ZH]);
+  const quiet = (draft) => { const r = checkDraft(draft, zh, { now }); return [...said(r.missing), ...said(r.named)]; };
+  assert.deepEqual(quiet(ZH), []);
+  const reworded = `# 李娜
+
+## 工作经历
+### 青云网络 · 后端开发工程师 · 2021年7月至今
+- 设计并开发支付网关，QPS由2000提升至12000；用 Go 与 Redis 实现限流，超时率下降百分之三十五；指导三名新人
+### 蓝海科技 · 后端实习生 · 2020年3月 – 2020年9月
+- 用 Spring Boot 开发库存服务，响应时间减半
+
+## 教育背景
+- 青山大学，软件工程硕士，2018/09 – 2021/06
+- 学校：青山大学 | 专业：计算机科学与技术 | 学历：本科
+
+## 技能
+- 编程语言：Go、Java
+- 分布式系统、高并发
+`;
+  assert.deepEqual(quiet(reworded), []);
+  const bent = ZH.replace('青云网络  后端开发工程师', '青云网络  技术总监').replace('2021.07', '2021.03').replace('软件工程  硕士', '人工智能  博士').replace('缩短一半', '缩短一半，营收翻倍')
+    .replace('指导3名新人', '带领二十人团队，使用Terraform部署').replace('Go、Java，', 'Go、Rust，');
+  const r = checkDraft(bent, zh, { now });
+  assert.deepEqual([said(r.missing).sort(), said(r.named)], [['2021.03', 'Rust', '二十', '人工智能', '博士', '技术总监', '翻倍'].sort(), ['Terraform']]);
+});
+
+test('a Chinese letter: the greeting and plain talk are no claims, an employer, a school or a degree is', () => {
+  const zh = readRecords([ZH]);
+  const found = (draft) => { const r = checkDraft(draft, zh, { now }); return [...said(r.missing), ...said(r.named)]; };
+  assert.deepEqual(found('尊敬的张博士：\n\n您好！我目前在青云网络担任后端开发工程师，硕士毕业于青山大学，拥有软件工程硕士学位。在过去的工作中我把 QPS 从 2000 提升到 1.2 万。十分期待加入贵公司工作。\n\n李娜\n2026年12月23日'), []);
+  assert.deepEqual(found('我曾在字节跳动担任技术负责人，毕业于清华大学，拥有工商管理硕士学位，有八年经验，熟悉Kubernetes。').sort(), ['Kubernetes', '八', '字节跳动', '工商管理硕士', '技术负责人', '清华大学'].sort());
+});
+
+test('a draft in another language than the résumé: names are to compare, figures, dates, levels and tools are not', () => {
+  const draft = `# Li Na
+
+## Experience
+### Backend Engineer, Qingyun Networks | Jul 2021 – Present
+- Designed and built the payment gateway and raised throughput from 2,000 to 12,000 QPS with 99.99% availability
+- Built rate limiting with Go and Redis for the whole of the gateway and cut the timeouts by 35%
+
+## Education
+- MSc in Software Engineering, Qingshan University, 2018 – 2021
+
+## Skills
+Go, Java, MySQL, distributed systems, Networking
+`;
+  const zh = readRecords([ZH]);
+  const honest = checkDraft(draft, zh, { now });
+  assert.deepEqual([honest.translated, said(honest.missing)], [true, []]);
+  assert.ok(said(honest.named).includes('Backend Engineer'));
+  const bent = draft.replace('Jul 2021', 'Jan 2019').replace('MSc', 'PhD').replace('35%', '55%').replace('Go, Java', 'Go, Rust');
+  assert.deepEqual(missing(bent, zh), ['Jan 2019', '55%', 'PhD in Software Engineering', 'Rust']);
+  assert.equal(checkDraft(ZH, zh, { now }).translated, false);
+});
+
+test("a résumé saved as the server's JSON is read thing by thing, and nothing else in the answer", () => {
+  const resume = {
+    contact: { name: 'Kim Ito', email: 'kim@ito.example.org' },
+    experience: [{ company: 'Hikari Data', title: 'Senior Software Engineer', start: '2022-03', end: 'Present', highlights: ['Led a team of 4 on Kafka.', 'p99 latency 60% less.'] }],
+    education: [{ school: 'University of Texas', degree: 'B.S.', field: 'Computer Science', start: '2015', end: '2019' }, { school: 'Rice University', degree: 'Master of Science', field: 'Statistics', end: '2021-05', gpa: '3.8/4.0' }],
+    skills: ['Go', 'Kafka'], projects: [], links: [],
+  };
+  const answer = { resume, resume_used: { source: 'saved', id: null }, resumes: [{ id: '3f2504e0-4f89-41d3-9a0c-0305e82c3301', track: 'Staff Software Engineer', updated_at: '2026-12-20T10:11:12Z' }] };
+  const saved = [JSON.stringify(answer), JSON.stringify(answer, null, 2), JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(answer) }, { type: 'text', text: '14 next steps' }] })];
+  const draft = '# Kim Ito\n\n## Experience\n\n### Senior Software Engineer, Hikari Data\n*Mar 2022 – Present*\n\n- Led a team of 4 on Kafka, p99 latency 60% less.\n\n## Education\n\n**B.S. Computer Science**, University of Texas — 2015 – 2019\n**M.S. Statistics**, Rice University — May 2021, GPA 3.8\n\n## Skills\n\nGo, Kafka\n';
+  const bent = draft.replace('Senior Software', 'Staff Software').replace('team of 4', 'team of 14').replace('M.S. Statistics', 'M.S. Computer Science');
+  for (const text of saved) {
+    assert.deepEqual(missing(draft, readRecords([text])), []);
+    assert.deepEqual(missing(bent, readRecords([text])).sort(), ['14', 'M.S. Computer Science', 'Staff Software Engineer']);
+  }
+  assert.deepEqual(missing('Kafka', readRecords(['[Kafka](https://kafka.example.org) and { more }'])), [], 'Markdown is no JSON');
+
+  // What tailor_resume and write_cover_letter answered, checked as it came.
+  const tailored = (change) => { const r = structuredClone(resume); change(r); return draftText(JSON.stringify({ job: { company: 'Globex', role: 'Principal Engineer' }, resume: r, changes: ['Moved 12 bullets'] })); };
+  const known = readRecords([saved[0]]);
+  const same = checkDraft(tailored(() => {}), known, { now });
+  assert.deepEqual([same.cv, same.missing, same.named, same.counts.role, same.counts.skill, same.counts.degree], [true, [], [], 2, 2, 2]);
+  assert.deepEqual(missing(tailored((r) => { r.experience[0].title = 'Staff Engineer'; r.experience[0].highlights[0] = 'Led a team of 14 on Kafka.'; r.education[1].field = 'Computer Science'; r.skills.push('Rust'); }), known).sort(),
+    ['14', 'Master of Science Computer Science', 'Rust', 'Staff Engineer']);
+  assert.deepEqual(missing(draftText(JSON.stringify({ job: { company: 'Globex' }, letter: 'Dear team,\n\nI led a team of 40 on Kafka.', quality: null })), known), ['40']);
+  assert.equal(draftText(draft), draft);
+});
+
+test('a span of dates in every way people write one, and never as a phone number', () => {
+  const forms = ['2018.07-2021.02', '2018/07 - 2021/02', '2018-07-2021-02', '07/2018-02/2021', '07.2018 – 02.2021', 'Jul 2018-Feb 2021', '2018年7月-2021年2月', 'Juli 2018 bis Februar 2021', '01.07.2018 - 28.02.2021', "Jul '18 – Feb '21"];
+  const cvWith = (span) => `# Kim Ito\n\n## Experience\n\n### Engineer, Hikari | ${span}\n- Did it.`;
+  for (const a of forms) for (const b of forms) {
+    const r = checkDraft(cvWith(b), readRecords([cvWith(a)]), { now });
+    assert.deepEqual([said(r.missing), r.counts.contact, r.counts.date], [[], 0, 2], `${a} | ${b}`);
+  }
+  assert.deepEqual(missing(cvWith('2018.05-2021.02'), readRecords([cvWith('07/2018-02/2021')])), ['2018.05']);
+});
+
 test("a story's figure counts once its line says where it comes from; a wish is no fact", () => {
   const story = '## Outage\nTags: incident\nFigures: "recovered in 40 minutes" (source: résumé) · "nine engineers" (stated by candidate 2026-11-20) · "saved $200k" (unverified) · "25 stores" (candidate can\'t confirm)\n\n- **Result:** Recovered in 40 minutes, saved $200k in 25 stores and 70 cities.\n';
   const records = readRecords([storyRecords(story)]);
@@ -186,7 +301,7 @@ test('job-agent facts without a local résumé takes the saved one, and says whe
   const run = workspace({ 'profile/cv.md': example('cv.example.md'), 'profile/profile.yml': example('profile.example.yml'), 'output/a/cv.md': CV, 'output/a/resume.txt': CV });
   const none = run('facts.mjs', '~/output/a/cv.md');
   assert.equal(none.status, 2);
-  assert.match(none.stderr, /No résumé to compare with/);
+  assert.match(none.stderr, /No résumé to compare with.*profile\/cv\.md is still the example person's/);
   assert.equal(run('facts.mjs', '~/output/a/cv.md', '--source', '~/output/a/resume.txt').status, 0);
 });
 

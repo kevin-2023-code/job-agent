@@ -30,6 +30,11 @@ test('a scan: what matches and is new, what is known already, and the towns it c
   assert.match(second.stdout, /0 new posting/);
   assert.match(second.stdout, /can't tell where they are: Entenhausen \(1\)\./);
   assert.equal(readFileSync(join(ws, 'data', 'pipeline.md'), 'utf8'), pipeline, 'nothing is listed twice');
+  assert.doesNotMatch(second.stdout, /no place this script knows/);
+
+  writeFileSync(join(ws, 'portals.yml'), 'filters:\n  locations:\n    - Germny\n    - France\ncompanies:\n  - { name: Acme, ats: greenhouse, board: acme }\n');
+  assert.match(scan().stdout, /No posting and no place this script knows is called "Germny", as `locations`/);
+  assert.deepEqual(JSON.parse(scan('--json').stdout).unknown_filters, ['Germny']);
 });
 
 test('a scan takes a watch list and a board as they come', () => {

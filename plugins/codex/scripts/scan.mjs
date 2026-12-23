@@ -6,7 +6,7 @@ import { writeFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { PATHS, readYaml, parseArgs, today } from './lib/paths.mjs';
 import { FETCHERS } from './lib/boards.mjs';
-import { matchesFilters, unknownPlaces } from './lib/match.mjs';
+import { matchesFilters, strangePlaces, unknownPlaces } from './lib/match.mjs';
 import { readList } from './lib/apply-list.mjs';
 import { linkKey } from './lib/liveness.mjs';
 import { readTracker } from './lib/tracker.mjs';
@@ -43,6 +43,7 @@ const known = new Set(onFile.map((r) => r.url).filter(Boolean).map(linkKey));
 const results = [];
 const errors = [];
 const elsewhere = new Map(); // places left out because this script doesn't know where they are
+let strange = (Array.isArray(filters.locations) ? filters.locations : []).map(String); // places asked for that no posting is in and this script doesn't know
 const CONCURRENCY = 4;
 let i = 0;
 async function worker() {
@@ -54,6 +55,7 @@ async function worker() {
       const jobs = await fetcher(c);
       const matched = jobs.filter((j) => matchesFilters(j, filters));
       const fresh = matched.filter((j) => args.all || (!seen.has(j.id) && !known.has(linkKey(j.url))));
+      strange = strangePlaces(jobs, strange);
       for (const { place, postings } of unknownPlaces(jobs, filters)) elsewhere.set(place, (elsewhere.get(place) ?? 0) + postings);
       const older = maxAge ? jobs.filter((j) => matchesFilters(j, { ...filters, max_age_days: 0 })).length - matched.length : 0;
       results.push({ company: c.name, total: jobs.length, matched: matched.length, older, fresh });
@@ -68,9 +70,10 @@ results.sort((a, b) => a.company.localeCompare(b.company));
 
 const fresh = results.flatMap((r) => r.fresh);
 const unknown = [...elsewhere].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+if (!results.length) strange = [];
 
 if (args.json) {
-  console.log(JSON.stringify({ date: today(), results: results.map(({ fresh, ...r }) => ({ ...r, new: fresh.length })), new: fresh, unknown_places: unknown.map(([place, postings]) => ({ place, postings })), errors }, null, 2));
+  console.log(JSON.stringify({ date: today(), results: results.map(({ fresh, ...r }) => ({ ...r, new: fresh.length })), new: fresh, unknown_places: unknown.map(([place, postings]) => ({ place, postings })), unknown_filters: strange, errors }, null, 2));
 } else {
   for (const r of results) console.log(`${r.company.padEnd(22)} ${String(r.total).padStart(5)} open  ${String(r.matched).padStart(4)} match  ${String(r.fresh.length).padStart(4)} new${r.older ? `   (${r.older} more, older than ${maxAge} days)` : ''}`);
   for (const e of errors) console.log(`${String(e.company).padEnd(22)} ERROR ${e.error}`);
@@ -81,6 +84,7 @@ if (args.json) {
   if (unknown.length) {
     console.log(`\nLeft out, because this script can't tell where they are: ${unknown.slice(0, 8).map(([p, n]) => `${p} (${n})`).join(', ')}${unknown.length > 8 ? ` and ${unknown.length - 8} more` : ''}. A place the candidate wants goes into \`locations\` by name.`);
   }
+  if (strange.length) console.log(`\nNo posting and no place this script knows is called ${strange.map((l) => `"${l}"`).join(', ')}, as \`locations\` in portals.yml has it: check the spelling, or give its English name.`);
   console.log(`\n${fresh.length} new posting(s)${args['dry-run'] ? ' (dry run, nothing written)' : fresh.length ? ` → ${PATHS.pipeline}` : ''}`);
 }
 
