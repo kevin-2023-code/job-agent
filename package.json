@@ -15,7 +15,7 @@
     "kb": "node bin/job-agent.mjs kb",
     "doctor": "node bin/job-agent.mjs doctor",
     "gen:plugins": "node scripts/gen-plugins.mjs",
-    "test": "node --test && node scripts/gen-plugins.mjs --check",
+    "test": "node --test tests/*.test.mjs && node scripts/gen-plugins.mjs --check",
     "schedule": "node bin/job-agent.mjs schedule",
     "check": "node bin/job-agent.mjs check",
     "discover": "node bin/job-agent.mjs discover",

@@ -328,7 +328,7 @@ test('formatCheck prints the status first and strips nothing it needs', () => {
 
 test('the command answers for every link it is given', () => {
   const ws = mkdtempSync(join(tmpdir(), 'ja-check-'));
-  const fake = 'data:text/javascript,globalThis.fetch=async(u)=>new Response(JSON.stringify({state:"published",title:"Role"}),{status:u.includes("GONE")?404:200,headers:{"content-type":"application/json"}})';
+  const fake = `data:text/javascript,${encodeURIComponent('globalThis.fetch=async(u)=>new Response(JSON.stringify({state:"published",title:"Role"}),{status:u.includes("GONE")?404:200,headers:{"content-type":"application/json"}})')}`;
   const run = (...args) => spawnSync(process.execPath, ['--import', fake, join(PKG_ROOT, 'scripts', 'check.mjs'), ...args], { encoding: 'utf8', cwd: ws, env: { ...process.env, JOB_AGENT_HOME: ws } });
   const [open, gone] = ['https://apply.workable.com/acme/j/A1B2C3D4E5/', 'https://apply.workable.com/acme/j/GONE123456/'];
   assert.equal(run(open).status, EXIT.open);
