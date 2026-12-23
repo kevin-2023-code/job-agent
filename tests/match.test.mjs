@@ -14,6 +14,8 @@ test('a short word is a word of its own, a long one may sit anywhere', () => {
   ]);
   all((t) => hasKeyword(t, 'ML'), [['MLOps Engineer', true], ['HTML Developer', false]]);
   assert.equal(hasKeyword('HTML Engineer', 'ML engineer'), false, 'nor at the start of a phrase');
+  all((t) => hasKeyword(t, 'AI engineer'), [['GenAI Engineer', true], ['OpenAI Engineer', true], ['Email Engineer', false]]);
+  assert.equal(hasKeyword('AutoML Platform Engineer', 'ml platform'), true);
   all((t) => hasKeyword(t, 'eng'), [['Senior Engineer', true], ['Challenge Lead', false]]);
   assert.equal(hasKeyword('Studios Coordinator', 'iOS'), false);
   assert.equal(hasKeyword('高级算法工程师', '工程师'), true);
@@ -54,6 +56,22 @@ test('a place answers to its other names, and a country to its cities and states
     'Austin, TX': [['Austin', true], ['austin tx', true], ['Austin, Texas', true], ['Dallas, TX', false]],
     'Los Angeles': [['LA', true], ['LA, CA', true], ['New Orleans, LA', false]],
     'Bay Area': [['Sunnyvale', true], ['San Diego', false]],
+    'Bosnia and Herzegovina': [['Sarajevo', true], ['Sarajevo, Bosnia and Herzegovina', true]],
+  });
+});
+
+test('a code that is a city as well', () => {
+  placed({
+    'Los Angeles': [['NYC, LA', true], ['New York, San Francisco, LA', true], ['SF / LA', true], ['Hybrid - LA', true], ['Baton Rouge, LA', false], ['Metairie, LA', false]],
+    Louisiana: [['Monroe, LA', true], ['Alexandria, LA', true], ['NYC, LA', false]],
+    'New York, NY': [['NY', true], ['SF/NY', true], ['Remote - USA - NY', true], ['Albany, NY', false]],
+    'Washington, DC': [['DC', true], ['Hybrid, DC', true], ['US-DC-Remote', true]],
+    Pennsylvania: [['US-PA-Malvern', true], ['Remote US PA', true]],
+    Seattle: [['SEA', true], ['SEA, SF, NYC, CHI', true], ['US-SEA', true], ['Sea Point, Cape Town', false]],
+    Chicago: [['US-SF-HQ, US-NYC, US-CHI', true]],
+    Canada: [['TOR', true]],
+    Denver: [['DEN', true], ['Den Haag', false]],
+    Singapore: [['SEA', true], ['SEA, NYC', false], ['APAC', true], ['EMEA', false]], // a city and a country
   });
 });
 
@@ -117,7 +135,10 @@ test('remote in the words boards use, and not when they deny it', () => {
   all(placeIsRemote, [
     ['Remote', true], ['US-Remote', true], ['Work from Home', true], ['WFH', true], ['Telecommute', true], ['Homeoffice möglich', true], ['Télétravail', true],
     ['Teletrabajo', true], ['Praca zdalna', true], ['远程', true], ['フルリモート', true], ['Virtual Location - CA', true], ['Remote, no travel', true],
-    ['Homeoffice - ohne Vorkenntnisse', true],
+    ['Homeoffice - ohne Vorkenntnisse', true], ['US (remotely)', true],
+    // Not for some people or in some places: it is remote for the others.
+    ['Remote (not available in Colorado)', true], ['Remote (not open to CA residents)', true], ['Remote (not eligible for visa sponsorship)', true],
+    ['Remote work not available for this role', false], ['Remote not available at this time', false],
     ['No remote', false], ['Non-remote', false], ['Remote: No', false], ['New York (no remote)', false], ['Homeoffice: nicht möglich', false],
     ['kein Homeoffice', false], ['Remote work is not available', false], ['不支持远程', false], ['Hybrid', false], ['San Francisco, CA', false], ['', false],
   ]);
@@ -174,5 +195,6 @@ test('postings left out because nobody can tell where they are', () => {
   assert.deepEqual(unknownPlaces(jobs, { title_include: ['engineer'], locations: ['Germany'] }), [{ place: 'Entenhausen', postings: 2 }]);
   assert.deepEqual(unknownPlaces(jobs, { locations: ['Berlin', 'Remote, US'] }), [], 'a filter for cities says which');
   assert.deepEqual(unknownPlaces(jobs, { locations: ['Germany', 'Entenhausen'] }), []);
+  assert.deepEqual(unknownPlaces([job('Entenhausen; London, UK'), job('Remote-Friendly (Travel-Required) | London, UK'), job('Hub - London')], { locations: ['Germany'] }), [{ place: 'Entenhausen; London, UK', postings: 1 }], 'one of several');
   assert.deepEqual(unknownPlaces(jobs, {}), []);
 });

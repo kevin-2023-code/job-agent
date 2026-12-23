@@ -37,8 +37,8 @@ export function matchesFilters(job, filters = {}, now = new Date()) {
 }
 
 /**
- * The places of postings that match but for their place, when that is a town this script doesn't
- * know and the filters ask for a state, a country or a region it may lie in: [{ place, postings }].
+ * The places of postings that match but for their place, when one of those is a town this script
+ * doesn't know and the filters ask for a state, a country or a region it may lie in: [{ place, postings }].
  */
 export function unknownPlaces(jobs, filters = {}, now = new Date()) {
   const { locations = [], ...others } = filters;
@@ -46,8 +46,7 @@ export function unknownPlaces(jobs, filters = {}, now = new Date()) {
   if (!(locations ?? []).some(isWide)) return [];
   const count = new Map();
   for (const job of jobs) {
-    const named = readPlaces(job.location);
-    if (!named.length || !named.every((at) => at.unknown)) continue;
+    if (!readPlaces(job.location).some((at) => at.unknown)) continue;
     if (matchesFilters(job, filters, now) || !matchesFilters(job, others, now)) continue;
     count.set(job.location, (count.get(job.location) ?? 0) + 1);
   }

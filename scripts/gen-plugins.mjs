@@ -168,12 +168,14 @@ const CLAUDE_SCRIPTS_SECTION = `## Scripts
 This build of the plugin ships no code and runs none. Where a skill says \`job-agent <command>\`, do that step with your own tools instead:
 
 - \`where\` / \`init\`: the workspace is the current folder if it holds \`profile/\`, else \`~/job-agent\`; create \`profile/\`, \`knowledge/\`, \`data/\`, \`reports/\` and \`output/\` there when they're missing.
-- \`scan\`: fetch the public job-board API of each company in \`portals.yml\` (Greenhouse \`https://boards-api.greenhouse.io/v1/boards/<board>/jobs\`, Lever \`https://api.lever.co/v0/postings/<board>?mode=json\`, Ashby \`https://api.ashbyhq.com/posting-api/job-board/<board>\`), keep the postings that match its filters and that \`data/applications.tsv\` doesn't already hold, and list them.
-- \`check\`: read that one posting from the same public APIs (Greenhouse \`…/boards/<board>/jobs/<id>\`, Lever \`https://api.lever.co/v0/postings/<board>/<id>\`, Ashby: the board above, looking for the id). Only Greenhouse's 404 for the posting means closed. A posting missing from Lever or from the Ashby board can be unlisted and still open to people with its link: open the link to decide. Anything you could not read is unknown, never closed.
+- \`scan\`: fetch the public job-board API of each company in \`portals.yml\` (Greenhouse \`https://boards-api.greenhouse.io/v1/boards/<board>/jobs\`, Lever \`https://api.lever.co/v0/postings/<board>?mode=json\`, Ashby \`https://api.ashbyhq.com/posting-api/job-board/<board>\`, SmartRecruiters \`https://api.smartrecruiters.com/v1/companies/<board>/postings?limit=100\`, Workable \`https://apply.workable.com/api/v1/widget/accounts/<board>\`, Recruitee \`https://<board>.recruitee.com/api/offers/\`), keep the postings that match its filters and that \`data/applications.tsv\` doesn't already hold, and list them.
+- \`check\`: read that one posting from the same public APIs (Greenhouse \`…/boards/<board>/jobs/<id>\`, Lever \`https://api.lever.co/v0/postings/<board>/<id>\`, SmartRecruiters \`…/companies/<board>/postings/<id>\`, Workable \`https://apply.workable.com/api/v2/accounts/<board>/jobs/<code>\`, Ashby and Recruitee: the board above, looking for it). Closed is Greenhouse's or Workable's 404 for the posting, or \`active: false\` on SmartRecruiters. A posting missing from the others can be unlisted and still open to people with its link: open the link to decide. Anything you could not read is unknown, never closed.
 - \`discover\`: try the company's likely board names (lowercase, without Inc, LLC, GmbH or Ltd, joined and hyphenated) on those board APIs, and add the one that answers with its jobs to \`portals.yml\` once the candidate agrees.
 - \`schedule\`: this build sets up no daily run; the candidate starts each run.
 - \`track\`: keep \`data/applications.tsv\` as a tab-separated table with the columns id, date, company, role, status, grade, url, report, next, next_date, notes.
 - \`kb\`: search \`knowledge/\` and \`profile/\` with your own search tools.
+- \`facts\`: before a résumé, letter or answer goes out, look up each figure, date, contact detail, degree, employer, title and skill in it in the candidate's own records, and list the ones no record has.
+- \`doctor\`: say what \`profile/\` still lacks, and whose details it holds when they aren't the candidate's.
 - \`download\`: save the file the link gives in \`output/files/\` with your own tools, or ask the candidate to.
 - \`pdf\`: write the résumé or letter as Markdown in \`output/\` and tell the candidate to print it to PDF from their browser.
 - \`changed\`: compare \`profile/cv.md\` and \`profile/profile.yml\` with what the account already holds.
@@ -202,6 +204,7 @@ const CLAUDE_REWRITES = {
       /Tell them, don't ask: read `settings`[^\n]*\n- Mode \(`agent_mode`\):[^\n]*\n- Who sends \(`apply_by`\):[^\n]*\n- Minimum match score[^\n]*\n<!--local-->\n[^\n]*\n<!--\/local-->\n/,
       'Ask once, with the default in brackets, and save it (on TrueInterview at https://trueinterview.io/agent/start, where they choose it themselves<!--local-->, when connected; locally in the `agent:` block in `profile/profile.yml`<!--/local-->):\n- Mode [pick for my approval]: find and add picks for me to approve (`shortlist`), or only the roles I add (`list_only`).\n- Minimum match score [none] and applications per day [none].\n',
     ],
+    [/\nIn `auto` or `shortlist`, set up the daily run now[^\n]*\n/, ''],
     [/\nOn a chat or desktop agent \(Muse[^\n]*\n/, '\nIn Claude, the candidate always presses the final Submit; the agent fills the form and stops there, whatever `apply_by` says.\n'],
   ],
   'skills/job-scan/SKILL.md': [

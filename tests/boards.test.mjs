@@ -73,17 +73,17 @@ test('SmartRecruiters: every page, countries by name', async () => {
 test('Workable: a role in several places is one posting, under the link the check reads', async () => {
   const x = { title: 'Implementation Engineer', shortcode: 'A1B2C3', shortlink: 'https://apply.workable.com/j/A1B2C3', published_on: '2026-12-05' };
   const { jobs, calls } = await scan('workable', acme, () => json({ name: 'Acme', jobs: [
-    { ...x, city: 'London', country: 'United Kingdom' }, { ...x, city: '', state: '', country: 'Poland' },
+    { ...x, city: 'London', state: 'England', country: 'United Kingdom' }, { ...x, city: '', state: '', country: 'Poland' },
     { title: 'Tech Lead', shortcode: 'D4E5F6', telecommuting: true, published_on: '2026-12-06' },
   ] }));
   assert.deepEqual(calls, ['https://apply.workable.com/api/v1/widget/accounts/acme']);
-  assert.deepEqual(jobs.map((j) => [j.id, j.location, j.remote, j.posted]), [['wk:acme:A1B2C3', 'London, United Kingdom • Poland', false, '2026-12-05'], ['wk:acme:D4E5F6', 'Remote', true, '2026-12-06']]);
+  assert.deepEqual(jobs.map((j) => [j.id, j.location, j.remote, j.posted]), [['wk:acme:A1B2C3', 'London, England, United Kingdom • Poland', false, '2026-12-05'], ['wk:acme:D4E5F6', 'Remote', true, '2026-12-06']]);
   assert.deepEqual(detectPosting(jobs[0].url), { ats: 'workable', board: 'acme', id: 'A1B2C3' });
 });
 
 test('Recruitee: places, dates and pay; the vendor\'s demo posting is not a job', async () => {
   const { jobs, calls } = await scan('recruitee', { name: 'Acme', board: 'Acme' }, () => json({ offers: [
-    { id: 7, slug: 'backend-engineer', title: 'Backend Engineer', location: 'Zürich, Switzerland', locations: [{ name: 'HQ', city: 'Zürich', country: 'Switzerland' }, { name: 'remote in Germany', country: 'Germany' }], remote: false, published_at: '2026-12-01 12:00:00 UTC', careers_url: 'https://acme.recruitee.com/o/backend-engineer', salary: { min: '60000', max: '80000', period: 'year', currency: 'EUR' } },
+    { id: 7, slug: 'backend-engineer', title: 'Backend Engineer', location: 'Zürich, Switzerland', locations: [{ name: 'HQ', city: 'Zürich', country: 'Switzerland' }, { name: 'remote in Germany', country: 'Germany' }], remote: false, published_at: '2026-12-01 12:00:00 UTC', careers_url: 'https://careers.acme.example/o/backend-engineer', salary: { min: '60000', max: '80000', period: 'year', currency: 'EUR' } },
     { id: 8, title: 'Senior Marketer (Sample)', careers_url: 'https://acme.recruitee.com/o/sample' },
   ] }));
   assert.deepEqual(calls, ['https://acme.recruitee.com/api/offers/']);
@@ -100,7 +100,6 @@ test('a board that stumbles is asked once more; one that says no, or answers som
   assert.equal(again.calls.length, 2);
   assert.equal(again.jobs.length, 1);
   await assert.rejects(scan('greenhouse', acme, () => json({}, 404)), (e) => e.status === 404);
-  await assert.rejects(scan('greenhouse', acme, () => json({}, 429, { 'retry-after': '3600' })), /429/, 'a wait of an hour is not worth it');
   await assert.rejects(scan('greenhouse', acme, () => json({ hello: 1 })), /not a job board/);
   await assert.rejects(scan('greenhouse', acme, () => new Response('<html>', { status: 200 })), /not a job board/);
   const hang = (_, __, o) => new Promise((resolve, reject) => {
@@ -108,4 +107,35 @@ test('a board that stumbles is asked once more; one that says no, or answers som
     o.signal.addEventListener('abort', () => { clearTimeout(hold); reject(o.signal.reason); });
   });
   await assert.rejects(scan('greenhouse', acme, hang, { timeoutMs: 20, waitMs: 1 }), /no answer within/);
+});
+
+test('too many requests: waited out in steps, but once a run, and never for an hour', async () => {
+  const limited = (headers) => json({ error: 'slow down' }, 429, headers);
+  const third = await scan('lever', acme, (_, n) => (n < 3 ? limited({ 'retry-after': '0' }) : json([{ id: 'a', text: 'Engineer', hostedUrl: 'https://jobs.lever.co/acme/a' }])));
+  assert.deepEqual([third.calls.length, third.jobs.length], [3, 1]);
+  let asked = 0;
+  const always = () => { asked++; return limited(); };
+  await assert.rejects(scan('ashby', acme, always), (e) => e.status === 429);
+  assert.equal(asked, 4);
+  await assert.rejects(scan('ashby', { name: 'Other', board: 'other' }, always), (e) => e.status === 429);
+  assert.equal(asked, 5, 'the next company on that system is not waited for again');
+  await assert.rejects(scan('smartrecruiters', acme, () => { asked++; return limited({ 'retry-after': '3600' }); }), (e) => e.status === 429);
+  assert.equal(asked, 6);
+});
+
+test('Workable boards are asked one at a time', async () => {
+  const real = globalThis.fetch;
+  let open = 0;
+  let most = 0;
+  globalThis.fetch = async (url) => {
+    most = Math.max(most, ++open);
+    await new Promise((resolve) => { setTimeout(resolve, 5); });
+    open--;
+    return String(url).endsWith('/gone') ? json({}, 404) : json({ jobs: [{ title: 'Engineer', shortcode: 'A1' }] });
+  };
+  try {
+    const r = await Promise.allSettled(['one', 'gone', 'three'].map((board) => FETCHERS.workable({ name: board, board }, { waitMs: 1 })));
+    assert.deepEqual(r.map((x) => x.status), ['fulfilled', 'rejected', 'fulfilled']);
+    assert.equal(most, 1);
+  } finally { globalThis.fetch = real; }
 });

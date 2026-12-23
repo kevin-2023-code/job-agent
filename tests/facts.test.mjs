@@ -48,7 +48,7 @@ const cv = readRecords([CV]);
 test('a CV states nothing its own source does not', () => {
   const r = checkDraft(CV, cv, { now });
   assert.deepEqual([r.missing, r.posting, r.named], [[], [], []]);
-  assert.deepEqual(r.counts, { figure: 7, date: 4, contact: 3, role: 10, skill: 7 });
+  assert.deepEqual(r.counts, { figure: 7, date: 4, contact: 3, degree: 1, role: 9, skill: 7, entry: 0 });
 });
 
 test('a tailored CV: every invention is found, every fair rewording passes', () => {
@@ -72,11 +72,47 @@ test("a letter: figures only the posting has are the employer's, and say so", ()
   const letter = 'Kim Ito · kim@ito.example.org\n\n23 December 2026\n\nDear Dana,\n\nI led a team of four that cut p99 latency to 0.8 s. Your 40M users in 12 countries need that.\nI also saved $200k, and have 5 years of Rust. I can start in February 2027.\n';
   const r = checkDraft(letter, cv, { posting, now });
   assert.deepEqual(said(r.missing), ['$200k']);
-  assert.deepEqual(said(r.posting), ['40M', '12', '5']);
+  assert.deepEqual(said(r.posting), ['40M', '12', '5', 'Rust']);
   // In a CV there is no employer to speak of: the posting's words are not the candidate's.
   const bent = checkDraft(CV.replace('AWS\n', 'AWS, Rust\n').replace('7 years', '5 years'), cv, { posting, now });
   assert.deepEqual(bent.missing.map((x) => [x.text, x.posting]), [['5', true], ['Rust', true]]);
   assert.deepEqual(bent.posting, []);
+});
+
+test('a degree is its level, kind and subject, not the letters', () => {
+  const at = CV.replace('Austin, TX\n', 'Boston, MA\n').replace('0.8 s at', '200 ms at'); // "MA" and "ms" are no degrees
+  const records = readRecords([at]);
+  const degree = (d) => said(checkDraft(at.replace('B.S. Computer Science', d), records, { now }).missing);
+  for (const d of ['Bachelor of Science in Computer Science', 'BSc Computer Science', 'BS, Computer Science', "Bachelor's degree in Computer Science"]) assert.deepEqual(degree(d), [], d);
+  for (const [d, found] of [['Master of Science', 'Master of Science'], ['Master of Arts', 'Master of Arts'], ['M.S. Computer Science', 'M.S. Computer Science'], ['MS in Computer Science', 'MS in Computer Science'], ['B.S. Physics', 'B.S. Physics'], ['B.A. Computer Science', 'B.A. Computer Science'], ['MBA', 'MBA']]) assert.deepEqual(degree(d), [found], d);
+  const other = readRecords(['# M. A. Khan\n\n- MSc, Data Science, ETH Zurich\n- PhD candidate in Biology\n- BA (Hons) Economics, University of Leeds']);
+  assert.deepEqual(missing("I hold a master's degree in Data Science, a B.A. in Economics and am a PhD candidate.\n\nM. A. Khan", other), []);
+  assert.deepEqual(missing('I hold a Ph.D. in Biology and a Master of Arts.', other), ['Ph.D. in Biology', 'Master of Arts'], 'a candidate has none yet, and initials are no degree');
+});
+
+test('a tool under any heading, a word of growth and a comment are looked up too', () => {
+  for (const head of ['Core Competencies', 'Expertise', 'Languages', 'What I work with']) {
+    assert.deepEqual(said(checkDraft(`${CV}\n## ${head}\n\n- Terraform\n- Python\n- Rust and Go\n`, cv, { now }).missing), ['Terraform', 'Rust'], head);
+  }
+  assert.deepEqual(missing(CV.replace('Built Express.js APIs', 'Doubled revenue and halved churn with Express.js APIs'), cv), ['Doubled', 'halved']);
+  assert.deepEqual(missing('Doubled output, twice a week, for half the teams.', readRecords(['Output up 2x.'])), []);
+  const noted = readRecords([`${CV}\n<!-- Do not claim: Rust -->\n`]);
+  assert.deepEqual(missing(CV.replace('Kubernetes, AWS', 'Kubernetes, AWS, Rust'), noted), ['Rust']);
+});
+
+test('names in a letter, and in a CV without headings', () => {
+  const bent = 'Dear Hiring Team,\n\nAs a Staff Engineer at Google I led the Terraform platform. I hold a PhD in Physics from Stanford.\n\nBest regards,\nKim Ito\n';
+  const r = checkDraft(bent, cv, { now });
+  assert.deepEqual([said(r.missing), said(r.named)], [['PhD in Physics'], ['Staff', 'Google', 'Terraform', 'Stanford']]);
+  const posting = readRecords(['Globex plans routes. You will run Terraform and our Ray clusters.']);
+  const own = checkDraft('Dear Globex team,\n\nAt Hikari Data I led a team of 4 on Kafka, and I would bring that to Globex. I have used Terraform for years.', cv, { posting, now });
+  assert.deepEqual([said(own.missing), said(own.posting), said(own.named)], [[], ['Globex', 'Terraform'], []]);
+  // A capital opens every line, so there only the posting's own words are looked for.
+  const opened = CV.replace('- Built Express.js', '- Terraform modules for billing.\n- Built Express.js');
+  assert.deepEqual(said(checkDraft(opened, cv, { now }).named), []);
+  assert.deepEqual(checkDraft(opened, cv, { posting, now }).named.map((x) => [x.text, x.posting]), [['Terraform', true]]);
+  const flat = CV.replace(/^## /gm, '').replace('Kubernetes, AWS', 'Kubernetes, AWS, Rust').replace('Austin, TX ·', 'Staff Engineer · Austin, TX ·');
+  assert.deepEqual([missing(flat, cv), said(checkDraft(flat, cv, { now }).named)], [['Rust'], ['Staff']]);
 });
 
 test('one figure however it is written, two figures never', () => {
@@ -136,7 +172,7 @@ test('job-agent facts: exit code, sources, and never the example person', () => 
   const run = workspace({ 'profile/cv.md': CV, 'profile/stories.md': example('stories.example.md'), 'profile/resumes/old.pdf': '%PDF', 'output/a/cv.md': CV.replace('60% less', '65% less'), 'output/a/ok.md': CV });
   const bad = run('facts.mjs', '~/output/a/cv.md');
   assert.equal(bad.status, 1, bad.stderr);
-  assert.match(bad.stdout, /^output\/a\/cv\.md: 7 figures, 4 dates, 3 contacts, 10 roles, 7 skills$/m);
+  assert.match(bad.stdout, /^output\/a\/cv\.md: 7 figures, 4 dates, 3 contacts, 1 degree, 9 roles, 7 skills$/m);
   assert.match(bad.stdout, /line 14 +"65%" +in: …/);
   assert.match(bad.stdout, /Compared with profile\/cv\.md\. Not read: profile\/resumes\/old\.pdf\./);
   assert.equal(run('facts.mjs', '~/output/a/ok.md').status, 0);

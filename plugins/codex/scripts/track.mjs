@@ -10,11 +10,12 @@
 
 import { parseArgs, parseDate, today } from './lib/paths.mjs';
 import { readTracker, writeTracker, nextId, findRows, stats, STATUSES } from './lib/tracker.mjs';
-import { sameLink, sameRole } from './lib/same-job.mjs';
+import { findJob } from './lib/same-job.mjs';
 
 const [cmd = 'list', ...rest] = process.argv.slice(2);
 const args = parseArgs(rest);
-const rows = readTracker();
+let rows;
+try { rows = readTracker(); } catch (e) { console.error(e.message); process.exit(1); }
 
 function checkStatus(s) {
   if (s && !STATUSES.includes(s)) {
@@ -64,10 +65,14 @@ switch (cmd) {
   }
   case 'add': {
     if (!args.company || !args.role) { console.error('add needs --company and --role'); process.exit(1); }
-    const job = { company: String(args.company), role: String(args.role) };
-    const dup = rows.find((r) => sameLink(r.url, args.url)) ?? rows.find((r) => sameRole(r, job));
-    if (dup && !args.force) {
-      console.error(`Already tracked as #${dup.id} (${dup.status}). Use \`set ${dup.id}\` to update, or --force to add anyway.`);
+    const job = { company: String(args.company), role: String(args.role), url: typeof args.url === 'string' ? args.url : '' };
+    const dup = findJob(rows, job, 'same') ?? findJob(rows, job, 'likely');
+    const twin = dup ? null : findJob(rows, job, 'maybe');
+    if ((dup || twin) && !args.force) {
+      const { id, status, company, role } = dup ?? twin;
+      console.error(dup
+        ? `Already tracked as #${id} (${status}): ${company} — ${role}. Use \`set ${id}\` to update, or --force to add anyway.`
+        : `Maybe tracked already as #${id} (${status}): ${company} — ${role}. The same opening: \`set ${id}\` updates it. Another one: add it with --force.`);
       process.exit(2);
     }
     const row = { id: nextId(rows), date: today(), company: args.company, role: args.role, status: 'evaluated' };

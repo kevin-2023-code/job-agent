@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Find a company's public job board on one of the six systems `job-agent scan` reads and, with
 // --write, add the best one to portals.yml.
-// At most 18 requests per company, each with a deadline; nothing is written without --write.
+// At most 18 boards per company, each request with a deadline; nothing is written without --write.
 //   node scripts/discover.mjs "<Company>" [--slug <board>] [--write] [--json]
 // Exit code: 0 a board found, 1 none found (or the company is on the do-not-apply list, or
 // the write failed), 2 bad usage.
@@ -13,9 +13,10 @@ import { MAX_PROBES, SMALL_BOARD, discoverBoards, entryLine, findInPortals, isSl
 const USAGE = `job-agent discover "<Company>" [--slug <board>] [--write] [--json]
 
 Finds the company's public job board on Greenhouse, Ashby, Lever, Workable, SmartRecruiters or Recruitee
-(at most ${MAX_PROBES} requests) and shows what it lists. --write adds the best board to
+(at most ${MAX_PROBES} boards) and shows what it lists. --write adds the best board to
 portals.yml; --slug <board> tries one board name you found on the careers page.`;
 
+const SYSTEMS = { greenhouse: 'Greenhouse', ashby: 'Ashby', lever: 'Lever', workable: 'Workable', smartrecruiters: 'SmartRecruiters', recruitee: 'Recruitee' };
 const read = (file) => {
   try { return { data: readYaml(file) }; } catch (e) { return { data: null, error: e.message }; }
 };
@@ -70,7 +71,8 @@ async function main(argv) {
     }, null, 2));
   } else {
     const label = (b) => `${b.ats.padEnd(15)} ${b.slug}`;
-    const rows = [`${name}: tried ${found.slugs.join(', ')} on Greenhouse, Ashby, Lever, Workable, SmartRecruiters and Recruitee (${found.tried.length} requests)`, ''];
+    const asked = Object.entries(SYSTEMS).filter(([ats]) => found.tried.some((b) => b.ats === ats)).map(([, system]) => system);
+    const rows = [`${name}: tried ${found.slugs.join(', ')} on ${new Intl.ListFormat('en-GB').format(asked)}`, ''];
     for (const b of found.boards) {
       const match = b.matching === null ? '' : `, ${b.matching} match your filters`;
       rows.push(`  ${label(b)}  ${b.count} open role${b.count === 1 ? '' : 's'}${match}`);

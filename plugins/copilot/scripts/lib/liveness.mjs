@@ -1,12 +1,13 @@
 // Is a posting still open? `job-agent check` asks the ATS's own public API (never the page,
 // never a browser) and answers open, closed or unknown. It is conservative on purpose: a
 // wrong "closed" costs the candidate a real job, a wrong "unknown" costs one more look. So
-// `closed` needs the vendor's own word: the posting endpoint answers 404 or 410, the vendor
-// marks the posting inactive, or the board's complete list no longer has it. Everything
-// short of that is `unknown`, never a guess.
+// `closed` needs the vendor's own word: the posting endpoint answers 404 or 410, or the vendor
+// marks the posting inactive. Everything short of that is `unknown`, never a guess: a posting a
+// board's list leaves out may be unlisted, and open to whoever has its link.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { companyKey } from './discover.mjs';
+import { failure } from './net.mjs';
 
 export const UA = 'job-agent';
 export const EXIT = { open: 0, closed: 1, unknown: 2 };
@@ -123,32 +124,56 @@ const NAMED = [
 ];
 // A parameter that names the posting, one that names the employer on a host many share, and those
 // that only say how someone got there or how to show the page.
-const ID_PARAM = /^(?:job|jobid|job_id|jid|pid|id|req|reqid|req_id|jobreqid|career_job_req_id|requisition|requisitionid|vacancy|vacancyid|position|positionid|posting|postingid|opportunityid|gh_jid)$/i;
-const OWNER_PARAM = /^(?:company|cid|ccid|client|clientid|tenant|org|portal)$/i;
+const ID_PARAM = /^(?:job|jobid|job_id|jid|pid|id|req|reqid|req_id|jobreqid|career_job_req_id|requisition|requisitionid|vacancy|vacancyid|position|positionid|posting|postingid|opening|openingid|opportunityid|gh_jid)$/i;
+const OWNER_PARAM = /^(?:company|cid|ccid|client|clientid|clientkey|tenant|org|portal)$/i;
 const NOISE_PARAM = /^(?:utm_.*|gh_src|[gmtd]clid|gbraid|wbraid|fbclid|msclkid|igshid|mc_[ce]id|_hs(?:enc|mi)|hs.*tracking|trk.*|tracking.*|ref(?:id|errer|erral)?|rltr|source|src|sourceid|lever-(?:source|origin).*|ashby_.*|jobsite|campaign.*|sid|session.*|lang|language|locale|hl|in_iframe|embed|mode|mobile)$/i;
+// Beside an id, how a list was searched or shown, and what an ad network counts.
+const VIEW_PARAM = /^(?:page.*|pg|start|offset|limit|size|rows|sort.*|q|query|keywords?|search.*|loc|location.*|radius|distance|zip.*|lat.*|lng|lon.*|ts|timestamp|t|v|ver|version|cb|step|_.*|rx_.*|jr_id|bid)$/i;
+// "/jobs/4123", "/job/R0012345", a UUID; not a year.
+const PATH_ID = /(?:^|[/_-])(?:(?!(?:19|20)\d\d(?!\d))\d{3,}|(?=[a-z]*\d)(?=\d*[a-z])[a-z\d]{8,})(?=$|[/_.-])/i;
 
-// A link's identity: its posting key when it is an ATS link, else the id its site puts in the
-// link, else host, path and whatever parameters could name the posting. One posting shared from
-// two places is one posting; two postings on one page (`?job=1`, `?job=2`) are two.
-export function linkKey(url) {
+// What a link says: `key`, its identity, and `id`, whether that names one posting. The key is the
+// posting's on an ATS link, else the id its site puts in the link, else host, path and whatever
+// parameters could name the posting. One posting shared from two places is one posting; two
+// postings on one page (`?job=1`, `?job=2`) are two.
+function readLink(url) {
   const key = postingKey(detectPosting(url));
-  if (key) return key;
+  if (key) return { key, id: true, path: '' };
   const u = toUrl(url);
-  if (!u) return String(url ?? '').trim();
+  if (!u) return { key: String(url ?? '').trim(), id: false, path: '' };
   const host = u.hostname.toLowerCase().replace(/^www\./, '').replace(/(?<=\.jobs\.personio)\.de$/, '.com'); // one board, two addresses
   for (const [site, idOf] of NAMED) {
     const id = site.test(host) && idOf(u);
-    if (id) return `${host.replace(/^[a-z]{2}\.(?=linkedin|indeed)/, '')}:${id.toLowerCase()}`;
+    if (id) return { key: `${host.replace(/^[a-z]{2}\.(?=linkedin|indeed)/, '')}:${id.toLowerCase()}`, id: true, path: '' };
   }
   const path = u.pathname.replace(/\/(?:apply|application)?\/*$/, '').replace(/\/+$/, '');
   const all = [...u.searchParams].filter(([, v]) => v !== '');
   const ids = all.filter(([k]) => ID_PARAM.test(k));
   // "?ref=8841" on a page whose path names no posting is the posting's own number.
   const bare = !ids.length && !/\d/.test(path);
-  const kept = ids.length ? all.filter(([k]) => ID_PARAM.test(k) || OWNER_PARAM.test(k)) : all.filter(([k, v]) => !NOISE_PARAM.test(k) || (bare && /^ref$/i.test(k) && /\d/.test(v)));
+  const isRef = ([k, v]) => bare && /^ref$/i.test(k) && /\d/.test(v);
+  const kept = all.filter(([k, v]) => (ids.length
+    ? ID_PARAM.test(k) || OWNER_PARAM.test(k) || (/\d/.test(v) && !NOISE_PARAM.test(k) && !VIEW_PARAM.test(k))
+    : !NOISE_PARAM.test(k) || isRef([k, v])));
   const query = kept.map(([k, v]) => `${k.toLowerCase()}=${v}`).sort().join('&');
   const route = /^#!?\//.test(u.hash) ? u.hash : ''; // a page that keeps its address after the #
-  return host + path + (query ? `?${query}` : '') + route;
+  return { key: host + path + (query ? `?${query}` : '') + route, id: ids.length > 0 || kept.some(isRef) || PATH_ID.test(path + route.slice(1)), path: path + route };
+}
+export const linkKey = (url) => readLink(url).key;
+
+/**
+ * Does the link name one posting, or a page that may hold many, like "acme.com/careers"? An id in it
+ * says so, and so does an address made of the words of every title given.
+ */
+export function namesPosting(url, ...titles) {
+  const { id, path } = readLink(url);
+  if (id) return true;
+  const slug = new Set(titleKey(path).split(' '));
+  return titles.length > 0 && titles.every((title) => {
+    const words = titleKey(title).split(' ');
+    const shared = words.filter((w) => slug.has(w)).length;
+    return shared >= 2 || shared === words.length;
+  });
 }
 
 // The site a link belongs to: a repost is the same site listing the role again under a new
@@ -162,8 +187,7 @@ async function call(url, { timeoutMs = TIMEOUT_MS, redirect = 'error' } = {}) {
     const res = await globalThis.fetch(url, { headers: { 'user-agent': UA, accept: 'application/json' }, redirect, signal: AbortSignal.timeout(timeoutMs) });
     return { res };
   } catch (e) {
-    const timedOut = e?.name === 'TimeoutError' || e?.name === 'AbortError';
-    return { error: timedOut ? `no answer within ${timeoutMs / 1000}s` : `network error (${e?.cause?.code ?? e?.cause?.message ?? e?.message ?? 'failed'})` };
+    return { error: failure(e, timeoutMs) };
   }
 }
 async function readJson(res) {
@@ -463,7 +487,9 @@ export function readHistory({ seen, pipeline } = {}) {
       if (e) entries.push(e);
     }
   }
-  return found ? { keys, entries } : null;
+  // A scan writes both files: one link on one day is one sighting.
+  const sightings = new Map(entries.map((e) => [`${e.link} ${e.date}`, e]));
+  return found ? { keys, entries: [...sightings.values()] } : null;
 }
 
 // How often this company and role were seen before, under which links, and whether that

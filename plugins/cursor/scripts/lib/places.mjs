@@ -11,6 +11,7 @@ const NO_COUNTRY = set(names.NO_COUNTRY);
 const WORD_CODES = set(names.WORD_CODES);
 const NO_PLACE = set(names.NO_PLACE);
 const LONG_CODES = new Map(names.LONG_CODES.match(/\w+\s\w+/g).map((pair) => pair.split(/\s/)));
+const CITY_CODES = new Map(names.CITY_CODES.split(', ').map((pair) => [pair.slice(0, 3), pair.slice(4)]));
 const LOCAL_CODES = new Set(names.LOCAL_CODES.split(/[;\n]/).flatMap((line) => {
   const [country, codes] = line.split(':');
   return codes.trim().split(' ').map((code) => `${country.trim()}-${code}`);
@@ -87,24 +88,40 @@ function tokens(text, capitals) {
   const found = [];
   const masked = text.replace(NAMED, (m) => ` \u0001${found.push(NAMES.get(m.replace(/ ,/g, ''))) - 1} `);
   const isName = (w) => w?.[0] === '\u0001';
+  const nameAt = (w) => (isName(w) ? found[Number(w.slice(1))] : null);
   // A number, or a letter on its own ("1st", "N", "78701"), is no place, but it stands beside one.
   const words = withoutRemote(masked).split(' ').filter(Boolean).map((w) => (w === ',' || isName(w) || (/^\p{L}[^\d]*$/u.test(w) && !/^[a-z]$/.test(w)) ? w : '#'));
   const ends = (w) => w === undefined || w === ',' || w === '#';
+  const isUs = (w) => Boolean(nameAt(w)?.places.some((p) => p.country === 'us' && !p.part));
   // A code is set apart ("Austin, TX 78701") or in capitals ("US-CA-Menlo Park", but not "Val-de-Marne").
   // In a text all of one case it stands beside names only ("austin tx") or ends the text.
   const isCode = (w, i) => {
     const [before, after] = [words[i - 1], words[i + 1]];
     const apart = before !== '#' && ends(before) && ends(after);
     const beside = before !== '#' && (ends(before) || isName(before)) && (ends(after) || isName(after)); // "Cambridge, MA USA"
-    if (WORD_CODES.has(w)) return capitals ? beside && capitals.has(w) : apart && (before === ',' || words.length === 1);
+    if (WORD_CODES.has(w)) return capitals ? (beside || isUs(before)) && capitals.has(w) : apart && (before === ',' || words.length === 1); // "US-PA-Malvern"
     return capitals ? apart || capitals.has(w) : beside || after === undefined;
+  };
+  // Three codes are cities as well. "LA" is Los Angeles alone and after a town that is elsewhere ("NYC,
+  // LA"), and Louisiana after any other; "NY" and "DC" are the cities too when no town stands beside them.
+  const cityOf = (w, i) => {
+    const before = words.slice(0, i).filter((x) => !ends(x) && !NO_PLACE.has(x));
+    const after = words.slice(i + 1);
+    if (w === 'la' && (ends(after[0]) || isName(after[0]) || NO_PLACE.has(after[0]))) {
+      const last = nameAt(before.at(-1));
+      if (!before.length || (last?.cities.size && !any([...last.own, ...last.places], [{ country: 'us', part: 'us-la' }], touches))) return NAMES.get('los angeles');
+    }
+    if ((w === 'ny' || w === 'dc') && before.every(isUs) && after.every((x) => ends(x) || NO_PLACE.has(x) || isUs(x))) return NAMES.get(w === 'ny' ? 'new york' : 'washington dc');
+    return null;
   };
   return words.flatMap((w, i) => {
     if (w === ',' || w === '#') return [];
-    if (isName(w)) return [found[Number(w.slice(1))]];
-    // Louisiana after a town, Los Angeles where a location starts with it.
-    if (w === 'la' && words.slice(0, i).every(ends) && (ends(words[i + 1]) || isName(words[i + 1]) || NO_PLACE.has(words[i + 1]))) return [NAMES.get('los angeles')];
+    if (isName(w)) return [nameAt(w)];
+    const city = cityOf(w, i);
+    if (city) return [city];
     if (isCode(w, i)) {
+      // "SEA" alone may be Southeast Asia as well.
+      if (CITY_CODES.has(w) && (!capitals || capitals.has(w))) return [NAMES.get(CITY_CODES.get(w)), ...(w === 'sea' && words.every((x) => x === w || ends(x) || NO_PLACE.has(x)) ? [NAMES.get('southeast asia')] : [])];
       if (LONG_CODES.has(w)) return [{ places: [{ country: LONG_CODES.get(w) }] }];
       const places = /^[a-z]{2}$/.test(w) ? meanings(w) : [];
       if (places.length) return [{ places, code: w }];
@@ -248,7 +265,8 @@ export function within(at, want) {
   if (want.cities.size || want.rest) {
     if (at.said && want.said && !any(at.places, want.places, touches)) return false; // London, Ontario and London, UK
     if (!want.cities.size) return hasKeyword(at.text, want.rest);
-    return meets(at.cities, want.cities) || any(at.places, want.also, inside);
+    // Singapore is a city and a country: "APAC" is no city's, but it is that country's.
+    return meets(at.cities, want.cities) || any(at.places, want.also, inside) || Boolean(at.area && want.also.some((q) => !q.part && at.area.has(q.country)));
   }
   if (want.area) return at.places.some((p) => want.area.has(p.country)) || Boolean(at.area && overlap(at.area, want.area));
   return any(at.places, want.places, inside) || Boolean(at.area && want.places.some((q) => !q.part && at.area.has(q.country)));

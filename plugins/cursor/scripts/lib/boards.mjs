@@ -2,33 +2,51 @@
 // FETCHERS turn a company from portals.yml into normalized postings:
 // { id, company, title, location, url, posted, remote, salary }
 
+import { failure } from './net.mjs';
 import { isRemote } from './remote.mjs';
 
 const UA = { 'user-agent': 'job-agent (+https://github.com/topics/job-agent)' };
 const TIMEOUT_MS = 30_000; // some boards are one answer of tens of megabytes
-const RETRY = new Set([408, 429, 500, 502, 503, 504]);
+const HICCUP = new Set([408, 500, 502, 503, 504]);
+// "Too many requests" lasts longer than a hiccup (Workable's about twenty seconds), so it is waited
+// out in steps, once a run for each system: these times the usual wait.
+const LIMIT_WAITS = [1, 4, 10];
+const stillLimited = new Set();
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 // One board answer, with a deadline and one more try after a hiccup: a board that hangs or
 // stumbles must not hold up the rest of a daily run.
 async function getJson(url, { timeoutMs = TIMEOUT_MS, waitMs = 1500 } = {}) {
+  const host = new URL(url).hostname;
   for (let attempt = 0; ; attempt++) {
     let err;
-    let wait = waitMs;
+    let after = 0;
     try {
       const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(timeoutMs) });
       if (res.ok) return await res.json();
       err = Object.assign(new Error(`HTTP ${res.status} for ${url}`), { status: res.status });
-      const after = Number(res.headers.get('retry-after'));
-      if (after > 0) wait = after * 1000;
+      after = Number(res.headers.get('retry-after')) || 0;
     } catch (e) {
-      err = e?.name === 'TimeoutError' ? new Error(`no answer within ${timeoutMs / 1000}s from ${url}`) : e;
       if (e instanceof SyntaxError) throw new Error(`an answer that is not a job board from ${url}`);
+      err = Object.assign(new Error(`${failure(e, timeoutMs)} from ${host}`), { host });
     }
-    if (attempt || (err.status && !RETRY.has(err.status)) || wait > 10_000) throw err;
-    await sleep(wait);
+    const limited = err.status === 429;
+    const waits = limited ? (stillLimited.has(host) ? [] : LIMIT_WAITS) : !err.status || HICCUP.has(err.status) ? [1] : [];
+    if (attempt >= waits.length || after > 30) {
+      if (limited) stillLimited.add(host);
+      throw err;
+    }
+    await sleep(Math.max(after * 1000, waits[attempt] * waitMs));
   }
+}
+
+// Workable counts the requests for all its customers' boards together: they go one at a time.
+let queue = Promise.resolve();
+function inTurn(ask) {
+  const turn = queue.then(ask);
+  queue = turn.catch(() => {});
+  return turn;
 }
 
 const iso = (v) => {
@@ -95,6 +113,8 @@ export const BOARDS = {
   lever: {
     prefix: 'lv',
     url: (b) => `https://api.lever.co/v0/postings/${b}?mode=json`,
+    // Its European customers' boards are on a host of their own.
+    elsewhere: (url) => url.replace('api.lever.co', 'api.eu.lever.co'),
     read: (j) => (Array.isArray(j) ? j.map((x) => {
       const title = clean(x?.text);
       const location = places(x?.categories?.allLocations) || clean(x?.categories?.location);
@@ -132,6 +152,7 @@ export const BOARDS = {
   },
   workable: {
     prefix: 'wk',
+    inTurn: true,
     url: (b) => `https://apply.workable.com/api/v1/widget/accounts/${b}`,
     // A role open in several places comes back once per place, under one code: one posting.
     read: (j, board) => {
@@ -141,7 +162,7 @@ export const BOARDS = {
         const code = clean(x?.shortcode) || (/\/j\/([A-Za-z0-9_-]+)/.exec(x?.shortlink ?? x?.url ?? '')?.[1] ?? '');
         if (!code) continue;
         const row = byCode.get(code) ?? { x, code, where: [] };
-        row.where.push(line(x.city || x.state, x.country));
+        row.where.push(line(x.city, x.state, x.country));
         byCode.set(code, row);
       }
       return [...byCode.values()].map(({ x, code, where }) => {
@@ -158,13 +179,15 @@ export const BOARDS = {
     ownHost: true, // each company has its own address, and an unknown one leads to the vendor's site
     url: (b) => `https://${b.toLowerCase()}.recruitee.com/api/offers/`,
     // "(Sample)" is the vendor's own demo posting on an account that never hired through it.
-    read: (j) => (Array.isArray(j?.offers) ? j.offers.filter((x) => !/\(sample\)/i.test(x?.title ?? '')).map((x) => {
+    read: (j, board) => (Array.isArray(j?.offers) ? j.offers.filter((x) => !/\(sample\)/i.test(x?.title ?? '')).map((x) => {
       const title = clean(x?.title);
       const all = arr(x?.locations).map((l) => line(l?.city || l?.name, l?.country));
       const location = (all.length > 1 && places(all)) || clean(x?.location) || line(x?.city, x?.country);
-      const url = https(x?.careers_url) || https(x?.url);
+      const page = https(x?.careers_url) || https(x?.url);
+      const slug = clean(x?.slug) || (/\/o\/([^/?#]+)/.exec(page)?.[1] ?? '');
       return {
-        key: clean(x?.slug) || /\/o\/([^/?#]+)/.exec(url)?.[1] || x?.id, title, location, url, posted: iso(String(x?.published_at ?? '').replace(' UTC', 'Z').replace(' ', 'T')),
+        // The vendor's own address, which leads to the company's: `check` can ask about that one.
+        key: slug || x?.id, title, location, url: slug ? `https://${board.toLowerCase()}.recruitee.com/o/${slug}` : page, posted: iso(String(x?.published_at ?? '').replace(' UTC', 'Z').replace(' ', 'T')),
         remote: isRemote({ workplace: x?.hybrid === true && x?.remote !== true ? 'hybrid' : '', flag: x?.remote, location, title }),
         salary: payRange({ ...x?.salary, per: x?.salary?.period }),
       };
@@ -177,9 +200,8 @@ async function fetchBoard(ats, company, opts) {
   const board = encodeURIComponent(company.board);
   const page = async (offset) => {
     const url = spec.url(board, offset);
-    const answer = await getJson(url, opts).catch((e) => {
-      // Lever keeps its European customers' boards on a host of their own.
-      if (ats === 'lever' && e.status === 404) return getJson(url.replace('api.lever.co', 'api.eu.lever.co'), opts);
+    const answer = await (spec.inTurn ? inTurn(() => getJson(url, opts)) : getJson(url, opts)).catch((e) => {
+      if (spec.elsewhere && e.status === 404) return getJson(spec.elsewhere(url), opts);
       throw e;
     });
     const jobs = spec.read(answer, board);

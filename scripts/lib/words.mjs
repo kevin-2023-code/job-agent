@@ -24,10 +24,12 @@ const splitCase = (s) => String(s ?? '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').
 export function hasKeyword(text, keyword) {
   const k = fold(keyword).trim();
   if (!k) return false;
+  const texts = [fold(text), fold(splitCase(text))]; // "AI engineer" is in "GenAI Engineer"
   const short = /^[a-z0-9+#.]{1,3}(?![a-z0-9+#.])/.exec(k)?.[0];
   if (short !== k) {
-    return (!short && fold(text).includes(k)) || new RegExp(`(?:^|[^a-z0-9])${spaced(k)}`).test(fold(text));
+    const re = new RegExp(`(?:^|[^a-z0-9])${spaced(k)}`);
+    return texts.some((t) => (!short && t.includes(k)) || re.test(t));
   }
   const re = new RegExp(`(?:^|[^a-z0-9])${escape(k)}${k.length === 3 ? '' : 's?(?:[^a-z0-9]|$)'}`);
-  return re.test(fold(text)) || re.test(fold(splitCase(text)));
+  return texts.some((t) => re.test(t));
 }

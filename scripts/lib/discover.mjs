@@ -6,6 +6,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { BOARDS } from './boards.mjs';
 import { matchesFilters } from './match.mjs';
+import { failure } from './net.mjs';
 import { parseYaml } from './yaml-lite.mjs';
 
 export const UA = 'job-agent';
@@ -92,22 +93,28 @@ export function plannedProbes(name, slug) {
   return { slugs, probes: probes.slice(0, MAX_PROBES) };
 }
 
-// One request to one board (its first page, which is enough to show it exists). status: found
-// (open roles), empty (the board exists, lists none), none (no such board), error (no usable answer).
-export async function probeBoard(ats, slug, { timeoutMs, filters, now = new Date() } = {}) {
+// One request to one board (its first page, which is enough to show it exists), and one more where the
+// system keeps some boards on a second host. status: found (open roles), empty (the board exists, lists
+// none), none (no such board), error (no usable answer).
+export async function probeBoard(ats, slug, opts = {}) {
+  const { url, elsewhere } = BOARDS[ats];
+  const first = await probe(ats, slug, url(slug), opts);
+  return first.status === 'none' && elsewhere ? probe(ats, slug, elsewhere(url(slug)), opts) : first;
+}
+
+async function probe(ats, slug, url, { timeoutMs, filters, now = new Date() }) {
   const spec = BOARDS[ats];
-  const base = { ats, slug, url: spec.url(slug), count: 0, matching: null, titles: [] };
+  const base = { ats, slug, url, count: 0, matching: null, titles: [] };
   const ms = timeoutMs ?? (spec.slow ? SLOW_TIMEOUT_MS : TIMEOUT_MS);
   let res;
   try {
     res = await globalThis.fetch(base.url, { headers: { 'user-agent': UA, accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(ms) });
   } catch (e) {
     if (spec.ownHost && e?.cause?.code === 'ENOTFOUND') return { ...base, status: 'none' };
-    const timedOut = e?.name === 'TimeoutError' || e?.name === 'AbortError';
-    return { ...base, status: 'error', error: timedOut ? `no answer within ${Math.round(ms / 1000)}s` : `network error (${e?.cause?.code ?? e?.cause?.message ?? e?.message ?? 'failed'})` };
+    return { ...base, status: 'error', error: failure(e, ms) };
   }
   if (res.status === 404 || res.status === 410 || (spec.ownHost && res.status >= 300 && res.status < 400)) return { ...base, status: 'none' };
-  if (res.status !== 200) return { ...base, status: 'error', error: `HTTP ${res.status}` };
+  if (res.status !== 200) return { ...base, status: 'error', error: res.status === 429 ? 'too many requests just now (HTTP 429)' : `HTTP ${res.status}` };
   let body;
   try { body = await res.json(); } catch { body = undefined; }
   const jobs = spec.read(body, slug);
@@ -119,19 +126,21 @@ export async function probeBoard(ats, slug, { timeoutMs, filters, now = new Date
   return { ...base, status: 'found', count, matching, titles };
 }
 
-// Probe every planned board (a few at a time) and pick the best: the one with the most open
+// Probe the planned boards (a few at a time) and pick the best: the one with the most open
 // roles, ties going to the ATS order above.
 export async function discoverBoards(name, { slug, filters, timeoutMs, now } = {}) {
   const { slugs, probes } = plannedProbes(name, slug);
-  const results = new Array(probes.length);
-  let next = 0;
-  async function worker() {
-    while (next < probes.length) {
-      const i = next++;
-      results[i] = await probeBoard(probes[i].ats, probes[i].slug, { timeoutMs, filters, now });
-    }
+  const answers = new Map();
+  const ask = async (p) => { answers.set(p, await probeBoard(p.ats, p.slug, { timeoutMs, filters, now })); return answers.get(p).status; };
+  const waiting = probes.filter((p) => !BOARDS[p.ats].inTurn);
+  await Promise.all(Array.from({ length: CONCURRENCY }, async () => { while (waiting.length) await ask(waiting.shift()); }));
+  // After a few names it doesn't know, Workable answers nobody for some minutes, a scan of the
+  // boards on file included: guesses go there last, one by one, and only while no board looks theirs.
+  const theirs = () => [...answers.values()].some((r) => r.status === 'found' && r.count > SMALL_BOARD);
+  for (const p of probes.filter((x) => BOARDS[x.ats].inTurn)) {
+    if ((!slug && theirs()) || (await ask(p)) !== 'none') break;
   }
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, probes.length) }, worker));
+  const results = probes.map((p) => answers.get(p)).filter(Boolean);
   const boards = results.filter((r) => r.status === 'found')
     .sort((a, b) => b.count - a.count || ATS_ORDER.indexOf(a.ats) - ATS_ORDER.indexOf(b.ats));
   return {

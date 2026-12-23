@@ -16,8 +16,9 @@ import { readTracker } from './lib/tracker.mjs';
 
 const [cmd = 'list', ...rest] = process.argv.slice(2);
 const args = parseArgs(rest);
-const rows = readList();
 const fail = (msg) => { console.error(msg); process.exit(1); };
+let rows;
+try { rows = readList(); } catch (e) { fail(e.message); }
 
 function show(list) {
   if (!list.length) { console.log('(none)'); return; }
@@ -52,17 +53,18 @@ try {
       });
       if (added || changed) writeList(rows);
       const sent = (r) => `${r.company} — ${r.role}${r.date ? `, applied ${r.date} (tracker #${r.id}, ${r.status})` : ` (#${r.id} on this list, done)`}`;
+      const like = (r) => (r.state === 'open' ? `The same title at this company is on the list already: #${r.id} ${r.company} — ${r.role}` : `This title at this company was applied to before: ${sent(r)}`);
       const said = {
         open: () => `Already on the list as #${row.id}`,
         approved: () => `Already on the list as #${row.id}, waiting for approval: approved now`,
         put_back: () => `Back on the list as #${row.id}: it was skipped before`,
         skipped: () => `Not added: skipped before as #${row.id}. \`job-agent list back ${row.id}\` if the candidate wants it after all.`,
         applied: () => `Not added: an application for this posting went in already: ${sent(row)}.${args.by === 'agent' ? '' : ' --force adds it anyway.'}`,
-        twin: () => `Not added: this title at this company was applied to under another link: ${sent(row)}. Add it with --force once you have checked it is a different opening.`,
+        twin: () => `Not added. ${like(row)}. Add it with --force once you have checked it is a different opening.`,
       };
       console.log(added ? `Added #${row.id}` : said[why]());
-      if (added && twin) console.log(`This title at this company was applied to before: ${sent(twin)}. Check it is a different opening before applying.`);
-      if (row.state) show([row]);
+      if (added && twin) console.log(`${like(twin)}. Check it is a different opening before applying.`);
+      if (row.state && why !== 'twin') show([row]);
       break;
     }
     case 'approve': {

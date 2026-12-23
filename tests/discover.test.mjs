@@ -105,6 +105,29 @@ test('discoverBoards: a timeout or a network error on one board leaves the other
   });
 });
 
+test('discoverBoards: Workable is guessed at last, one name at a time, and not when a board is surely theirs', async () => {
+  const workable = (calls) => calls.map((c) => c.url).filter((u) => u.includes('workable')).map((u) => u.split('/').at(-1));
+  const run = (handler, opts) => withFetch((url) => handler(url) ?? json({}, 404), async (calls) => ({ r: await discoverBoards('Acme Robotics Labs', opts), names: workable(calls), last: calls.at(-1).url }));
+  const roles = (n) => Array.from({ length: n }, (_, i) => ({ title: `Engineer ${i}`, shortcode: `A${i}` }));
+
+  const sure = await run((url) => (url.includes('greenhouse.io/v1/boards/acmerobotics/') ? json({ jobs: roles(6) }) : null));
+  assert.deepEqual([sure.r.best.ats, sure.names], ['greenhouse', []]);
+  const small = await run((url) => (url.includes('greenhouse.io/v1/boards/acmerobotics/') ? json({ jobs: roles(5) }) : url.endsWith('/accounts/acmerobotics') ? json({ jobs: roles(9) }) : null));
+  assert.deepEqual([small.r.best.ats, small.names], ['workable', ['acmeroboticslabs', 'acmerobotics']], 'five roles may be a namesake; the first board found ends the guessing');
+  assert.ok(small.last.includes('workable'));
+  const limited = await run((url) => (url.includes('workable') ? new Response('slow down', { status: 429 }) : null));
+  assert.deepEqual([limited.names, limited.r.errors.map((e) => e.error)], [['acmeroboticslabs'], ['too many requests just now (HTTP 429)']]);
+  const named = await run((url) => (url.includes('greenhouse.io') ? json({ jobs: roles(6) }) : null), { slug: 'acme-eu' });
+  assert.deepEqual(named.names, ['acme-eu'], 'a board name from a job link is asked everywhere');
+});
+
+test('discoverBoards: Lever keeps some boards on a European host', async () => {
+  await withFetch((url) => (url === 'https://api.eu.lever.co/v0/postings/acme?mode=json' ? json([{ text: 'Engineer' }]) : json({}, 404)), async () => {
+    const { best } = await discoverBoards('Acme');
+    assert.deepEqual([best.ats, best.slug, best.count], ['lever', 'acme', 1]);
+  });
+});
+
 test('discoverBoards: nothing answers, nothing found', async () => {
   await withFetch(() => json({}, 404), async () => {
     const r = await discoverBoards('Initech');

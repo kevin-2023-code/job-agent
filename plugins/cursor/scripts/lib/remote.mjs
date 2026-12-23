@@ -5,7 +5,7 @@ import { fold } from './words.mjs';
 // Remote work in the words boards use, folded. "remote" may be part of a longer label
 // ("US-Remote"); the others stand on their own.
 const REMOTE_WORDS = [
-  'work(?:ing)? from (?:home|anywhere)', 'wfh', 'telecommut(?:e|ing)', 'telework(?:ing)?', 'home[- ]?based', 'home[- ]?office',
+  'remotely(?!\\s+(?:operated|piloted|controlled|managed|monitored|sensed|supervised|crewed))', 'work(?:ing)? from (?:home|anywhere)', 'wfh', 'telecommut(?:e|ing)', 'telework(?:ing)?', 'home[- ]?based', 'home[- ]?office',
   'telearbeit', 'mobiles arbeiten', 'ortsunabhangig', 'teletravail', 'a distance', 'teletrabajo', 'teletrabalho', 'a distancia',
   'remot[oa]', 'telelavoro', 'smart working', 'thuiswerk(?:en)?', 'op afstand', 'distansarbete', 'hemarbete', 'pa distans',
   'hjemmekontor', 'fjernarbejde', 'etatyo', 'praca zdalna', 'zdaln(?:ie|a|y)',
@@ -15,9 +15,11 @@ const REMOTE = new RegExp(`remote(?!ly)|(?<![a-z0-9])(?:${REMOTE_WORDS.join('|')
 
 // "No remote", "not a remote role", "kein Homeoffice"; "Remote: no", "Homeoffice nicht möglich".
 // The denial has to be about the word itself: "Homeoffice - ohne Vorkenntnisse" and "Remote,
-// no travel" deny something else.
+// no travel" deny something else, and "Remote (not available in Colorado)" is remote everywhere else.
+const SOMEWHERE = '(?!\\s+(?:in|to|for|from|outside|within)\\s+(?!(?:this|that|these|those|our|now|any|all)(?![a-z])|the\\s+(?:role|position|job|time|moment|first|team|office)))';
 const DENIED_BEFORE = /(?:(?:^|[^a-z0-9])(?:no|not|non|never|without|isn't|kein(?:e|en|er)?|nicht|ohne|pas de|sans|sin|senza|geen|niet|bez|nie)\s*-?\s*(?:(?:a|an|any|fully|full|100 ?%|currently|yet|available for|eligible for|open to|offered as|for)\s+){0,3}|(?:不可|不支持|不接受|不提供|无|無|非)\s*)$/;
-const DENIED_AFTER = /^\s*(?:(?:work|working|role|position|option)\s+){0,2}[-–—:(?]*\s*(?:(?:no|nein|non|nee|nie)\s*(?:$|[),.;|/•·(])|(?:is\s+|are\s+)?(?:not|nicht|niet)\s+(?:currently\s+|yet\s+)?(?:possible|available|offered|eligible|allowed|supported|permitted|considered|accepted|an option|open|moglich|vorgesehen|mogelijk)|unavailable|impossible|不可|なし)/;
+const DENIED_AFTER = new RegExp('^\\s*(?:(?:work|working|role|position|option)\\s+){0,2}[-–—:(?]*\\s*(?:(?:no|nein|non|nee|nie)\\s*(?:$|[),.;|/•·(])'
+  + `|(?:is\\s+|are\\s+)?(?:not|nicht|niet)\\s+(?:currently\\s+|yet\\s+)?(?:possible|available|offered|eligible|allowed|supported|permitted|considered|accepted|an option|open|moglich|vorgesehen|mogelijk)${SOMEWHERE}|unavailable${SOMEWHERE}|impossible|不可|なし)`);
 
 function remoteMentions(text) {
   const t = fold(text);

@@ -24,7 +24,7 @@ us-in indiana: indianapolis, lafayette
 us-ia iowa: des moines
 us-ks kansas: kansas city, wichita, overland park
 us-ky kentucky: louisville, lexington
-us-la louisiana: new orleans, baton rouge, lafayette
+us-la louisiana: new orleans, baton rouge, lafayette, alexandria
 us-me maine: portland
 us-md maryland: baltimore, bethesda, rockville, gaithersburg, annapolis, columbia
 us-ma massachusetts: boston, cambridge, waltham, somerville, burlington, lexington, needham, worcester, framingham
@@ -44,7 +44,7 @@ us-nd north dakota: fargo
 us-oh ohio: columbus, cleveland, cincinnati, dayton, akron
 us-ok oklahoma: oklahoma city, tulsa
 us-or oregon: portland, hillsboro, beaverton
-us-pa pennsylvania: philadelphia, pittsburgh, king of prussia, conshohocken
+us-pa pennsylvania: philadelphia, pittsburgh, king of prussia, conshohocken, malvern
 us-pr puerto rico: san juan
 us-ri rhode island: providence
 us-sc south carolina: charleston, greenville, columbia
@@ -53,7 +53,7 @@ us-tn tennessee: nashville, memphis, knoxville, chattanooga
 us-tx texas: austin, dallas, houston, san antonio, fort worth, plano, irving, arlington, frisco, round rock, southlake, lubbock, el paso
 us-ut utah: salt lake city, lehi, provo, draper, west jordan, south jordan, park city, ogden
 us-vt vermont: burlington
-us-va virginia: arlington, reston, mclean, herndon, richmond, fairfax, alexandria, chantilly, norfolk, virginia beach
+us-va virginia: arlington, reston, mclean, tysons=tysons corner, herndon, richmond, fairfax, alexandria, chantilly, norfolk, virginia beach
 us-wa washington: seattle, bellevue, redmond, kirkland, tacoma, spokane, bothell, bellingham
 us-wv west virginia: charleston
 us-wi wisconsin: madison, milwaukee, green bay
@@ -94,7 +94,7 @@ gr: athens, thessaloniki
 hr: zagreb, rijeka
 si: ljubljana, maribor
 rs: belgrade=beograd, novi sad
-ba bosnia: sarajevo
+ba bosnia=herzegovina: sarajevo
 mk: skopje
 al: tirana
 md: chisinau
@@ -211,6 +211,8 @@ export const NO_COUNTRY = 'an bu cs dd dy eu ez fm fx hv na nh pr qo rh su tp tv
 export const LOCAL_CODES = `it: al ar ca co ct me mi mn mo ms mt or pa ri tn va vt; nl: fl nb nh ut; in: ar ga mn or tn
 br: al ma ms mt pa pe sc; au: nt wa; ch: ar ne; mx: bc co mi mo nl; es: ar ct ga md nc ri; ie: co ky mn mo; ro: ar ct il ms nt
 pl: ma sk; cn: hi nm sc sd; co: dc; ve: dc`;
+// What some boards call a city, always in capitals: "SEA, SF, NYC, CHI".
+export const CITY_CODES = 'sea seattle, chi chicago, atl atlanta, den denver, bos boston, slc salt lake city, lax los angeles, sfo san francisco, ssf san francisco, tor toronto';
 // Codes that are words too: a place only when set apart, "Bangalore, IN".
 export const WORD_CODES = 'am at be hi id in is it la ma me my no ok on or pa so to';
 
@@ -220,4 +222,4 @@ in within from the of or based job jobs work working hybrid on site onsite offic
 other location locations cities countries states flexible eligible ok possible optional preferred available nationwide countrywide
 tbd tba time part contract permanent hq headquarter headquarters metro metropolitan area region greater downtown central north
 south east west northern southern eastern western zone zones timezone timezones hour hours employee employees worker workers resident residents
-candidate candidates city town state campus main head`;
+candidate candidates city town state campus main head travel required offsite hub field corporate`;

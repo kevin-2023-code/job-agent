@@ -73,8 +73,6 @@ Ask once, with the default in brackets, and save it (on TrueInterview at https:/
 - Mode [pick for my approval]: find and add picks for me to approve (`shortlist`), or only the roles I add (`list_only`).
 - Minimum match score [none] and applications per day [none].
 
-In `auto` or `shortlist`, set up the daily run now (`job-run` says how): ask the time [9:00], set it up, and tell them how to change or remove it.
-
 <!--local-->
 In Claude, the candidate always presses the final Submit; the agent fills the form and stops there, whatever `apply_by` says.
 <!--/local-->

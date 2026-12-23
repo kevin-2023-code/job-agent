@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Is every figure, date, contact detail, role and skill in a draft in the candidate's own records?
+// Is every figure, date, contact detail, degree, role, skill and name in a draft in the candidate's own records?
 //   node scripts/facts.mjs <draft.md>… [--source <file>]… [--posting <file>] [--json]
 // Records: profile/cv.md, profile/resumes/, profile/career.md, profile/profile.yml, the settled
 // figures in profile/stories.md, and every --source (the text get_resume gave, saved to a file).
-// It only reads. Exit code: 0 everything has a source, 1 something has none, 2 nothing to compare.
+// It only reads. Exit code: 0 no claim is without a source (names may be listed for a look), 1 some are,
+// 2 nothing to compare.
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
@@ -14,13 +15,16 @@ import { careerRecords, checkDraft, profileRecords, readRecords, storyRecords } 
 const USAGE = `job-agent facts <draft.md>… [--source <file>]… [--posting <file>] [--json]
 
 Is everything a CV, a letter or an answer states in the candidate's own records? Looks up each
-figure, date and contact detail, and in a CV the titles, employers, schools and skills too.
+figure, date, contact detail and degree, the names in the text, and in a CV the titles, employers,
+schools and skills.
 
 Records: profile/cv.md, profile/resumes/, profile/career.md, profile/profile.yml and the settled
 figures in profile/stories.md, plus every --source: the saved résumé's text (get_resume) in a file.
---posting names the job posting's text, so a figure about the employer is told apart.
+--posting names the job posting's text, so what is about the employer is told apart, and a word of
+the posting's that no record has is found wherever it stands.
 
-It never edits. Exit code: 0 everything has a source, 1 something has none, 2 nothing to compare.`;
+It never edits. Exit code: 0 no claim is without a source (names may still be listed for a look),
+1 some are, 2 nothing to compare.`;
 
 const drafts = [];
 const sources = [];
@@ -76,11 +80,14 @@ if (json) console.log(JSON.stringify({ sources: records.map((r) => name(r.file))
 else {
   const list = (rows) => rows.forEach((x) => console.log(`  line ${String(x.line).padEnd(4)} "${x.text}"${x.kind === 'figure' ? '' : ` (${x.kind})`}${x.posting ? ', the posting\'s own' : ''}${x.near === x.text ? '' : `   in: ${excerpt(x)}`}`));
   for (const r of results) {
-    const n = Object.entries(r.counts).filter(([, c]) => c).map(([k, c]) => `${c} ${k}${c === 1 ? '' : 's'}`).join(', ');
-    console.log(`${r.draft}: ${n || 'nothing to look up'}`);
+    const n = Object.entries(r.counts).filter(([, c]) => c).map(([k, c]) => `${c} ${c === 1 ? k : k.replace(/y$/, 'ie')}${c === 1 ? '' : 's'}`).join(', ');
+    console.log(`${r.draft}: ${n || 'no figures, dates or degrees'}`);
     if (r.missing.length) { console.log('No record has:'); list(r.missing); }
     if (r.posting.length) { console.log('Only the posting has (fine about the employer, never about the candidate):'); list(r.posting); }
-    if (r.named.length) { console.log('Named in the text and in no record (keep one only as another word for work a record shows):'); list(r.named); }
+    if (r.named.length) {
+      console.log(`Named in the text and in no record (${r.cv ? '' : "the employer's own names are fine; about the candidate, "}keep one only as another word for work a record shows):`);
+      list(r.named);
+    }
     if (!r.missing.length && !r.posting.length && !r.named.length) console.log('Everything looked up is in the records.');
     console.log('');
   }

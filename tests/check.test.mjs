@@ -341,6 +341,7 @@ test('seen.json: scan keeps who, what, where and when; check reads it without pi
   writeFileSync(path, formatSeen(list));
   assert.deepEqual(readSeen(path), list, 'one entry a line still reads back');
 
+  writeFileSync(join(dir, 'pipeline.md'), '## Scan 2026-11-20\n\n- [ ] **Acme Robotics** — [Sr. Backend Engineer](https://boards.greenhouse.io/acme/jobs/222) · Remote\n'); // the same scan's
   const history = readHistory({ seen: path, pipeline: join(dir, 'pipeline.md') });
   const h = historyFor({ url: 'https://boards.greenhouse.io/acme/jobs/333', key: 'gh:333', ats: 'greenhouse', board: 'acme', title: 'Senior Backend Engineer', company: 'Acme Robotics' }, history, NOW);
   assert.equal(h.sightings, 1);

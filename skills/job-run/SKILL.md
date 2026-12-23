@@ -62,7 +62,7 @@ Read each posting against the chosen résumé and the candidate's targets and de
 
 ## 5. Act by mode
 
-- **`shortlist`:** add each pick with a one-line note in the candidate's language (what fits, any risk): `update_shortlist` with `action: "add"` (connected) or `job-agent list add --by agent --note "…"`.<!--local--> "Not added" means it was applied to or set aside before: leave it, and never use `--force` on a run.<!--/local--> The server refuses past 40 picks waiting or past the daily cap; stop adding when it does. Then apply only to rows that are `approved`.
+- **`shortlist`:** add each pick with a one-line note in the candidate's language (what fits, any risk): `update_shortlist` with `action: "add"` (connected) or `job-agent list add --by agent --note "…"`.<!--local--> "Not added" means it is on the list already, or was applied to or set aside, or may have been: leave it, and never use `--force` on a run.<!--/local--> The server refuses past 40 picks waiting or past the daily cap; stop adding when it does. Then apply only to rows that are `approved`.
 - **`list_only`:** only the list's rows (all of them were added or approved by the candidate). Don't search.
 - **`auto`:** start with the to-apply list: a row with `approved` true that isn't marked could-not-apply is the candidate's own yes. Then apply to every role that passed step 4.
 

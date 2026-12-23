@@ -21,11 +21,14 @@ if (!portals) {
 
 const filters = { ...(portals.filters ?? {}) };
 if (args.days) filters.max_age_days = Number(args.days);
+const maxAge = Number(filters.max_age_days) || 0;
 
-let companies = portals.companies ?? [];
+// `name: 1800` is a number to a YAML reader, and a company may have no name yet.
+let companies = (Array.isArray(portals.companies) ? portals.companies : []).filter((c) => c && typeof c === 'object')
+  .map((c) => ({ ...c, name: String(c.name ?? c.board ?? 'a company without a name'), board: String(c.board ?? '') }));
 if (typeof args.company === 'string') {
   const want = args.company.toLowerCase();
-  companies = companies.filter((c) => c.name?.toLowerCase().includes(want) || c.board?.toLowerCase() === want);
+  companies = companies.filter((c) => c.name.toLowerCase().includes(want) || c.board.toLowerCase() === want);
   if (!companies.length) { console.error(`No company matching "${args.company}" in portals.yml`); process.exit(1); }
 }
 
@@ -33,7 +36,9 @@ let seenList;
 try { seenList = readSeen(PATHS.seen); } catch (e) { console.error(e.message); process.exit(1); }
 const seen = new Set(seenList.map(seenId).filter(Boolean));
 // A role in the tracker or on the to-apply list isn't new, whichever link it was saved under.
-const known = new Set([...readTracker(), ...readList()].map((r) => r.url).filter(Boolean).map(linkKey));
+let onFile;
+try { onFile = [...readTracker(), ...readList()]; } catch (e) { console.error(e.message); process.exit(1); }
+const known = new Set(onFile.map((r) => r.url).filter(Boolean).map(linkKey));
 
 const results = [];
 const errors = [];
@@ -50,9 +55,11 @@ async function worker() {
       const matched = jobs.filter((j) => matchesFilters(j, filters));
       const fresh = matched.filter((j) => args.all || (!seen.has(j.id) && !known.has(linkKey(j.url))));
       for (const { place, postings } of unknownPlaces(jobs, filters)) elsewhere.set(place, (elsewhere.get(place) ?? 0) + postings);
-      results.push({ company: c.name, total: jobs.length, matched: matched.length, fresh });
+      const older = maxAge ? jobs.filter((j) => matchesFilters(j, { ...filters, max_age_days: 0 })).length - matched.length : 0;
+      results.push({ company: c.name, total: jobs.length, matched: matched.length, older, fresh });
     } catch (e) {
-      errors.push({ company: c.name, error: e.status === 404 ? 'board not found (404): check the board name or ATS' : e.message });
+      const why = { 404: 'board not found (404): check the board name or ATS', 429: 'too many requests just now (429): the next scan asks again' };
+      errors.push({ company: c.name, error: why[e.status] ?? e.message, ...(e.host ? { host: e.host } : {}) });
     }
   }
 }
@@ -65,8 +72,10 @@ const unknown = [...elsewhere].sort((a, b) => b[1] - a[1] || a[0].localeCompare(
 if (args.json) {
   console.log(JSON.stringify({ date: today(), results: results.map(({ fresh, ...r }) => ({ ...r, new: fresh.length })), new: fresh, unknown_places: unknown.map(([place, postings]) => ({ place, postings })), errors }, null, 2));
 } else {
-  for (const r of results) console.log(`${r.company.padEnd(22)} ${String(r.total).padStart(5)} open  ${String(r.matched).padStart(4)} match  ${String(r.fresh.length).padStart(4)} new`);
+  for (const r of results) console.log(`${r.company.padEnd(22)} ${String(r.total).padStart(5)} open  ${String(r.matched).padStart(4)} match  ${String(r.fresh.length).padStart(4)} new${r.older ? `   (${r.older} more, older than ${maxAge} days)` : ''}`);
   for (const e of errors) console.log(`${String(e.company).padEnd(22)} ERROR ${e.error}`);
+  const unreached = [...new Set(errors.map((e) => e.host).filter(Boolean))].sort();
+  if (unreached.length) console.log(`\nNot reached: ${unreached.join(', ')}. An agent in the cloud or in a sandbox needs its network settings to allow them.`);
   const empty = results.filter((r) => !r.total).map((r) => r.company);
   if (empty.length) console.log(`\nNothing listed at ${empty.join(', ')}. Not hiring, or moved to another job system: \`job-agent discover "<Company>"\` looks.`);
   if (unknown.length) {
@@ -80,9 +89,12 @@ if (!args['dry-run'] && fresh.length) {
   if (!existsSync(PATHS.pipeline)) {
     writeFileSync(PATHS.pipeline, '# Pipeline\n\nNew postings from `job-agent scan`, one block per scan, newest postings first. Triage with the job-evaluate skill.\n');
   }
+  // The board's words, which can't close the link they stand in and open another.
+  const text = (s) => s.replace(/[[\]<>]/g, (c) => ({ '[': '(', ']': ')', '<': '‹', '>': '›' }[c]));
+  const link = (url) => url.replace(/[()<>[\]]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
   const lines = fresh
     .sort((a, b) => (b.posted || '').localeCompare(a.posted || ''))
-    .map((j) => `- [ ] **${j.company}** — [${j.title}](${j.url}) · ${j.location || 'location n/a'}${j.posted ? ` · posted ${j.posted}` : ''}${j.salary ? ` · ${j.salary}` : ''}`);
+    .map((j) => `- [ ] **${text(j.company)}** — [${text(j.title)}](${link(j.url)}) · ${text(j.location) || 'location n/a'}${j.posted ? ` · posted ${j.posted}` : ''}${j.salary ? ` · ${j.salary}` : ''}`);
   appendFileSync(PATHS.pipeline, `\n## Scan ${today()}\n\n${lines.join('\n')}\n`);
   writeFileSync(PATHS.seen, formatSeen(rememberSeen(seenList, fresh, today())));
 }

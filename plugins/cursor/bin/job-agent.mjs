@@ -20,9 +20,11 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { throughProxy } from '../scripts/lib/net.mjs';
 import { PKG_ROOT, WORKSPACE } from '../scripts/lib/paths.mjs';
 
 const COMMANDS = { changed: 'changed.mjs', install: 'install.mjs', uninstall: 'install.mjs', init: 'setup.mjs', setup: 'setup.mjs', scan: 'scan.mjs', check: 'check.mjs', discover: 'discover.mjs', track: 'track.mjs', list: 'apply-list.mjs', agent: 'agent-setup.mjs', download: 'download.mjs', facts: 'facts.mjs', pdf: 'cv-pdf.mjs', kb: 'kb.mjs', schedule: 'schedule.mjs', doctor: 'doctor.mjs' };
+const WEB = new Set(['scan', 'check', 'discover', 'download']); // the ones that fetch
 // How each command is used. Asking (`--help`) never runs one: `install --help` once installed, and
 // `uninstall --help` removed. check, discover, download and facts print their own.
 const USAGE = {
@@ -107,7 +109,8 @@ if (cmd === '--version' || cmd === '-v' || cmd === 'version') {
 } else if (cmd === 'where') {
   console.log(WORKSPACE);
 } else if (COMMANDS[cmd]) {
-  const r = spawnSync(process.execPath, [join(PKG_ROOT, 'scripts', COMMANDS[cmd]), ...(cmd === 'uninstall' ? ['uninstall'] : []), ...rest], { stdio: 'inherit' });
+  const { args, env } = WEB.has(cmd) ? throughProxy() : { args: [], env: process.env };
+  const r = spawnSync(process.execPath, [...args, join(PKG_ROOT, 'scripts', COMMANDS[cmd]), ...(cmd === 'uninstall' ? ['uninstall'] : []), ...rest], { stdio: 'inherit', env });
   process.exit(r.status ?? 1);
 } else {
   console.log(`job-agent <command>
