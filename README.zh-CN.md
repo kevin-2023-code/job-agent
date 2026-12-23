@@ -68,7 +68,7 @@ agent 会自己判断当前是哪种模式，不会因为没连服务就停下�
 job-agent schedule install --agent claude --time 8:00
 ```
 
-每天到点它会在后台启动你的 agent，带上运行流程，只放行一次运行需要的工具（不会一键全部放行），日志和 agent 的总结写进 `~/job-agent/runs/`。电脑睡眠或关机错过的那次，会在当天晚些时候补跑一次。`job-agent schedule status` 查看下次运行时间和上次结果，`schedule run --now` 立即跑一次，`schedule remove` 取消。每次运行做什么，取决于你在 TrueInterview 上选的投递方式（不连 TrueInterview 时看 `profile/profile.yml` 里的 `agent:`）。
+每天到点它会在后台启动你的 agent，带上运行流程，只放行一次运行需要的工具（TrueInterview、浏览器、工作区里的文件和 `job-agent` 命令，不会一键全部放行），日志和 agent 的总结写进 `~/job-agent/runs/`。电脑睡眠或关机错过的那次，会在当天晚些时候补跑一次。`job-agent schedule status` 查看下次运行时间和上次结果，`schedule run --now` 立即跑一次，`schedule remove` 取消。每次运行做什么，取决于你在 TrueInterview 上选的投递方式（不连 TrueInterview 时看 `profile/profile.yml` 里的 `agent:`）。
 
 ## 更多技能
 
@@ -95,7 +95,7 @@ job-agent schedule install --agent claude --time 8:00
 
 ## 你的文件
 
-都在 `~/job-agent/`：简历、偏好和你定的规则（`profile/`）、知识库（`knowledge/`）、关注的公司（`portals.yml`）、本地投递记录（`data/`）、岗位评估（`reports/`）、生成的简历、答案单和备考计划（`output/`）、每日运行的日志和总结（`runs/`）。
+都在 `~/job-agent/`：简历、偏好和你定的规则（`profile/`）、知识库（`knowledge/`）、关注的公司（`portals.yml`）、本地投递记录（`data/`）、岗位评估（`reports/`）、生成的简历、答案单和备考计划（`output/`，投递要上传的简历存在 `output/files/`）、每日运行的日志和总结（`runs/`）。
 
 `knowledge/` 是越用越值钱的部分：以前的面试笔记、工作成果记录、绩效评价、朋友讲的团队情况。不管哪种模式，回答公司或你个人经历相关的问题前，agent 都会先搜这里。
 

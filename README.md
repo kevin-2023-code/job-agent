@@ -115,7 +115,7 @@ Command-line agents (Claude Code, Codex, Gemini CLI, Copilot CLI, OpenCode, Curs
 job-agent schedule install --agent claude --time 8:00
 ```
 
-Each day at that time it starts your agent without a window, with the run procedure and only the tools a run needs (no blanket approval), and writes the log and the agent's summary to `~/job-agent/runs/`. A run missed while the computer was asleep or off is caught up once, later the same day. `job-agent schedule status` shows the next run and the last result, `schedule run --now` runs it right away, and `schedule remove` takes it off. What each run does is your mode on TrueInterview (or `agent:` in `profile/profile.yml` without it), as above.
+Each day at that time it starts your agent without a window, with the run procedure and only the tools a run needs (TrueInterview, a browser, files in your workspace and the `job-agent` commands; no blanket approval), and writes the log and the agent's summary to `~/job-agent/runs/`. A run missed while the computer was asleep or off is caught up once, later the same day. `job-agent schedule status` shows the next run and the last result, `schedule run --now` runs it right away, and `schedule remove` takes it off. What each run does is your mode on TrueInterview (or `agent:` in `profile/profile.yml` without it), as above.
 
 ## Skills
 
@@ -151,6 +151,7 @@ What the skills talk to, and what goes there:
 | TrueInterview MCP (`https://trueinterview.io/api/mcp`) | Connected mode (the default) | What you ask about (a role, a company, a form), and what you ask it to save: résumé, job-search preferences, application-form answers, notes, tracker updates. Never self-identification answers, ID or card numbers, or passwords. [Privacy policy](https://trueinterview.io/privacy) |
 | Employer application pages (in your agent's browser) | When you ask it to apply, or on a run in a mode that applies | The answers for that form and your résumé file; submitted by your agent only when you've set it to send |
 | Public job-board APIs (Greenhouse, Lever, Ashby, SmartRecruiters; `check` also Workable and Recruitee) | `job-agent scan`, `check`, `discover` | Nothing about you: it reads public postings for the companies in `portals.yml`, one posting's status, or a company's board name |
+| TrueInterview's file links | `job-agent download` | Nothing new: it saves the résumé file a TrueInterview link points to in `output/files/`, for your agent's browser to attach |
 | Your computer's scheduler (launchd, systemd or cron, Task Scheduler) | `job-agent schedule install` | Nothing leaves your computer: one entry that starts your agent at the time you chose |
 | GitHub (raw.githubusercontent.com, npm via npx) | Only when you run the installer | Nothing about you: it downloads job-agent |
 
@@ -192,6 +193,7 @@ The skills run these; so can you (`node ~/.job-agent/bin/job-agent.mjs <command>
 job-agent scan [--company stripe] [--days 7]   # new postings at your companies
 job-agent check '<posting url>'                  # still open? its age, and earlier sightings
 job-agent discover "Acme Robotics" [--write]     # find a company's job board for portals.yml
+job-agent download '<resume_file.url>'           # save the résumé TrueInterview linked, for a form
 job-agent schedule install --agent claude        # a daily run from your computer's scheduler
 job-agent track list | due | stats              # local tracker
 job-agent list | add | approve | skip | back     # local to-apply list

@@ -10,6 +10,7 @@
 //   track     the local application tracker
 //   list      the local to-apply list
 //   agent     setup steps and the setup message for one agent
+//   download  save the résumé file TrueInterview linked, so a browser can attach it
 //   pdf       Markdown CV or letter → HTML + PDF
 //   kb        search or index knowledge/
 //   schedule  run the job search every day with your agent CLI
@@ -19,7 +20,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { PKG_ROOT, WORKSPACE } from '../scripts/lib/paths.mjs';
 
-const COMMANDS = { changed: 'changed.mjs', install: 'install.mjs', uninstall: 'install.mjs', init: 'setup.mjs', setup: 'setup.mjs', scan: 'scan.mjs', check: 'check.mjs', discover: 'discover.mjs', track: 'track.mjs', list: 'apply-list.mjs', agent: 'agent-setup.mjs', pdf: 'cv-pdf.mjs', kb: 'kb.mjs', schedule: 'schedule.mjs', doctor: 'doctor.mjs' };
+const COMMANDS = { changed: 'changed.mjs', install: 'install.mjs', uninstall: 'install.mjs', init: 'setup.mjs', setup: 'setup.mjs', scan: 'scan.mjs', check: 'check.mjs', discover: 'discover.mjs', track: 'track.mjs', list: 'apply-list.mjs', agent: 'agent-setup.mjs', download: 'download.mjs', pdf: 'cv-pdf.mjs', kb: 'kb.mjs', schedule: 'schedule.mjs', doctor: 'doctor.mjs' };
 const [cmd, ...rest] = process.argv.slice(2);
 
 if (cmd === 'where') {
@@ -41,6 +42,7 @@ if (cmd === 'where') {
   track     the local application tracker (list, find, add, set, note, due, stats)
   list      the to-apply list (list, add, approve, done, skip, back, remove)
   agent     setup for one agent: Claude Code, Codex, Copilot, Cursor, Gemini, OpenCode, Muse, Manus, Grok, Qwen, WorkBuddy
+  download  save the résumé file from a TrueInterview link in output/files, for a form
   pdf       Markdown CV or letter → HTML + PDF
   kb        search or index knowledge/
   schedule  the daily run with your agent CLI (install, status, run, remove)

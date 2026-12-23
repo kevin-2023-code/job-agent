@@ -174,6 +174,7 @@ This build of the plugin ships no code and runs none. Where a skill says \`job-a
 - \`schedule\`: this build sets up no daily run; the candidate starts each run.
 - \`track\`: keep \`data/applications.tsv\` as a tab-separated table with the columns id, date, company, role, status, grade, url, report, next, next_date, notes.
 - \`kb\`: search \`knowledge/\` and \`profile/\` with your own search tools.
+- \`download\`: save the file the link gives in \`output/files/\` with your own tools, or ask the candidate to.
 - \`pdf\`: write the résumé or letter as Markdown in \`output/\` and tell the candidate to print it to PDF from their browser.
 - \`changed\`: compare \`profile/cv.md\` and \`profile/profile.yml\` with what the account already holds.
 - \`list\`: keep \`data/apply-list.tsv\` as a tab-separated table with the columns id, added, company, role, url, added_by, note, approved, state, kind, reason; connected, use \`get_shortlist\` and \`update_shortlist\` instead.

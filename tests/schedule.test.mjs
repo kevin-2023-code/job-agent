@@ -1,9 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   AGENT_ORDER, AGENT_RUNNERS, CRON_MARK, LABEL, RUN_PROMPT,
-  codexServers, cronLine, geminiPolicy, isDue, launchdPlist, localDate, mergeCrontab, nextRun, opencodePermission,
-  parseDays, parseTime, systemdUnits, utf16le, windowsTaskXml,
+  codexPlugins, codexServers, cronLine, geminiPolicy, isDue, jobAgentCommands, launchdPlist, launcher, localDate, mergeCrontab, nextRun, opencodePermission,
+  parseDays, parseTime, runPrompt, systemdUnits, utf16le, windowsTaskXml,
 } from '../scripts/lib/schedule.mjs';
 
 const at = (y, mo, d, h, mi) => new Date(y, mo - 1, d, h, mi);
@@ -120,6 +124,60 @@ test('Claude Code: refuses what the allow list does not name, and names only wha
   assert.ok(!allowed.includes('Bash'), 'no bare Bash');
 });
 
+test('Claude Code: the TrueInterview tools are allowed however the server was added', () => {
+  const a = AGENT_RUNNERS.claude.args({ prompt: 'p', jobAgent: '/j.mjs' });
+  const allowed = a[a.indexOf('--allowedTools') + 1].split(',');
+  // Claude Code puts where a server came from into its tools' names: the plugin's own server
+  // and a claude.ai connector were refused on every scheduled run until 0.5.1.
+  const plugin = JSON.parse(readFileSync(new URL('../plugins/claude/.claude-plugin/plugin.json', import.meta.url), 'utf8'));
+  const [server] = Object.keys(plugin.mcpServers);
+  assert.ok(allowed.includes(`mcp__plugin_${plugin.name}_${server}`));
+  assert.ok(allowed.includes('mcp__claude_ai_TrueInterview'));
+  assert.ok(allowed.includes('mcp__plugin_playwright_playwright'));
+  // An allow rule with a wildcard in the server part is ignored, so there must be none.
+  for (const rule of allowed.filter((r) => r.startsWith('mcp__'))) assert.doesNotMatch(rule, /\*/);
+});
+
+test('the job-agent command is allowed in each way an agent writes it', () => {
+  assert.deepEqual(jobAgentCommands('/home/a/.job-agent/bin/job-agent.mjs', '/home/a'), [
+    'job-agent', 'node /home/a/.job-agent/bin/job-agent.mjs', 'node "/home/a/.job-agent/bin/job-agent.mjs"', 'node ~/.job-agent/bin/job-agent.mjs',
+  ]);
+  // Outside the home folder there is no ~ form, and a folder that only starts like it is not it.
+  assert.deepEqual(jobAgentCommands('/home/ab/j.mjs', '/home/a'), ['job-agent', 'node /home/ab/j.mjs', 'node "/home/ab/j.mjs"']);
+  const win = jobAgentCommands('C:\\Users\\Al Bo\\.job-agent\\bin\\job-agent.mjs', 'C:\\Users\\Al Bo');
+  assert.ok(win.includes('node "C:\\Users\\Al Bo\\.job-agent\\bin\\job-agent.mjs"'));
+  assert.ok(win.includes('node "C:/Users/Al Bo/.job-agent/bin/job-agent.mjs"'));
+  assert.ok(win.includes('node ~/.job-agent/bin/job-agent.mjs'));
+});
+
+test('the prompt names the command that saves the résumé, as it is allowed', () => {
+  const jobAgent = '/home/a/.job-agent/bin/job-agent.mjs';
+  for (const named of [true, false]) {
+    assert.ok(runPrompt(jobAgent, named).startsWith(RUN_PROMPT));
+    assert.ok(jobAgentCommands(jobAgent, '/home/a').some((c) => runPrompt(jobAgent, named).includes(` ${c} download '`)));
+  }
+  assert.match(runPrompt('/Users/Al Bo/j.mjs'), /node "\/Users\/Al Bo\/j\.mjs" download/);
+  // Typed into a shell on every OS: plain letters only.
+  assert.match(runPrompt(jobAgent, true), /^[\x20-\x7e]+$/);
+});
+
+test('Copilot CLI: only the job-agent command is allowed in the shell where it has a name of its own', () => {
+  const shell = (a) => a.filter((x) => x.startsWith('shell('));
+  assert.deepEqual(shell(AGENT_RUNNERS.copilot.args({ prompt: 'p', launcher: true })), ['shell(job-agent:*)']);
+  // Windows has no launcher, and Copilot matches a rule to the command's name alone.
+  assert.deepEqual(shell(AGENT_RUNNERS.copilot.args({ prompt: 'p' })), ['shell(node:*)']);
+});
+
+test('the launcher starts job-agent with the arguments as they were typed', { skip: process.platform === 'win32' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "job-agent it's "));
+  const script = join(dir, 'echo.mjs');
+  writeFileSync(script, 'console.log(JSON.stringify(process.argv.slice(2)))');
+  writeFileSync(join(dir, 'job-agent'), launcher(process.execPath, script), { mode: 0o755 });
+  const typed = ['download', 'https://x.supabase.co/a.pdf?token=t&download=Ana Diaz.pdf', '$HOME'];
+  const r = spawnSync(join(dir, 'job-agent'), typed, { encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(r.stdout), typed);
+});
+
 test('Codex: approves tool calls only for the TrueInterview and browser servers it has configured', () => {
   assert.deepEqual(codexServers('model = "x"\n[mcp_servers.trueinterview]\nurl = "u"\n[mcp_servers."playwright"]\ncommand = "npx"\n[mcp_servers.github]\n'), ['trueinterview', 'playwright', 'github']);
   const a = AGENT_RUNNERS.codex.args({ prompt: 'p', workspace: '/w', summaryFile: '/s.md', servers: ['trueinterview', 'github'] }).join(' ');
@@ -129,10 +187,25 @@ test('Codex: approves tool calls only for the TrueInterview and browser servers 
   assert.match(a, /-s workspace-write/);
 });
 
+test('Codex: the Job Agent plugin brings its server under the plugin id, so the approval goes there', () => {
+  const toml = 'model = "x"\n[plugins."job-agent@job-agent"]\nenabled = true\n\n[plugins."other@market"]\nenabled = true\n[plugins."job-agent@job-agent".mcp_servers.trueinterview]\nenabled = true\n';
+  assert.deepEqual(codexPlugins(toml), ['job-agent@job-agent', 'other@market']);
+  assert.deepEqual(codexPlugins('[mcp_servers.trueinterview]\n'), []);
+  const a = AGENT_RUNNERS.codex.args({ prompt: 'p', workspace: '/w', summaryFile: '/s.md', servers: [], plugins: codexPlugins(toml) });
+  // Bare id: Codex splits the key on every dot and would keep quotes as part of the name.
+  assert.ok(a.includes('plugins.job-agent@job-agent.mcp_servers.trueinterview.default_tools_approval_mode="approve"'));
+  assert.doesNotMatch(a.join(' '), /other@market/);
+});
+
 test('Gemini policy allows the named servers; OpenCode refuses questions and narrows the shell', () => {
   const policy = geminiPolicy(['trueinterview', 'playwright']);
   assert.equal((policy.match(/\[\[rule\]\]/g) ?? []).length, 2);
-  assert.match(policy, /mcpName = "trueinterview"\ndecision = "allow"/);
+  assert.match(policy, /mcpName = "trueinterview"\ntoolName = "\*"\ndecision = "allow"/);
+  // Gemini CLI drops the whole file when one rule has no toolName.
+  for (const rule of geminiPolicy(['trueinterview', 'playwright'], ['node /j.mjs']).split('[[rule]]').slice(1)) assert.match(rule, /^toolName = /m);
+  // The job-agent commands too (a headless Gemini run refuses every other shell command).
+  const withShell = geminiPolicy(['trueinterview'], ['node /j.mjs', 'node "C:\\j.mjs"']);
+  assert.match(withShell, /toolName = "run_shell_command"\ncommandPrefix = \["node \/j\.mjs", "node \\"C:\\\\j\.mjs\\""\]\ndecision = "allow"/);
   const perm = JSON.parse(opencodePermission('/home/a/.job-agent/bin/job-agent.mjs'));
   assert.equal(perm.question, 'deny');
   assert.equal(perm.bash['*'], 'deny');

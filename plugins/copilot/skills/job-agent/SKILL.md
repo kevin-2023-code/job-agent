@@ -133,7 +133,7 @@ Local files live in one folder, the workspace. `job-agent where` prints it: the 
 
 ## Running the scripts
 
-`job-agent <command>` means: `node <root>/bin/job-agent.mjs <command>`, where `<root>` is the job-agent folder: two levels above any `skills/<name>/SKILL.md` when that folder holds `bin/job-agent.mjs`, otherwise `~/.job-agent` (where `job-agent install` puts it). If you can't find it, `npx -y github:kevin-2023-code/job-agent <command>` works anywhere with Node 18+. Commands: `install`, `where`, `init`, `changed`, `scan`, `check`, `discover`, `track`, `list`, `agent`, `pdf`, `kb`, `schedule`, `doctor`. `job-agent schedule install --agent <cli> --time <HH:MM>` runs `job-run` once a day with the candidate's agent CLI from the computer's own scheduler (launchd, a systemd timer or cron, Task Scheduler); `schedule status` shows it, `schedule remove` deletes it.
+`job-agent <command>` means: `node <root>/bin/job-agent.mjs <command>`, where `<root>` is the job-agent folder: two levels above any `skills/<name>/SKILL.md` when that folder holds `bin/job-agent.mjs`, otherwise `~/.job-agent` (where `job-agent install` puts it). If you can't find it, `npx -y github:kevin-2023-code/job-agent <command>` works anywhere with Node 18+. Commands: `install`, `where`, `init`, `changed`, `scan`, `check`, `discover`, `track`, `list`, `agent`, `download`, `pdf`, `kb`, `schedule`, `doctor`. `job-agent schedule install --agent <cli> --time <HH:MM>` runs `job-run` once a day with the candidate's agent CLI from the computer's own scheduler (launchd, a systemd timer or cron, Task Scheduler); `schedule status` shows it, `schedule remove` deletes it.
 
 ## Skills
 

@@ -43,7 +43,7 @@ npx -y github:kevin-2023-code/job-agent schedule install --agent gemini --time 9
 
 Or say "run my job search every day at 9" and Gemini CLI sets it up. It registers one daily run with your computer's own scheduler (launchd on a Mac, a systemd timer or cron on Linux, Task Scheduler on Windows). Each run starts Gemini CLI without a window, allows only the tools a run needs (TrueInterview, a browser, your workspace's files and the job-agent commands), stops after two hours, and leaves its log and summary in `runs/` in your workspace. A run missed while the computer slept catches up later that day; the computer has to be on and you signed in to it. `schedule status` shows it, `schedule run --now` tries it once, `schedule remove` deletes it.
 
-Setting up the daily run also writes a policy file, `~/.gemini/policies/job-agent.toml`, that lets the run use the TrueInterview and browser tools and nothing that changes your files outside the workspace. Removing the schedule removes it.
+Setting up the daily run also writes a policy file, `~/.gemini/policies/job-agent.toml`, that lets the run use the TrueInterview and browser tools and the job-agent commands without asking, and no other shell command. Removing the schedule removes it.
 
 ## 5. Choose how it works
 

@@ -17,7 +17,8 @@
       },
       "runPrompt": "Run my job search now.",
       "note": "Runs when you ask, or every day on your computer (step 4). It applies with a Playwright MCP server or Claude in Chrome (start it with `claude --chrome`); Chrome uploads files up to 10 MB. For the daily run, a Playwright MCP server is the dependable choice, since it needs no Chrome window. Allow the browser on the job sites so it doesn't stop to ask on each one.",
-      "scheduleAgent": "claude"
+      "scheduleAgent": "claude",
+      "scheduleNote": "Only the Job Agent plugin installed? It prepares applications and always stops before Submit. For daily runs that send them when your settings say so, run step 1 too."
     },
     {
       "id": "codex",
@@ -88,7 +89,7 @@
       "runPrompt": "Run my job search now.",
       "note": "Runs when you ask, or every day on your computer (step 4). Applying needs a browser MCP (see docs/browser.md); without one it gets each role ready and you submit it.",
       "scheduleAgent": "gemini",
-      "scheduleNote": "Setting up the daily run also writes a policy file, `~/.gemini/policies/job-agent.toml`, that lets the run use the TrueInterview and browser tools and nothing that changes your files outside the workspace. Removing the schedule removes it."
+      "scheduleNote": "Setting up the daily run also writes a policy file, `~/.gemini/policies/job-agent.toml`, that lets the run use the TrueInterview and browser tools and the job-agent commands without asking, and no other shell command. Removing the schedule removes it."
     },
     {
       "id": "opencode",
