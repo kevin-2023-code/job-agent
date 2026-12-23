@@ -118,7 +118,7 @@ A failed read is not an empty answer. Say it could not be read and retry once. N
 
 ## The workspace
 
-Local files live in one folder, the workspace. `job-agent where` prints it: the current folder if it holds `profile/` or `portals.yml`, else `$JOB_AGENT_HOME`, else `~/job-agent`. `job-agent init` creates it.
+Local files live in one folder, the workspace. `job-agent where` prints it: `$JOB_AGENT_HOME` when that is set, else the current folder if it holds `profile/` or `portals.yml`, else `~/job-agent`. `job-agent init` creates it.
 
 | Path | What |
 | --- | --- |

@@ -119,7 +119,7 @@ A failed read is not an empty answer. Say it could not be read and retry once. N
 
 ## The workspace
 
-Local files live in one folder, the workspace. `job-agent where` prints it: the current folder if it holds `profile/` or `portals.yml`, else `$JOB_AGENT_HOME`, else `~/job-agent`. `job-agent init` creates it.
+Local files live in one folder, the workspace. `job-agent where` prints it: `$JOB_AGENT_HOME` when that is set, else the current folder if it holds `profile/` or `portals.yml`, else `~/job-agent`. `job-agent init` creates it.
 
 | Path | What |
 | --- | --- |
@@ -134,7 +134,7 @@ Local files live in one folder, the workspace. `job-agent where` prints it: the 
 
 ## Running the scripts
 
-`job-agent <command>` means: `node <root>/bin/job-agent.mjs <command>`, where `<root>` is the job-agent folder: two levels above any `skills/<name>/SKILL.md` when that folder holds `bin/job-agent.mjs`, otherwise `~/.job-agent` (where `job-agent install` puts it). If you can't find it, `npx -y github:kevin-2023-code/job-agent <command>` works anywhere with Node 18+. Commands: `install`, `where`, `init`, `changed`, `scan`, `check`, `discover`, `track`, `list`, `agent`, `download`, `facts`, `pdf`, `kb`, `schedule`, `doctor`. `job-agent schedule install --agent <cli> --time <HH:MM>` runs `job-run` once a day with the candidate's agent CLI from the computer's own scheduler (launchd, a systemd timer or cron, Task Scheduler); `schedule status` shows it, `schedule remove` deletes it.
+`job-agent <command>` means: `node <root>/bin/job-agent.mjs <command>`, where `<root>` is the job-agent folder: two levels above any `skills/<name>/SKILL.md` when that folder holds `bin/job-agent.mjs`, otherwise `~/.job-agent` (where `job-agent install` puts it). If you can't find it, `npx -y github:kevin-2023-code/job-agent <command>` works anywhere with Node 18+. Commands: `install`, `where`, `init`, `changed`, `scan`, `check`, `discover`, `track`, `list`, `agent`, `download`, `facts`, `pdf`, `kb`, `schedule`, `doctor`. `job-agent schedule install --agent <cli> --time <HH:MM>` runs `job-run` once a day with the candidate's agent CLI from the computer's own scheduler (launchd, a systemd timer or cron, Task Scheduler); `schedule status` shows it, `schedule remove` deletes it. `job-agent <command> --help` says how a command is used, and runs nothing.
 
 ## Skills
 

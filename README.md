@@ -149,7 +149,7 @@ What the skills talk to, and what goes there:
 | Service | When | What is sent |
 | --- | --- | --- |
 | TrueInterview MCP (`https://trueinterview.io/api/mcp`) | Connected mode (the default) | What you ask about (a role, a company, a form), and what you ask it to save: résumé, job-search preferences, application-form answers, notes, tracker updates. Never self-identification answers, ID or card numbers, or passwords. [Privacy policy](https://trueinterview.io/privacy) |
-| Employer application pages (in your agent's browser) | When you ask it to apply, or on a run in a mode that applies | The answers for that form and your résumé file; submitted by your agent only when you've set it to send |
+| Employer application pages (in your agent's browser) | When you ask it to apply, or on a run in a mode that applies | The answers for that form and your résumé file. Connected, your agent submits it unless you set it to stop at Submit; without TrueInterview it stops there unless you set it to send |
 | Public job-board APIs (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee) | `job-agent scan`, `check`, `discover` | Nothing about you: it reads public postings for the companies in `portals.yml`, one posting's status, or a company's board name |
 | TrueInterview's file links | `job-agent download` | Nothing new: it saves the résumé file a TrueInterview link points to in `output/files/`, for your agent's browser to attach |
 | Your computer's scheduler (launchd, systemd or cron, Task Scheduler) | `job-agent schedule install` | Nothing leaves your computer: one entry that starts your agent at the time you chose |
@@ -164,9 +164,10 @@ Your `knowledge/` folder, reports, stories and local files are never uploaded by
 ## What it won't do
 
 - Invent anything about you. `job-agent facts` lists what a draft says that your files don't.
-- Press the final Submit unless you've set your agent to send applications. Send an email or message anyone: it drafts; you send.
+- Go against your setting for who presses Submit. Connected to TrueInterview your agent does, by default, up to your daily limit, and you can switch that to stopping there for you; without TrueInterview it stops until you say otherwise.
+- Send an email or message anyone: it drafts; you send.
 - Sign in for you, create accounts, handle passwords, or solve CAPTCHAs.
-- Answer self-identification questions unless you've told it to decline them.
+- Answer self-identification questions. It picks the form's "decline to answer" when that is your setting (the default on TrueInterview), and leaves them to you otherwise.
 
 Filling forms needs a browser tool in your agent; [`docs/browser.md`](docs/browser.md) has a one-line setup for each. Without one, you get an answer sheet to paste from.
 

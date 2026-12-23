@@ -18,13 +18,93 @@
 //   doctor    check the setup
 
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PKG_ROOT, WORKSPACE } from '../scripts/lib/paths.mjs';
 
 const COMMANDS = { changed: 'changed.mjs', install: 'install.mjs', uninstall: 'install.mjs', init: 'setup.mjs', setup: 'setup.mjs', scan: 'scan.mjs', check: 'check.mjs', discover: 'discover.mjs', track: 'track.mjs', list: 'apply-list.mjs', agent: 'agent-setup.mjs', download: 'download.mjs', facts: 'facts.mjs', pdf: 'cv-pdf.mjs', kb: 'kb.mjs', schedule: 'schedule.mjs', doctor: 'doctor.mjs' };
-const [cmd, ...rest] = process.argv.slice(2);
+// How each command is used. Asking (`--help`) never runs one: `install --help` once installed, and
+// `uninstall --help` removed. check, discover, download and facts print their own.
+const USAGE = {
+  install: `job-agent install [--agents claude,codex,...] [--local] [--no-login] [--schedule 9:00] [--dry-run]
 
-if (cmd === 'where') {
+Sets up every agent found on this computer: the skills, the TrueInterview connection and its sign-in.
+  --agents     only these agents
+  --local      the skills only, without TrueInterview
+  --no-login   leave the sign-in for later
+  --schedule   also set up the daily run, at this time
+  --dry-run    say what it would do and change nothing`,
+  uninstall: `job-agent uninstall [--agents claude,codex,...] [--dry-run]
+
+Removes what install added, the daily run too. Your workspace stays.`,
+  where: `job-agent where
+
+Prints the workspace folder: $JOB_AGENT_HOME when that is set, else this folder when it holds profile/ or portals.yml, else ~/job-agent.`,
+  init: `job-agent init
+
+Creates the workspace from the examples. A file that is there already is never overwritten.`,
+  changed: `job-agent changed [--json]
+job-agent changed --mark [cv | profile]
+
+Lists the local profile files changed since their last upload to TrueInterview, with the tool that uploads each.
+--mark records them as uploaded.`,
+  scan: `job-agent scan [--company <name>] [--days <n>] [--all] [--json] [--dry-run]
+
+Reads the public job boards of the companies in portals.yml and adds new postings that match its filters to data/pipeline.md.
+  --company   only this company
+  --days      only postings from the last n days
+  --all       postings seen before as well
+  --dry-run   show them and write nothing`,
+  track: `job-agent track <command>: the local application tracker
+
+  list [--status s] [--company c]
+  find <text>
+  add --company C --role R [--url U] [--status s] [--grade G] [--report path] [--next text] [--next-date d] [--notes text]
+  set <id> [--status s] [--grade G] [--url U] [--report path] [--next text] [--next-date d] [--date d]
+  note <id> <text>
+  due
+  stats [--json]`,
+  list: `job-agent list [<command>]: the local to-apply list
+
+  list [--all]                          the open rows (--all: done and skipped too)
+  add --company C --role R [--url U] [--by candidate|agent] [--note text] [--force]
+  approve <id> | approve --all          say yes to an agent's pick, or to every one waiting
+  done <id>                             applied to: it leaves the list
+  skip <id> --kind K [--note text]      not applied to; K is sign_in, not_a_fit, required_question, closed or other
+  back <id>                             put a skipped row back
+  remove <id>`,
+  agent: `job-agent agent                               the agents it knows
+job-agent agent <id> [--time 8:00am]          the setup steps for one, with the message a chat agent needs
+job-agent agent <id> --message                only that message`,
+  pdf: `job-agent pdf <file.md> [--out file.pdf] [--letter] [--html-only]
+
+Makes a PDF of a CV or letter written in Markdown. Without a browser to print with, it leaves the HTML page.`,
+  kb: `job-agent kb search <words...> [--limit n]      the files in knowledge/ and profile/ that hold them
+job-agent kb index                              write knowledge/INDEX.md`,
+  schedule: `job-agent schedule install [--agent claude|codex|gemini|copilot|opencode|cursor] [--time 9:00]
+                           [--days daily|weekdays] [--max-minutes 120] [--dry-run]
+job-agent schedule status
+job-agent schedule run --now       run it once, right away
+job-agent schedule remove [--dry-run]
+
+Runs your job search once a day with your own agent, from this computer's scheduler.`,
+  doctor: `job-agent doctor
+
+Checks the setup and says what to fix. It changes nothing.`,
+};
+USAGE.setup = USAGE.init;
+
+const [first, ...rest] = process.argv.slice(2);
+const asking = first === 'help' || first === '--help' || first === '-h';
+const cmd = asking ? rest[0] : first;
+
+if (cmd === '--version' || cmd === '-v' || cmd === 'version') {
+  console.log(JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf8')).version);
+} else if (USAGE[cmd] && (asking || rest.includes('--help') || rest.includes('-h'))) {
+  console.log(USAGE[cmd]);
+} else if (asking && COMMANDS[cmd]) {
+  process.exit(spawnSync(process.execPath, [join(PKG_ROOT, 'scripts', COMMANDS[cmd]), '--help'], { stdio: 'inherit' }).status ?? 1);
+} else if (cmd === 'where') {
   console.log(WORKSPACE);
 } else if (COMMANDS[cmd]) {
   const r = spawnSync(process.execPath, [join(PKG_ROOT, 'scripts', COMMANDS[cmd]), ...(cmd === 'uninstall' ? ['uninstall'] : []), ...rest], { stdio: 'inherit' });
@@ -48,6 +128,8 @@ if (cmd === 'where') {
   pdf       Markdown CV or letter → HTML + PDF
   kb        search or index knowledge/
   schedule  the daily run with your agent CLI (install, status, run, remove)
-  doctor    check the setup`);
-  process.exit(cmd && cmd !== 'help' && cmd !== '--help' ? 1 : 0);
+  doctor    check the setup
+
+job-agent <command> --help says how one is used.`);
+  process.exit(cmd ? 1 : 0);
 }
