@@ -121,7 +121,7 @@ if (cmd === '--version' || cmd === '-v' || cmd === 'version') {
   changed   local profile files not yet uploaded to TrueInterview
   init      create the workspace from the examples (never overwrites)
   scan      new postings at the companies in portals.yml
-  check     is a posting still open: job-agent check <url> (public ATS APIs only)
+  check     is a posting still open: job-agent check <url>… (public ATS APIs only)
   discover  find a company's job board: job-agent discover "<Company>" [--write]
   track     the local application tracker (list, find, add, set, note, due, stats)
   list      the to-apply list (list, add, approve, done, skip, back, remove)

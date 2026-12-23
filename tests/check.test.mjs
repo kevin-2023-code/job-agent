@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   EXIT, aggregatorOf, checkPosting, detectPosting, formatCheck, historyFor, historyLine, linkKey, readHistory, titleKey, withHistory,
 } from '../scripts/lib/liveness.mjs';
+import { PKG_ROOT } from '../scripts/lib/paths.mjs';
 import { formatSeen, readSeen, rememberSeen, seenId } from '../scripts/lib/seen.mjs';
 
 const NOW = new Date('2026-12-08T12:00:00Z');
@@ -322,6 +324,19 @@ test('formatCheck prints the status first and strips nothing it needs', () => {
   assert.match(text, /^OPEN · Designer · Acme/);
   assert.match(text, /68 days ago, older than your scan's 30-day limit/);
   assert.match(text, /no history/);
+});
+
+test('the command answers for every link it is given', () => {
+  const ws = mkdtempSync(join(tmpdir(), 'ja-check-'));
+  const fake = 'data:text/javascript,globalThis.fetch=async(u)=>new Response(JSON.stringify({state:"published",title:"Role"}),{status:u.includes("GONE")?404:200,headers:{"content-type":"application/json"}})';
+  const run = (...args) => spawnSync(process.execPath, ['--import', fake, join(PKG_ROOT, 'scripts', 'check.mjs'), ...args], { encoding: 'utf8', cwd: ws, env: { ...process.env, JOB_AGENT_HOME: ws } });
+  const [open, gone] = ['https://apply.workable.com/acme/j/A1B2C3D4E5/', 'https://apply.workable.com/acme/j/GONE123456/'];
+  assert.equal(run(open).status, EXIT.open);
+  const both = run(open, gone);
+  assert.equal(both.status, EXIT.closed, 'one closed link among them shows in the exit code');
+  assert.match(both.stdout, /^https:\S+A1B2C3D4E5\/\nOPEN · Role[^]*\n\nhttps:\S+GONE123456\/\nCLOSED/);
+  assert.deepEqual(JSON.parse(run('--json', open, gone).stdout).map((r) => r.status), ['open', 'closed']);
+  assert.equal(JSON.parse(run(open, '--json').stdout).status, 'open', 'one link, one object');
 });
 
 test('seen.json: scan keeps who, what, where and when; check reads it without pipeline.md', () => {

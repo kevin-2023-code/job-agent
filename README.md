@@ -192,7 +192,7 @@ The skills run these; so can you (`node ~/.job-agent/bin/job-agent.mjs <command>
 
 ```bash
 job-agent scan [--company stripe] [--days 7]   # new postings at your companies
-job-agent check '<posting url>'                  # still open? its age, and earlier sightings
+job-agent check '<posting url>'…                 # still open? its age, and earlier sightings
 job-agent discover "Acme Robotics" [--write]     # find a company's job board for portals.yml
 job-agent download '<resume_file.url>'           # save the résumé TrueInterview linked, for a form
 job-agent schedule install --agent claude        # a daily run from your computer's scheduler
