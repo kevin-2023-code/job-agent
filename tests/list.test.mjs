@@ -307,7 +307,8 @@ test('a table kept elsewhere stays a link, and a private one private', { skip: p
   assert.equal(statSync(real).mode & 0o777, 0o664, 'one shared with a group stays shared');
   if (process.getuid?.() === 0) return; // the administrator writes to a read-only file as well
   chmodSync(real, 0o444);
-  assert.equal(ws.run('track.mjs', 'note', '1', 'x').status, 1);
+  const r = ws.run('track.mjs', 'note', '1', 'x');
+  assert.deepEqual([r.status, r.stderr], [1, `${join(ws.home, 'data', 'applications.tsv')} is read-only. Nothing was changed.\n`]);
 });
 
 test('a row typed or copied by hand gets a number of its own, and a command changes the row it names', () => {

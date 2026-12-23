@@ -45,6 +45,7 @@ function show(list) {
   }
 }
 
+const save = () => { try { writeTracker(rows); } catch (e) { fail(e.message); } };
 // All of them or none: a number that isn't there changes nothing.
 function getRows(ids) {
   if (!ids.length) fail(`${cmd} needs a row's number. Try: job-agent track find <text>`);
@@ -92,7 +93,7 @@ switch (cmd) {
     const row = { id: nextId(rows), date: today(), company: args.company, role: args.role, status: 'evaluated' };
     apply(row);
     rows.push(row);
-    writeTracker(rows);
+    save();
     console.log(`Added #${row.id}`);
     show([row]);
     break;
@@ -101,7 +102,7 @@ switch (cmd) {
     const list = getRows(rowIds(args._));
     if (Object.keys(args).length === 1) fail(`What should change? Options: ${OF_A_ROW.replace(/=/g, '').split(' ').map((o) => `--${o}`).join(', ')}.`);
     list.forEach(apply);
-    writeTracker(rows);
+    save();
     show(list);
     break;
   }
@@ -110,7 +111,7 @@ switch (cmd) {
     const text = args._.slice(1).join(' ');
     if (!text) fail('note <id> <text>');
     row.notes = row.notes ? `${row.notes} | ${today()}: ${text}` : `${today()}: ${text}`;
-    writeTracker(rows);
+    save();
     console.log(`Noted on #${row.id}`);
     break;
   }

@@ -15,7 +15,7 @@ export function writeWhole(file, data) {
   let to = file;
   let was = null;
   try { to = realpathSync(file); was = statSync(to); } catch { /* a new file */ }
-  if (was) accessSync(to, constants.W_OK); // a file made read-only stays as it is
+  if (was) try { accessSync(to, constants.W_OK); } catch { throw new Error(`${file} is read-only. Nothing was changed.`); }
   const lock = `${file}.lock`;
   if (mine.has(lock) && read(lock) !== mine.get(lock)) throw new Error(`${file} was changed by another command while this one stood still. Nothing was written: try again.`);
   mkdirSync(dirname(to), { recursive: true });

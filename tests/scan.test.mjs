@@ -85,7 +85,7 @@ test('two scans at once list a posting once, and what cannot be saved is shown a
   assert.deepEqual([status, listed()], [1, 5]);
   assert.match(`${stdout}${stderr}`, /seen\.json/);
   if (process.platform === 'win32' || process.getuid?.() === 0) return; // an administrator may write everywhere
-  writeFileSync(join(ws, 'data', 'seen.json'), '{}');
+  writeFileSync(join(ws, 'data', 'seen.json'), '[]');
   chmodSync(join(ws, 'data'), 0o500);
   const kept = run(ws, board);
   chmodSync(join(ws, 'data'), 0o700);
