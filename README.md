@@ -79,7 +79,7 @@ Or clone the repo and open the folder in your agent: `AGENTS.md`, `CLAUDE.md`, `
 **TrueInterview is the default** and connects without asking. Every skill also works without it:
 
 - **Connected.** With the [TrueInterview](https://trueinterview.io) MCP signed in, the agent gets live postings across companies ranked for you, how each company actually interviews (rounds, topics, recently reported questions), fit scores, your résumé and saved answers, every application form read and answered from your records, and a tracker shared with the website. A free account works.
-- **Local.** Without it, everything runs from your own files: résumé, preferences, a `knowledge/` folder of your interview notes and research, and the public Greenhouse, Lever, Ashby, SmartRecruiters, Workable and Recruitee boards of the companies you list.
+- **Local.** Without TrueInterview, your agent uses your résumé, preferences, a `knowledge/` folder of your interview notes and research, and the public Greenhouse, Lever, Ashby, SmartRecruiters, Workable and Recruitee boards of the companies you list. If you ask to try free US sample jobs, it sends only the job title to thejobsapi.com.
 
 The agent checks which mode it's in and never stops because the server is missing.
 
