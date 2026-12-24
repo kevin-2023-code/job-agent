@@ -98,7 +98,7 @@ job-agent schedule install --agent claude --time 8:00
 | 电脑上的任务调度器（launchd、systemd、cron 或任务计划程序） | `job-agent schedule install` | 不向外发送数据。只在本机添加一条定时启动 agent 的任务。 |
 | GitHub（raw.githubusercontent.com）和 npm（通过 npx） | 仅在运行安装程序时 | 不发送个人信息，只下载 job-agent。 |
 
-job-agent 不会上传你的 `knowledge/` 文件夹、报告、故事或本地文件。你的 AI 服务商能看到 agent 读取的内容，具体以该服务商的条款为准。有关模型处理和联系人搜索的详情，请参阅[英文版说明](README.md#data-and-services)。
+搜索职位样本时不会上传任何本地文件，包括你的 `knowledge/` 文件夹、报告和故事。使用 `job-apply` 填写申请表时，即使在本地模式下，agent 也可能会将你选定的简历和求职信上传到雇主的申请表中。你的 AI 服务商能看到 agent 读取的内容，具体以该服务商的条款为准。有关模型处理和联系人搜索的详情，请参阅[英文版说明](README.md#data-and-services)。
 
 ## 不会做什么
 

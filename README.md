@@ -156,7 +156,7 @@ What the skills talk to, and what goes there:
 | Your computer's scheduler (launchd, systemd or cron, Task Scheduler) | `job-agent schedule install` | Nothing leaves your computer: one entry that starts your agent at the time you chose |
 | GitHub (raw.githubusercontent.com, npm via npx) | Only when you run the installer | Nothing about you: it downloads job-agent |
 
-Your `knowledge/` folder, reports, stories and local files are never uploaded by job-agent. Your AI provider sees what your agent reads, under its own terms.
+A sample search sends no local files, including your `knowledge/` folder, reports and stories. When you use `job-apply` to fill out an application, the agent can upload your selected résumé and cover letter to the employer’s form, even in local mode. Your AI provider sees what your agent reads, under its own terms.
 
 **Another AI model writes some answers.** The TrueInterview server is run by TrueCode Technologies Inc. Its résumé reading and tailoring, cover letters, drafted form answers, fit scores and people search send your request to an AI model that writes the result: Anthropic's Claude, with DeepSeek models through OpenRouter as the fallback. Under the API terms TrueInterview uses, your inputs are not used to train those models.
 
