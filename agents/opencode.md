@@ -25,6 +25,7 @@ Prefer a key, for example on a machine where the browser sign-in doesn't work? M
       "type": "remote",
       "url": "https://trueinterview.io/api/mcp/key",
       "headers": { "Authorization": "Bearer <your TrueInterview key>" },
+      "oauth": false,
       "enabled": true
     }
   }

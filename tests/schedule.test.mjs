@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   AGENT_ORDER, AGENT_RUNNERS, CRON_MARK, LABEL, RUN_PROMPT,
-  codexPlugins, codexServers, cronLine, geminiPolicy, isDue, jobAgentCommands, launchdPlist, launcher, localDate, mergeCrontab, nextRun, opencodePermission,
+  codexPlugins, codexServers, cronLine, geminiPolicy, isDue, jobAgentCommands, launchdPlist, launcher, localDate, mergeCrontab, nextRun, isOpencode1, opencodeConfig, opencodePermission,
   parseDays, parseTime, runPrompt, systemdUnits, utf16le, windowsTaskXml,
 } from '../scripts/lib/schedule.mjs';
 
@@ -210,7 +210,34 @@ test('Gemini policy allows the named servers; OpenCode refuses questions and nar
   assert.equal(perm.question, 'deny');
   assert.equal(perm.bash['*'], 'deny');
   assert.equal(perm.bash['node /home/a/.job-agent/bin/job-agent.mjs *'], 'allow');
-  assert.deepEqual(AGENT_RUNNERS.opencode.env({ jobAgent: '/j.mjs' }).OPENCODE_PERMISSION, opencodePermission('/j.mjs'));
+});
+
+// OpenCode 2.x ignores OPENCODE_PERMISSION and allows everything by default.
+test('an OpenCode 2.x run brings rules that refuse everything a run does not need', () => {
+  for (const v of ['1.4.2', 'v1.14.0', 'opencode 0.9.1']) assert.equal(isOpencode1(v), true, v);
+  for (const v of ['2.6.7', 'opencode v2.0.1', '2.1.0', '12.1.0', '', undefined]) assert.equal(isOpencode1(v), false, String(v));
+  const jobAgent = '/home/a/.job-agent/bin/job-agent.mjs';
+  const ctx = { prompt: 'go', jobAgent, home: '/home/a' };
+  const { args, env } = AGENT_RUNNERS.opencode;
+  assert.deepEqual(args({ ...ctx, version: '1.4.2' }), ['run', 'go']);
+  assert.deepEqual(env({ ...ctx, version: '1.4.2' }), { OPENCODE_PERMISSION: opencodePermission(jobAgent, '/home/a') });
+  for (const version of ['2.6.7', '']) {
+    assert.deepEqual(args({ ...ctx, version }), ['run', '--standalone', 'go']);
+    assert.deepEqual(env({ ...ctx, version }), { OPENCODE_CONFIG_CONTENT: opencodeConfig(jobAgent, '/home/a') });
+  }
+  // As its docs match: whole value, * is anything, a trailing " *" is optional, the last match wins.
+  const { permissions } = JSON.parse(opencodeConfig(jobAgent, '/home/a'));
+  const matches = (value, pattern) => new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*/g, '.*').replace(/ \.\*$/, '( .*)?')}$`, 's').test(value);
+  const effect = (action, resource) => permissions.filter((r) => matches(action, r.action) && matches(resource, r.resource)).at(-1)?.effect;
+  for (const [action, resource] of [
+    ['shell', `node ${jobAgent} list`], ['shell', 'job-agent list'], ['shell', 'node ~/.job-agent/bin/job-agent.mjs scan'],
+    ['external_directory', '/home/a/.job-agent/bin/*'], ['trueinterview_get_shortlist', '*'], ['playwright_browser_file_upload', '*'],
+    ['execute', '*'], ['read', 'runs/today.md'], ['edit', 'runs/today.md'], ['skill', 'job-run'],
+  ]) assert.equal(effect(action, resource), 'allow', `${action} ${resource}`);
+  for (const [action, resource] of [
+    ['shell', 'rm -rf ~'], ['shell', 'node -e 1'], ['shell', 'curl https://x.test'], ['subagent', 'explore'], ['question', '*'],
+    ['read', '.env'], ['read', 'app/.env.local'], ['external_directory', '/home/a/.ssh/*'], ['edit', jobAgent], ['github_create_issue', '*'],
+  ]) assert.equal(effect(action, resource), 'deny', `${action} ${resource}`);
 });
 
 test('the run prompt works with the skills installed and with only the MCP connected', () => {

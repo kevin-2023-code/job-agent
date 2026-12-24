@@ -97,6 +97,14 @@ function chooseAgent() {
   return found;
 }
 
+function cliVersion(cli) {
+  const script = OS === 'win32' && /\.(cmd|bat)$/i.test(cli);
+  const r = script
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', `"${winQuote(cli)} --version"`], { encoding: 'utf8', timeout: 20_000, windowsVerbatimArguments: true, windowsHide: true })
+    : spawnSync(cli, ['--version'], { encoding: 'utf8', timeout: 20_000, windowsHide: true });
+  return r.status === 0 ? r.stdout.trim() : '';
+}
+
 const files = {
   plist: join(HOME, 'Library', 'LaunchAgents', `${LABEL}.plist`),
   service: join(HOME, '.config', 'systemd', 'user', 'job-agent.service'),
@@ -117,6 +125,8 @@ function runContext(state, summaryFile) {
     ctx.servers = codexServers(toml);
     ctx.plugins = codexPlugins(toml);
   }
+  // Read at each run: OpenCode updates itself, and 1.x and 2.x take their permissions differently.
+  if (state.agent === 'opencode') ctx.version = cliVersion(state.cli);
   return ctx;
 }
 

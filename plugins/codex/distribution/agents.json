@@ -102,7 +102,7 @@
       "keyConfig": {
         "format": "json",
         "where": "Add this entry inside \"mcp\" in ~/.config/opencode/opencode.json.",
-        "text": "{\n  \"mcp\": {\n    \"trueinterview\": {\n      \"type\": \"remote\",\n      \"url\": \"{{URL}}\",\n      \"headers\": { \"Authorization\": \"Bearer {{KEY}}\" },\n      \"enabled\": true\n    }\n  }\n}"
+        "text": "{\n  \"mcp\": {\n    \"trueinterview\": {\n      \"type\": \"remote\",\n      \"url\": \"{{URL}}\",\n      \"headers\": { \"Authorization\": \"Bearer {{KEY}}\" },\n      \"oauth\": false,\n      \"enabled\": true\n    }\n  }\n}"
       },
       "runPrompt": "Run my job search now.",
       "note": "Runs when you ask, or every day on your computer (step 4). Applying needs a browser MCP (see docs/browser.md); without one it gets each role ready and you submit it.",

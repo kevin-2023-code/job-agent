@@ -182,7 +182,7 @@ export function geminiPolicy(servers, commands = []) {
   ].join('\n');
 }
 
-/** OpenCode permissions for the run (OPENCODE_PERMISSION): no questions, a narrow shell. */
+/** OpenCode 1.x permissions for the run (OPENCODE_PERMISSION): no questions, a narrow shell. */
 export function opencodePermission(jobAgent, home) {
   return JSON.stringify({
     question: 'deny',
@@ -191,6 +191,37 @@ export function opencodePermission(jobAgent, home) {
     bash: { '*': 'deny', ...Object.fromEntries(jobAgentCommands(jobAgent, home).map((c) => [`${c} *`, 'allow'])) },
   });
 }
+
+/**
+ * OpenCode 2.x reads neither OPENCODE_PERMISSION nor the 1.x names, and allows everything by
+ * default, so its run gets rules of its own (OPENCODE_CONFIG_CONTENT, loaded after the user's
+ * global and project config; the last matching rule wins). Refuse all, then allow what a run
+ * needs. Subagents stay refused: they run under their own rules, a shell included. Rules a user
+ * wrote for one agent (`agents.<id>.permissions`) still come after these.
+ */
+export function opencodeConfig(jobAgent, home) {
+  const rule = (action, resource, effect) => ({ action, resource, effect });
+  const allow = (action, resource = '*') => rule(action, resource, 'allow');
+  // The folder job-agent runs from: a command that names it is checked as an outside folder first.
+  const pack = `${jobAgent.replace(/\\/g, '/').replace(/\/bin\/[^/]*$/, '')}/*`;
+  return JSON.stringify({
+    permissions: [
+      rule('*', '*', 'deny'),
+      ...['read', 'edit', 'glob', 'grep', 'skill', 'webfetch', 'websearch'].map((action) => allow(action)),
+      rule('read', '*.env', 'deny'),
+      rule('read', '*.env.*', 'deny'),
+      // MCP tools: `execute` is how 2.x calls them, and each call is still checked by its own name.
+      allow('execute'),
+      ...['trueinterview', ...BROWSER_SERVERS].map((server) => allow(`${server}_*`)),
+      allow('external_directory', pack),
+      rule('edit', pack, 'deny'),
+      ...jobAgentCommands(jobAgent, home).map((command) => allow('shell', `${command} *`)),
+    ],
+  });
+}
+
+/** Is this `opencode --version` answer a 1.x? Anything unreadable counts as current. */
+export const isOpencode1 = (version) => /(?:^|[^\d.])v?[01]\.\d+\.\d+/.test(String(version ?? ''));
 
 export const AGENT_RUNNERS = {
   claude: {
@@ -253,12 +284,16 @@ export const AGENT_RUNNERS = {
   opencode: {
     label: 'OpenCode',
     bin: 'opencode',
-    // Without --auto every permission prompt is turned down; OPENCODE_PERMISSION narrows the
-    // rest (OpenCode's default allows everything).
-    args({ prompt }) {
-      return ['run', prompt];
+    // Without --auto every permission prompt is turned down. OpenCode's default allows
+    // everything, so the run brings its own rules, in the form its version reads (the 2.x form
+    // when the version can't be read).
+    // --standalone: a background service that is already running would not see them.
+    args({ prompt, version }) {
+      return isOpencode1(version) ? ['run', prompt] : ['run', '--standalone', prompt];
     },
-    env: ({ jobAgent, home }) => ({ OPENCODE_PERMISSION: opencodePermission(jobAgent, home) }),
+    env: ({ jobAgent, home, version }) => (isOpencode1(version)
+      ? { OPENCODE_PERMISSION: opencodePermission(jobAgent, home) }
+      : { OPENCODE_CONFIG_CONTENT: opencodeConfig(jobAgent, home) }),
   },
   cursor: {
     label: 'Cursor CLI',
