@@ -5,6 +5,25 @@ left out, and why. The commit last reviewed is in `distribution/upstream.json`; 
 `.claude/skills/upstream-port/SKILL.md`. Read this before a review, so a change that was declined isn't argued
 twice, and add a section after it. Numbers are the upstream's pull requests. Nothing here is shipped.
 
+## 2026-12-24 · `ea1dfb3b..3bee741a` (41 commits, still 2.0.0) · Job Agent 0.6.4
+
+**Taken, in our own words or code**
+
+| What | Upstream | Where |
+| --- | --- | --- |
+| A tool from a project or another employer doesn't move into this job's bullet | #9923 | `job-tailor` |
+| A job number left over from another link doesn't stand in for the posting the link names | #9885, #9897 | `scripts/lib/liveness.mjs` |
+
+**Ours already:** Lever, Ashby, SmartRecruiters, Workable and Recruitee links never read such a leftover number.
+
+**Left out, and why**
+
+- PeopleForce (#8908): one more job system, added when candidates ask for a company that uses one.
+- A warning in the fact check for a tool from another entry (#9923): ours reads the records as one, and a candidate may have
+  used a tool in both places, so the skill has the agent check and ask.
+- The headless Pi rule (#7342), headings without "CRITICAL" (#9590), pay caps in the posting's language (#9712), "or
+  equivalent" after a years bar (#9813), tracker, batch, dashboard, web and employer-list changes: no counterpart here.
+
 ## 2026-12-23 · `f0b2e39e..ea1dfb3b` (642 commits, 1.41.0 → 2.0.0) · Job Agent 0.6.0
 
 Includes the two reviews that were waiting: `24693d41..540be9dd` (job-agent#11) and `540be9dd..15d4c1fa` (job-agent#12).

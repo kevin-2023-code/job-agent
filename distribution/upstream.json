@@ -2,9 +2,9 @@
   "_comment": "Maintainers only. Where each part of the upstream open-source project (see THIRD_PARTY_NOTICES.md) lives in Job Agent, and the upstream commit last ported. scripts/upstream-sync.mjs reads this to list what changed upstream since, and where to port it; what each review took and left out is in upstream-log.md. Not shipped in the plugins or the npm package.",
   "repo": "https://github.com/career-ops-hq/career-ops",
   "synced": {
-    "commit": "ea1dfb3baf34bcd3f893af72a7031aea87683598",
+    "commit": "3bee741a28ff8980fb824649320bbd60c29e30cf",
     "version": "2.0.0",
-    "date": "2026-12-23"
+    "date": "2026-12-24"
   },
   "watch": [
     "modes/",

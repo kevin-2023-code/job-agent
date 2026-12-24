@@ -15,6 +15,7 @@ Tailoring is choosing, ordering and wording what is already true. Most of it is 
 
 - Every line traces to their résumé, their saved answers or what they told you. No new employer, title, date, degree, number, tool, team or scope.
 - The posting's words go in only where they name the same work, done in that role: "Express.js APIs" can become "REST microservices using Express.js"; "PostgreSQL with Supabase" never becomes "PostgreSQL on AWS RDS".
+- A tool stays with the work it was used in. One that the résumé names only under a project, or under another employer, never moves into this job's bullet; when they may have used it in both places, ask.
 - They built something only if their résumé says they built it. Using a tool is not building it, and being on the team that shipped it is not shipping it.
 - A link that proves a certificate, an award or a paper goes in only when they gave it: never look one up for them, and never build one from a number.
 - Verbs keep their weight: "Used Kafka" never becomes "Led a Kafka migration". A weak opener (helped, worked on, responsible for) gives way to a stronger verb only when they tell you they owned the work.
@@ -46,7 +47,7 @@ Tailoring is choosing, ordering and wording what is already true. Most of it is 
 2. Lead with the two or three experiences from the report's angle. Cut what doesn't serve this role.
 3. Rewrite the two- to four-line summary for this role from their own story: no founder story, reason for leaving or career change they didn't tell you. Order skills by the posting's priorities; a gap never goes in.
 4. Reorder bullets within each role, the strongest evidence for this posting first.
-5. `job-agent facts output/<company>-<role>/cv.md` lists what the draft states that no record has: figures, dates, degrees, employers, titles and skills. Fix those lines first. Then list the changes (moved / reworded old → new / cut) and wait for an OK.
+5. `job-agent facts output/<company>-<role>/cv.md` lists what the draft states that no record has: figures, dates, degrees, employers, titles and skills. Fix those lines first. It reads the records as one, so check yourself that each tool in a reworded bullet belongs to that job. Then list the changes (moved / reworded old → new / cut) and wait for an OK.
 6. `job-agent pdf output/<company>-<role>/cv.md` writes `cv.html` and `cv.pdf` beside it and prints the page count. Add `--letter` for an employer in the US or Canada (A4 otherwise). With no browser it can drive, open `cv.html` and print it to PDF. The renderer draws headings, paragraphs, `-` bullets, bold and links: no tables or numbered lists.
 7. A letter goes in `cover-letter.md` in the same folder, shown first, then rendered the same way.
 
