@@ -43,7 +43,7 @@ On a **scheduled** run in `list_only`, do nothing else: tell the candidate this 
 <!--/local-->
 - Otherwise: runs happen when they ask ("run my job search").
 
-On a scheduled run nobody may be there, so never wait for an answer or an approval: record what needs the candidate as could-not-apply (step 7) and go on to the next role. When the same missing answer stops three roles in a row, stop applying and put that question first in the summary: one answer unblocks them all.
+A run never stops to ask or to wait for an approval, whoever is there. `job-apply` answers every question the records can answer and works out the rest. A role that still needs a fact only the candidate has goes down as could-not-apply (step 7, `required_question`, the question in the note), and you go on to the next. Name each missing fact once in the summary, with how many roles it stopped: one answer unblocks them all.
 
 ## 2. Résumés
 
@@ -88,7 +88,7 @@ In the summary, name each site that needs the candidate once, not every role. Wh
 
 ## 8. Summary
 
-End every run with a short message in the candidate's language: applied (role, company), prepared for them to send, picks waiting for approval, could not apply and why, how many applications are left today, and anything they should look at (a tailored résumé, an answer you chose for them, a résumé other than the one the server picked, a posting set aside as suspicious). If most of the fitting roles are of a kind, or in a language, that none of their résumés is for, say so in one line. Under ten lines.<!--local--> On a run that `job-agent schedule` started, this summary is saved in `runs/` and shown as a notification, so make its first line the one that matters most.<!--/local-->
+End every run with a short message in the candidate's language: applied (role, company), prepared for them to send, picks waiting for approval, could not apply and why, how many applications are left today, and anything they should look at (a tailored résumé, the answers worked out for them (pay, dates, yes or no about experience; a correction is kept for every later form), a résumé other than the one the server picked, a posting set aside as suspicious). If most of the fitting roles are of a kind, or in a language, that none of their résumés is for, say so in one line. Under ten lines.<!--local--> On a run that `job-agent schedule` started, this summary is saved in `runs/` and shown as a notification, so make its first line the one that matters most.<!--/local-->
 
 **The daily record.** When `get_shortlist` returns `history`, it holds the last days' counts: applied, could not apply by kind, passed over, picks added. The counts come from the list as it is now, so when `history_complete` is false older days may be low: say so. Open the summary with the day before from it ("yesterday: 4 applied, 1 needs your sign-in"), and answer from it when the candidate asks how the runs went. It is null when it could not be read, and an older server has none: say you have no record of earlier runs, never that nothing happened.
 
