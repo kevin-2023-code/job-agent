@@ -6,7 +6,7 @@
 //                      → copied into each plugin
 //   distribution/plugin.source.json → manifests and marketplace entries
 //   distribution/agents.json + AGENTS.md + skills/job-run → agents/<id>.md, agents/README.md
-//     (per-agent steps, and the setup message that carries the skill pack to chat agents)
+//     (per-agent steps, and the setup message for chat agents)
 //
 //   node scripts/gen-plugins.mjs           write everything
 //   node scripts/gen-plugins.mjs --check   exit 1 if anything on disk differs (CI)

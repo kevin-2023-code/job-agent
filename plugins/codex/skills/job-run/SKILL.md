@@ -32,6 +32,8 @@ If you don't know whether the candidate will need visa sponsorship and their sea
 
 **Standing instructions.** Read what the candidate asked runs to do or avoid before picking anything: their notes on TrueInterview (`list_context_notes`: goals, target companies, constraints, preferences such as "never Acme", "remote only", "apply to the Stripe role if it reopens")<!--local-->, and locally `deal_breakers`, `blocked_companies` and `culture` in `profile/profile.yml` and the open `- [ ]` lines in `data/inbox.md`<!--/local-->. A company on their do-not-apply list is never picked or applied to. When they ask in a session for something a later run should do, save it (`save_context_note` with the topic it fits<!--local-->, or locally a `- [ ]` line in `data/inbox.md`<!--/local-->), and once a run has done a one-off request, say so in its summary<!--local--> and tick the inbox line (`- [x]`)<!--/local-->.
 
+When they ask only for the roles on their list ("apply to my list"), work only the list on that run, whatever the mode: search for nothing.
+
 On a **scheduled** run in `list_only`, do nothing else: tell the candidate this mode doesn't need the schedule and they can delete it (or switch modes), then stop.
 
 **The daily schedule** (`auto` and `shortlist`). A run that a schedule started creates no schedule. Otherwise, when no daily task exists for this yet, set one up, then tell the candidate the time and how to change or delete it. One is enough: check before you add another.
@@ -86,7 +88,7 @@ In the summary, name each site that needs the candidate once, not every role. Wh
 
 ## 8. Summary
 
-End every run with a short message in the candidate's language: applied (role, company), prepared for them to send, picks waiting for approval, could not apply and why, how many applications are left today, and anything they should look at (a tailored résumé, an answer you chose for them, a résumé other than the one the server picked, a posting set aside as suspicious). Under ten lines.<!--local--> On a run that `job-agent schedule` started, this summary is saved in `runs/` and shown as a notification, so make its first line the one that matters most.<!--/local-->
+End every run with a short message in the candidate's language: applied (role, company), prepared for them to send, picks waiting for approval, could not apply and why, how many applications are left today, and anything they should look at (a tailored résumé, an answer you chose for them, a résumé other than the one the server picked, a posting set aside as suspicious). If most of the fitting roles are of a kind, or in a language, that none of their résumés is for, say so in one line. Under ten lines.<!--local--> On a run that `job-agent schedule` started, this summary is saved in `runs/` and shown as a notification, so make its first line the one that matters most.<!--/local-->
 
 **The daily record.** When `get_shortlist` returns `history`, it holds the last days' counts: applied, could not apply by kind, passed over, picks added. The counts come from the list as it is now, so when `history_complete` is false older days may be low: say so. Open the summary with the day before from it ("yesterday: 4 applied, 1 needs your sign-in"), and answer from it when the candidate asks how the runs went. It is null when it could not be read, and an older server has none: say you have no record of earlier runs, never that nothing happened.
 

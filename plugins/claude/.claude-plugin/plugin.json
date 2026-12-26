@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "job-agent",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "description": "Job Agent by TrueInterview: open-source job-search skills. Find and score roles, check that a posting is real and still open, tailor your résumé, fill application forms on company sites and stop at Submit for you, keep a to-apply list, track applications and follow-ups, weigh offers and prep for interviews. Uses the TrueInterview MCP for live jobs, real interview data and your saved records when you sign in, and your own local files when you don't.",
   "author": {
     "name": "TrueInterview",

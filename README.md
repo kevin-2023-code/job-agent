@@ -87,7 +87,7 @@ The agent checks which mode it's in and never stops because the server is missin
 
 ## Use it with Muse, Qwen, Manus…
 
-Chat and desktop agents have no skills folder, so job-agent gives each one **a single setup message**: it connects the agent to TrueInterview, carries the rules and the run procedure (the same text as the `job-run` skill, generated from it), and sets up a daily run at a time you pick. Your settings stay on your TrueInterview account, so changing them later never needs a new message.
+Chat and desktop agents have no skills folder, so job-agent gives each one **a single setup message**: it connects the agent to TrueInterview, gives it the rules that always hold, and sets up a daily run at a time you pick. The run procedure and your settings stay on your TrueInterview account and are read at each run, so changing them later never needs a new message.
 
 | Agent | Steps | Runs |
 | --- | --- | --- |

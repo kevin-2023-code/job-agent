@@ -22,7 +22,7 @@ Bump `version` in `distribution/plugin.source.json` and `package.json`, regenera
 | `gemini-extension.json` (repo root) | Gemini CLI |
 | `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `.cursor-plugin/marketplace.json`, `.github/plugin/marketplace.json` | Each agent's self-hosted marketplace (this repo) |
 | `assets/logo.svg`, `assets/logo.png` (512×512) | Listing icons |
-| `agents/` (generated from `distribution/agents.json`, `AGENTS.md`, `skills/job-run/SKILL.md`) | Per-agent steps, and the setup message (skill pack) for chat and desktop agents without a skills folder: Meta Muse, Manus, Grok, Qwen, WorkBuddy, others. Add an agent by adding an entry to `distribution/agents.json` and running `npm run gen:plugins`. |
+| `agents/` (generated from `distribution/agents.json`) | Per-agent steps, and the setup message for chat and desktop agents without a skills folder: Meta Muse, Manus, Grok, Qwen, WorkBuddy, others. Add an agent by adding an entry to `distribution/agents.json` and running `npm run gen:plugins`. |
 
 ## 1. Live now: the repo is the marketplace
 

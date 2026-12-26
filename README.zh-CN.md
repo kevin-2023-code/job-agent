@@ -53,7 +53,7 @@ agent 会自己判断当前是哪种模式，不会因为没连服务就停下�
 
 ## 配合 Muse、千问、Manus 等使用
 
-聊天类和桌面类 agent 没有技能文件夹，所以 job-agent 给每个 agent 准备**一段设置消息**：连上 TrueInterview，带上规则和完整的运行流程（和 `job-run` 技能同一份内容，由它自动生成），并按你选的时间建一个每日定时任务。你的设置保存在 TrueInterview 账号上，之后改设置不需要重新发消息。
+聊天类和桌面类 agent 没有技能文件夹，所以 job-agent 给每个 agent 准备**一段设置消息**：连上 TrueInterview，写明始终要遵守的规则，并按你选的时间建一个每日定时任务。运行流程和你的设置都在 TrueInterview 账号上，每次运行时现读，之后改设置不需要重新发消息。
 
 - 每个 agent 的步骤：[`agents/`](agents/README.md)（Meta Muse、Manus、Grok、千问办公、WorkBuddy、其他 MCP agent）。
 - 连接：支持 MCP 登录的 agent 直接登录；其他的在 [trueinterview.io/agent/start](https://trueinterview.io/agent/start) 为这个 agent 生成一把 key（只显示一次），填进 agent 的连接器或凭据设置，不要发在聊天里。
