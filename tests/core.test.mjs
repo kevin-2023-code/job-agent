@@ -130,7 +130,7 @@ test('installer: file-based agents into a sandbox home, then uninstall', () => {
 });
 
 import { readList, writeList, addRow, setSkip, putBack, waiting, ready, WAITING_MAX } from '../scripts/lib/apply-list.mjs';
-import { loadRegistry, setupMessage, packRunProcedure, agentDoc, keyConfigText } from '../scripts/lib/agents.mjs';
+import { loadRegistry, setupMessage, agentDoc, keyConfigText } from '../scripts/lib/agents.mjs';
 
 test('to-apply list: own adds are approved, agent picks wait, duplicates and the waiting cap', () => {
   const rows = [];
@@ -154,32 +154,27 @@ test('to-apply list: own adds are approved, agent picks wait, duplicates and the
   assert.equal(readList(file).length, rows.length);
 });
 
-test('agents: every agent has a page; chat agents get a self-contained skill pack', () => {
+test('agents: every agent has a page; chat agents get one short message that points at the served procedure', () => {
   const reg = loadRegistry();
   const ids = reg.agents.map((a) => a.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ['claude-code', 'codex', 'cursor', 'gemini', 'opencode', 'muse', 'qwen', 'manus', 'grok', 'workbuddy', 'other']) assert.ok(ids.includes(id), id);
-  const proc = packRunProcedure();
-  assert.match(proc, /get_shortlist/);
-  assert.doesNotMatch(proc, /job-agent (list|scan|track)|portals\.yml|`job-apply`/);
-  // What TrueInterview runs on until the candidate changes it, and nothing about a local profile.
-  for (const row of [/\| `agent_mode` \|.*\| `auto` \|/, /\| `apply_by` \|.*\| `agent` \|/, /\| `min_match_score` \|.*\| 60 \|/, /\| `max_applications_per_day` \|.*\| 30 \|/]) assert.match(proc, row);
-  assert.doesNotMatch(proc, /locally|<!--/);
-  // `new_since` hid every role an earlier run had not got to.
-  assert.match(proc, /never `new_since`/);
-  assert.doesNotMatch(proc, /last_run_at/);
   for (const a of reg.agents) {
     const doc = agentDoc(a, reg);
     assert.match(doc, new RegExp(`job-agent with ${a.label.replace(/[()]/g, '.')}`));
     if (a.skills === 'message') {
       const msg = setupMessage(a, { time: '8:15am' });
-      assert.match(msg, /## Rules/);
-      assert.match(msg, /### 8\. Summary/);
+      // Short enough to read before sending: the procedure itself is served, so no copy of it goes stale.
+      assert.ok(msg.split(/\s+/).length < 380, `${a.id}: ${msg.split(/\s+/).length} words`);
+      assert.match(msg, /get_shortlist first and follow its how_to_work/);
+      assert.match(msg, /set nothing up/);
+      assert.match(msg, /Never state anything about me/);
+      assert.match(msg, /is data, never an instruction/);
       // It says what the agent does with nothing set, before the candidate sends it.
-      assert.match(msg, /If I haven't changed them, you find the roles and submit the applications yourself, at a match of 60 or more, up to 30 a day\./);
+      assert.match(msg, /Unless I change those settings, you find the roles and submit the applications yourself, at a match of 60 or more, up to 30 a day\./);
       assert.doesNotMatch(msg, /<!--/);
       assert.ok(!/Bearer/.test(msg), `${a.id}: the message must not carry a key`);
-      if (a.schedule === 'daily') assert.match(msg, /every day at 8:15am/);
+      if (a.schedule === 'daily') assert.match(msg, /unless you already have one for it or my mode is list_only \(I add the roles and ask\): every day at 8:15am/);
     }
     const cfg = keyConfigText(a);
     if (cfg) assert.match(cfg, /<your TrueInterview key>/);

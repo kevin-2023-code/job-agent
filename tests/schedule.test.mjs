@@ -41,6 +41,18 @@ test('isDue: once a day, not before the time, weekdays only when asked', () => {
   assert.equal(isDue({ ...s, lastRunDate: '2026-12-08' }, at(2026, 12, 8, 10, 0), true).due, true);
 });
 
+test('a schedule set up after its time starts tomorrow; one set up before it runs today', () => {
+  const s = { time: { hour: 9, minute: 40 }, days: 'daily', lastRunDate: null };
+  const late = { ...s, installed: at(2026, 12, 8, 10, 10).toISOString() };
+  // The hourly cron tick after the install used to start a second run that day.
+  assert.equal(isDue(late, at(2026, 12, 8, 10, 40)).due, false);
+  assert.equal(localDate(nextRun(late, at(2026, 12, 8, 10, 11))), '2026-12-09');
+  assert.equal(isDue(late, at(2026, 12, 9, 9, 40)).due, true);
+  const early = { ...s, installed: at(2026, 12, 8, 8, 0).toISOString() };
+  assert.equal(isDue(early, at(2026, 12, 8, 11, 40)).due, true);
+  assert.equal(isDue(late, at(2026, 12, 8, 10, 40), true).due, true);
+});
+
 test('nextRun skips today once it ran, and weekends for weekdays', () => {
   const s = { time: { hour: 9, minute: 0 }, days: 'weekdays', lastRunDate: '2026-12-11' };
   // Friday 2026-12-11 already ran: next is Monday the 14th.

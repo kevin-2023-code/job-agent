@@ -21,7 +21,7 @@ Job Agent runs in two modes, and every skill works in both:
 
 Use local mode instead only when the candidate says they want to use their own data and not TrueInterview. Remember that choice (`apply.data_source: local` in `profile/profile.yml`) and don't raise TrueInterview again unless they do.
 
-Chat and desktop agents (Meta Muse, Manus, Grok, Qwen, WorkBuddy, …) have no skills folder. They get one setup message that carries these rules and the `job-run` procedure, generated from the same files. The steps per agent are in the repository's [`agents/`](https://github.com/kevin-2023-code/job-agent/tree/main/agents) folder, and `job-agent agent <id>` prints them.
+Chat and desktop agents (Meta Muse, Manus, Grok, Qwen, WorkBuddy, …) have no skills folder. They get one short setup message with the rules that always hold; each run reads its procedure from TrueInterview (`get_shortlist` → `how_to_work`). The steps per agent are in the repository's [`agents/`](https://github.com/kevin-2023-code/job-agent/tree/main/agents) folder, and `job-agent agent <id>` prints them.
 
 ## Which source for what
 

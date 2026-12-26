@@ -2,7 +2,7 @@
 // Setup for one agent from distribution/agents.json.
 //   agent                       list the agents
 //   agent <id> [--time 8:00am]  the steps for that agent; for chat and desktop agents, the
-//                               setup message (skill pack) to send it
+//                               setup message to send it
 //   agent <id> --message        only the setup message
 import { parseArgs } from './lib/paths.mjs';
 import { loadRegistry, findAgent, agentDoc, setupMessage, agentsIndex } from './lib/agents.mjs';

@@ -79,16 +79,27 @@ export function localDate(d = new Date()) {
 }
 
 /**
+ * Set up today, after the chosen time: the first run is tomorrow's. Today's was never missed, and
+ * whoever just set this up has usually run it once by hand.
+ */
+function installedTooLateToday({ time, installed }, now) {
+  if (!installed) return false;
+  const at = new Date(installed);
+  return localDate(at) === localDate(now) && at.getHours() * 60 + at.getMinutes() >= time.hour * 60 + time.minute;
+}
+
+/**
  * Should this tick start a run? Once a day, on the chosen days, not before the chosen time.
  * `force` (schedule run --now) skips every check.
  */
-export function isDue({ time, days = 'daily', lastRunDate }, now = new Date(), force = false) {
+export function isDue({ time, days = 'daily', lastRunDate, installed }, now = new Date(), force = false) {
   if (force) return { due: true, why: 'started by hand' };
   const today = localDate(now);
   if (lastRunDate === today) return { due: false, why: `already ran today (${today})` };
   if (days === 'weekdays' && (now.getDay() === 0 || now.getDay() === 6)) return { due: false, why: 'not a weekday' };
   const minutes = now.getHours() * 60 + now.getMinutes();
   if (minutes < time.hour * 60 + time.minute) return { due: false, why: `before ${hhmm(time)}` };
+  if (installedTooLateToday({ time, installed }, now)) return { due: false, why: `set up after ${hhmm(time)} today` };
   return { due: true, why: 'due' };
 }
 
@@ -99,11 +110,11 @@ export function localStamp(iso) {
 }
 
 /** When the next run starts, for `schedule status`. */
-export function nextRun({ time, days = 'daily', lastRunDate }, now = new Date()) {
+export function nextRun({ time, days = 'daily', lastRunDate, installed }, now = new Date()) {
   for (let add = 0; add < 8; add++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add, time.hour, time.minute);
     if (days === 'weekdays' && (d.getDay() === 0 || d.getDay() === 6)) continue;
-    if (add === 0 && lastRunDate === localDate(now)) continue;
+    if (add === 0 && (lastRunDate === localDate(now) || installedTooLateToday({ time, installed }, now))) continue;
     // Missed today and not yet run: the next tick catches it up.
     if (add === 0 && d < now) return now;
     return d;

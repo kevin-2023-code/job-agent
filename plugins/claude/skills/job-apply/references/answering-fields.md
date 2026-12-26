@@ -63,6 +63,15 @@ If the same question comes up again later in the session, you may reuse their an
 
 A cover letter is optional unless required. Write one with `write_cover_letter` only if they ask or the form requires it, and show it first. A résumé tailored to this posting is `tailor_resume`. Mention it once if it is useful.
 
+## Forms in Chinese
+
+Answer in the language the form is in. Forms on mainland China sites ask for things other forms don't:
+
+- **政治面貌, 民族, 籍贯, 户口** (political status, ethnicity, home region, household registration): the form's own decline option (不便透露 or the closest). Never inferred from a name, a school or a city.
+- **每周实习天数, 实习时长, 到岗时间** (days a week, length, start date): what the candidate said, else 可协商 where the form takes it, else ask.
+- **期望薪资** (expected pay): their figure, else 面议 where the form takes it. Interns are often asked per day and staff per month: convert their figure to the unit asked and say so.
+- **证件照** (ID photo), an ID number, a WeChat scan or an SMS code: theirs. With nobody there, set the role aside: `required_question` for the first two, `sign_in` for the others.
+
 ## References
 
 Some forms ask for people who can vouch for the candidate. These are other people's details, so they are handled apart from everything else.

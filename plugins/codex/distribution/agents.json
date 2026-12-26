@@ -133,13 +133,13 @@
       "cloudBrowser": true,
       "keyConfig": {
         "format": "secret",
-        "where": "Paste the key into Manus's secure credential prompt. No prompt? Settings → Connectors → TrueInterview → Edit, and add the header `Authorization` with the value `Bearer <your key>`."
+        "where": "Paste the key into Manus's secure credential prompt. No prompt? Connectors → Create → Custom MCP: name it TrueInterview, give it the server URL {{URL}} and the header `Authorization` with the value `Bearer <your key>`."
       },
       "note": "Runs in the cloud every day, using Manus credits on each run. It applies in its own cloud browser; when a site needs you signed in or shows a CAPTCHA, it asks you to take over that browser."
     },
     {
       "id": "grok",
-      "label": "Grok",
+      "label": "Grok Bot",
       "kind": "chat",
       "skills": "message",
       "schedule": "daily",
@@ -147,9 +147,9 @@
       "defaultTime": "9:30am",
       "keyConfig": {
         "format": "secret",
-        "where": "Paste the key into Grok's secure credential prompt. No prompt? Open the TrueInterview connector's settings and add the header `Authorization` with the value `Bearer <your key>`."
+        "where": "Paste the key into Grok's secure credential prompt. No prompt? Connect apps → Add a custom connector → Remote HTTPS: the server URL {{URL}} and the header `Authorization` with the value `Bearer <your key>`."
       },
-      "note": "Runs every day on the schedule you set up with it, in its cloud computer and browser."
+      "note": "Runs every day on the schedule you set up with it, in its cloud computer and browser. Needs X Premium or SuperGrok."
     },
     {
       "id": "qwen",
@@ -157,11 +157,11 @@
       "kind": "desktop",
       "skills": "message",
       "schedule": "daily",
-      "zone": "China time",
+      "zone": "on this computer's clock",
       "defaultTime": "9:30am",
       "keyConfig": {
         "format": "json",
-        "where": "In the 千问办公 desktop app: 扩展 → 连接器 → + 添加 → 粘贴 JSON 配置, paste this and import. Turn on its 浏览器 connector too: that is how it applies on company sites.",
+        "where": "In the 千问办公 desktop app: 扩展 → 连接器 → + 添加 → 粘贴 JSON 配置 (in English: Extensions → Connectors → + Add → Paste JSON configuration), paste this and import. Turn on its 浏览器 connector too: that is how it applies on company sites.",
         "text": "{\n  \"mcpServers\": {\n    \"trueinterview\": {\n      \"type\": \"streamable-http\",\n      \"url\": \"{{URL}}\",\n      \"headers\": { \"Authorization\": \"Bearer {{KEY}}\" }\n    }\n  }\n}"
       },
       "note": "Runs every day while your computer is on; a run is skipped while it is off or asleep, so turn on Keep System Awake. It applies with the 浏览器 (browser) connector in your own Chrome or Edge, so keep that browser open.",
@@ -173,15 +173,15 @@
       "kind": "desktop",
       "skills": "message",
       "schedule": "daily",
-      "zone": "China time",
+      "zone": "on this computer's clock",
       "defaultTime": "9:30am",
       "keyConfig": {
         "format": "json",
-        "where": "In the WorkBuddy desktop app: 专家·技能·连接器 → 连接器 → 自定义连接器, add it with this, save, then trust TrueInterview when it asks.",
+        "where": "In the WorkBuddy desktop app: 专家·技能·连接器 → 连接器 → 自定义连接器 (in English: Connectors → Custom Connector), add it with this, save, then trust TrueInterview when it asks.",
         "text": "{\n  \"mcpServers\": {\n    \"trueinterview\": {\n      \"type\": \"http\",\n      \"url\": \"{{URL}}\",\n      \"headers\": { \"Authorization\": \"Bearer {{KEY}}\" }\n    }\n  }\n}"
       },
-      "note": "Runs every day while your computer is on; a run is skipped while it is off or asleep. Give the TrueInterview connector full access, or WorkBuddy asks before every call, the résumé download included.",
-      "scheduleName": "automation (自动化)"
+      "note": "Runs every day while your computer is on; a run is skipped while it is off or asleep. In the scheduled task set 权限 (permissions) to 完全访问权限 (full access), or a run can stop and wait for you. Full access covers every WorkBuddy task: it changes files, runs commands and uses the internet without asking.",
+      "scheduleName": "scheduled task (定时任务)"
     },
     {
       "id": "other",
