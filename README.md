@@ -79,7 +79,7 @@ Or clone the repo and open the folder in your agent: `AGENTS.md`, `CLAUDE.md`, `
 **TrueInterview is the default** and connects without asking. Every skill also works without it:
 
 - **Connected.** With the [TrueInterview](https://trueinterview.io) MCP signed in, the agent gets live postings across companies ranked for you, how each company actually interviews (rounds, topics, recently reported questions), fit scores, your résumé and saved answers, every application form read and answered from your records, and a tracker shared with the website. A free account works.
-- **Local.** Without it, everything runs from your own files: résumé, preferences, a `knowledge/` folder of your interview notes and research, and the public Greenhouse, Lever, Ashby, SmartRecruiters, Workable and Recruitee boards of the companies you list.
+- **Local.** Without TrueInterview, your agent uses your résumé, preferences, a `knowledge/` folder of your interview notes and research, and the public Greenhouse, Lever, Ashby, SmartRecruiters, Workable and Recruitee boards of the companies you list. If you ask to try free US sample jobs, it sends only the job title to thejobsapi.com.
 
 The agent checks which mode it's in and never stops because the server is missing.
 
@@ -151,11 +151,12 @@ What the skills talk to, and what goes there:
 | TrueInterview MCP (`https://trueinterview.io/api/mcp`) | Connected mode (the default) | What you ask about (a role, a company, a form), and what you ask it to save: résumé, job-search preferences, application-form answers, notes, tracker updates. Never self-identification answers, ID or card numbers, or passwords. [Privacy policy](https://trueinterview.io/privacy) |
 | Employer application pages (in your agent's browser) | When you ask it to apply, or on a run in a mode that applies | The answers for that form and your résumé file. Connected, your agent submits it unless you set it to stop at Submit; without TrueInterview it stops there unless you set it to send |
 | Public job-board APIs (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee) | `job-agent scan`, `check`, `discover` | Nothing about you: it reads public postings for the companies in `portals.yml`, one posting's status, or a company's board name |
+| The [Jobs API](https://thejobsapi.com/) | Local search, only when you ask to try free US sample jobs | The requested job title. No account, API key or résumé needed. The shared sample of 500 US jobs refreshes daily at midnight UTC. |
 | TrueInterview's file links | `job-agent download` | Nothing new: it saves the résumé file a TrueInterview link points to in `output/files/`, for your agent's browser to attach |
 | Your computer's scheduler (launchd, systemd or cron, Task Scheduler) | `job-agent schedule install` | Nothing leaves your computer: one entry that starts your agent at the time you chose |
 | GitHub (raw.githubusercontent.com, npm via npx) | Only when you run the installer | Nothing about you: it downloads job-agent |
 
-Your `knowledge/` folder, reports, stories and local files are never uploaded by job-agent. Your AI provider sees what your agent reads, under its own terms.
+A sample search sends no local files, including your `knowledge/` folder, reports and stories. When you use `job-apply` to fill out an application, the agent can upload your selected résumé and cover letter to the employer’s form, even in local mode. Your AI provider sees what your agent reads, under its own terms.
 
 **Another AI model writes some answers.** The TrueInterview server is run by TrueCode Technologies Inc. Its résumé reading and tailoring, cover letters, drafted form answers, fit scores and people search send your request to an AI model that writes the result: Anthropic's Claude, with DeepSeek models through OpenRouter as the fallback. Under the API terms TrueInterview uses, your inputs are not used to train those models.
 

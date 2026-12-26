@@ -45,7 +45,7 @@ agent 会先确认你已登录（新用户在同一个页面注册免费账号�
 **默认连接 TrueInterview，不会先问你**。不连也能用全部功能：
 
 - **连接模式**：登录 TrueInterview MCP 后，agent 能拿到按你匹配度排序的跨公司实时岗位；每家公司真实的面试流程、考点和近期被问到的题；匹配度评分；你的简历和常用表单答案；对每份申请表逐项读取并用你的资料作答；以及和网站同步的投递记录。免费账号就能用。
-- **本地模式**：不登录也能用。所有功能都基于你自己的文件：简历、偏好、`knowledge/` 文件夹里的面试笔记和调研，以及你列出的公司在 Greenhouse、Lever、Ashby、SmartRecruiters、Workable、Recruitee 上的公开招聘页。
+- **本地模式**：不登录也能用。agent 会用到你的简历、偏好、`knowledge/` 文件夹里的面试笔记和调研，以及你列出的公司在 Greenhouse、Lever、Ashby、SmartRecruiters、Workable、Recruitee 上的公开招聘页。只有当你主动要求试搜免费的美国职位样本时，agent 才会把职位名称发给 thejobsapi.com。
 
 agent 会自己判断当前是哪种模式，不会因为没连服务就停下来。
 
@@ -83,6 +83,22 @@ job-agent schedule install --agent claude --time 8:00
 ## 刷题与练习
 
 `job-practice`：按优先级告诉你下一步练什么（到期复习、你在投公司的高频题、你的薄弱题型），只给提示不直接给答案，做限时模拟面试（算法、系统设计、OOP、SQL、AI coding），并记录你错在哪里，下次重点练。连接模式下题目来自 TrueInterview 题库，附练习链接。
+
+## 数据与服务
+
+下面列出了各项技能会在什么时候访问哪些服务，以及会发送哪些数据。
+
+| 服务 | 何时使用 | 发送的内容 |
+| --- | --- | --- |
+| TrueInterview MCP (`https://trueinterview.io/api/mcp`) | 连接模式（默认） | 你问到的职位、公司或表单，以及你要求保存的简历、求职偏好、申请表答案、笔记和投递记录更新。不会发送自愿身份申报的答案、证件号、银行卡号或密码。[隐私政策](https://trueinterview.io/privacy) |
+| 雇主的申请页面（通过 agent 的浏览器访问） | 你要求投递，或自动运行时启用了投递功能 | 这份表单的答案和简历文件。连接模式下默认提交，除非你要求在提交前停下。本地模式下默认停在提交前，除非你明确要求提交。 |
+| 公开招聘平台 API（Greenhouse、Lever、Ashby、SmartRecruiters、Workable、Recruitee） | `job-agent scan`、`check`、`discover` | 不发送个人信息。只读取 `portals.yml` 中所列公司的公开职位、单个职位的状态或公司的招聘页面名称。 |
+| The [Jobs API](https://thejobsapi.com/) | 本地模式下，只有你主动要求试搜免费的美国职位样本时才会使用 | 只发送要搜索的职位名称。无需账号、API 密钥或简历。所有人共用的 500 个美国职位每天在 UTC 零点更新。 |
+| TrueInterview 文件链接 | `job-agent download` | 不发送新数据。把链接指向的简历保存到 `output/files/`，方便 agent 在浏览器中添加附件。 |
+| 电脑上的任务调度器（launchd、systemd、cron 或任务计划程序） | `job-agent schedule install` | 不向外发送数据。只在本机添加一条定时启动 agent 的任务。 |
+| GitHub（raw.githubusercontent.com）和 npm（通过 npx） | 仅在运行安装程序时 | 不发送个人信息，只下载 job-agent。 |
+
+搜索职位样本时不会上传任何本地文件，包括你的 `knowledge/` 文件夹、报告和故事。使用 `job-apply` 填写申请表时，即使在本地模式下，agent 也可能会将你选定的简历和求职信上传到雇主的申请表中。你的 AI 服务商能看到 agent 读取的内容，具体以该服务商的条款为准。有关模型处理和联系人搜索的详情，请参阅[英文版说明](README.md#data-and-services)。
 
 ## 不会做什么
 
