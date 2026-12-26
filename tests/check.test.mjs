@@ -268,6 +268,8 @@ test('linkKey: one posting under every link it is shared by, two postings never'
     ['https://acme.wd5.myworkdayjobs.com/en-US/External/job/Boston-MA/Data-Engineer_JR-1234?source=LinkedIn', 'https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1234/apply/autofillWithResume'],
     ['https://careers-acme.icims.com/jobs/1234/data-engineer/job?mode=job&iis=x', 'https://careers-acme.icims.com/jobs/1234/data-engineer/job'],
     ['https://acme.jobs.personio.de/job/1234?language=de&_pc=99#apply', 'https://acme.jobs.personio.com/job/1234'],
+    ['https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1234?gh_jid=77', 'https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1234'],
+    ['https://careers-acme.icims.com/jobs/1234/data-engineer/job?gh_jid=77', 'https://careers-acme.icims.com/jobs/1234/data-engineer/job'],
   ];
   for (const [a, b] of same) assert.equal(linkKey(a), linkKey(b), `${a} is ${b}`);
   const different = [
@@ -281,6 +283,9 @@ test('linkKey: one posting under every link it is shared by, two postings never'
   ];
   for (const [a, b] of different) assert.notEqual(linkKey(a), linkKey(b), `${a} is not ${b}`);
   assert.equal(linkKey(undefined), '');
+  // A leftover gh_jid is not the posting `check` asks about; on the company's own page it is.
+  assert.equal(detectPosting('https://acme.jobs.personio.com/job/1234?gh_jid=77'), null);
+  assert.equal(detectPosting('https://acme.example/careers?gh_jid=77').id, '77');
 });
 
 test('titleKey matches one role re-listed, never two openings', () => {

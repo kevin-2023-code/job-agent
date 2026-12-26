@@ -93,7 +93,9 @@ export function detectPosting(input) {
     return null;
   }
   // A company's own careers page that embeds a posting: only the id its job system put in the link matters.
-  if (!/(^|\.)greenhouse\.io$/.test(host)) {
+  // On a system whose links name the posting themselves (Workday, iCIMS, LinkedIn), that id is left over
+  // from the link this one was copied from: asking about it would answer for another job.
+  if (!/(^|\.)greenhouse\.io$/.test(host) && !NAMED.some(([site, idOf]) => site.test(host) && idOf(u))) {
     const id = u.searchParams.get('gh_jid') ?? '';
     if (/^\d+$/.test(id)) return { ats: 'greenhouse', id, host };
     const ashbyId = u.searchParams.get('ashby_jid') ?? '';
