@@ -5,10 +5,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const skills = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const skills = join(root, 'skills');
+// What an agent or a candidate reads besides the skills.
+const TEXTS = ['AGENTS.md', 'README.md', 'README.zh-CN.md', 'docs/browser.md', 'docs/scoring.md'];
 const CHECK = /captcha|bot[- ]check|bot detection|human verification|prove (you|they) are human/i;
-// Generated from AGENTS.md.
-const GENERATED = 'job-agent';
 
 function markdown(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -17,10 +18,9 @@ function markdown(dir) {
   });
 }
 
-test('no skill mentions a check for a person', () => {
-  const found = readdirSync(skills)
-    .filter((name) => name !== GENERATED)
-    .flatMap((name) => markdown(join(skills, name)))
+test('no skill, rule or setup text mentions a check for a person', () => {
+  const found = [skills, join(root, 'agents')].flatMap(markdown)
+    .concat(TEXTS.map((name) => join(root, name)))
     .flatMap((path) => readFileSync(path, 'utf8').split('\n')
       .flatMap((line, i) => (CHECK.test(line) ? [`${path}:${i + 1}`] : [])));
   assert.deepEqual(found, []);

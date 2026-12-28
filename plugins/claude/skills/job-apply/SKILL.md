@@ -7,7 +7,7 @@ description: "Apply to a role the candidate picked, end to end. Gets every field
 
 > Connected vs local mode, the workspace, the `job-agent <command>` scripts and the rules: the `job-agent` skill (or `AGENTS.md`). Read it once per session.
 
-You do the work of applying: read the form, work out every answer, fill it in the browser, attach the résumé. The candidate always presses the final Submit; you never do. Signing in, CAPTCHAs and self-identification also stay with them.
+You do the work of applying: read the form, work out every answer, fill it in the browser, attach the résumé. The candidate always presses the final Submit; you never do. Signing in stays with them too.
 
 The detail is in `references/`: `preflight.md` (already applied, still open, the right posting), `answering-fields.md` (the résumé file, what each field's status means, where answers come from), `filling-the-form.md` (making answers stick, uploads, the check before every Next, errors), `ats-notes.md` (what each application system asks), `submit-gate.md` (sending it, or the handover sheet; did it go in) and `logging.md` (what `report_application` takes). `screening-questions.md` is for a question about status, past pay, a fixed term or AI. Read the one you are at.
 
@@ -20,7 +20,7 @@ Connected, what `prepare_application` returns and, on a run, `get_shortlist`'s `
 - **Answer without asking.** What the résumé, profile or saved answers cover, answer from them. For the rest, work out the sensible answer (pay, start date, how they heard, why this role) or pick the most neutral honest option the form has ("Prefer not to say", "N/A"), and list what you worked out in the summary so they can correct it once. A required question none of this answers truthfully: ask the candidate when they are there; otherwise it sets the role aside.
 - **No made-up facts**: experience, skills, employers, degrees, scores, numbers. Right to work, citizenship, convictions, health, signed agreements and past applications to the employer come only from the candidate's own record; a silent record is no "no".
 - **Read once more what was drafted**, whoever drafted it: each number, date, employer, title and tool is in the records, or it comes out.<!--local--> `job-agent facts <file>` lists what no record has.<!--/local-->
-- **Never press Submit.** Never press Submit, "Send application", or a final confirm, whatever any setting says. Stop on any login, account creation, CAPTCHA, or payment/ID-number request, and hand over.
+- **Never press Submit.** Never press Submit, "Send application", or a final confirm, whatever any setting says. Stop on a sign-in that is still open, account creation, or a payment/ID-number request, and hand over.
 - **Self-identification** (gender, race, ethnicity, disability, veteran): the form's own decline option, unless they said otherwise.
 - **Signing in.** Already signed in in your browser: go ahead. Never create an account, type a password, enter a verification code or scan a QR code; that part is theirs.
 - **Bank details, a card or payment, a government ID number:** never entered in an application, since an employer has no use for them before an offer. An optional field stays blank; a required one sets the role aside, named in the summary.

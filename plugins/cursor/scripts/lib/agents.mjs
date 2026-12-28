@@ -35,7 +35,7 @@ function scheduleLines(agent, time) {
 
 function wallLine(agent) {
   const ask = agent.cloudBrowser ? 'ask me to take over your cloud browser' : 'ask me to do it';
-  return `A sign-in, a code, a CAPTCHA: ${ask}, then carry on. Never type a password or create an account for me. If I don't answer, record the role as waiting on me and go on.`;
+  return `A sign-in or a code: ${ask}, then carry on. Never type a password or create an account for me. If I don't answer, record the role as waiting on me and go on.`;
 }
 
 // The one message a chat or desktop agent gets: connection, check, the rules of a run, schedule.

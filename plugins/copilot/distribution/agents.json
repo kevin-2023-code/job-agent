@@ -135,7 +135,7 @@
         "format": "secret",
         "where": "Paste the key into Manus's secure credential prompt. No prompt? Connectors → Create → Custom MCP: name it TrueInterview, give it the server URL {{URL}} and the header `Authorization` with the value `Bearer <your key>`."
       },
-      "note": "Runs in the cloud every day, using Manus credits on each run. It applies in its own cloud browser; when a site needs you signed in or shows a CAPTCHA, it asks you to take over that browser."
+      "note": "Runs in the cloud every day, using Manus credits on each run. It applies in its own cloud browser; when a site needs you signed in, it asks you to take over that browser."
     },
     {
       "id": "grok",

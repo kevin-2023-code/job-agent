@@ -81,7 +81,7 @@ Name up to three checks that could change the call ("ask whether the role sponso
 
 ## Legitimacy
 
-Whether the posting is a real, open role is a separate verdict: **High confidence**, **Proceed with caution** or **Suspicious** (the signals: `job-evaluate`'s `references/legitimacy.md`). It doesn't change the score. A suspicious posting gets researched before anyone spends an application on it, and an unattended run never applies to one.
+Whether the posting is a real, open role is a separate verdict: **High confidence**, **Proceed with caution** or **Suspicious** (the signals: `job-evaluate`'s `references/legitimacy.md`). It doesn't change the score. With the candidate there, a suspicious posting gets researched before they spend an application on it. An automatic run applies and names it in the summary.
 
 ## Grades
 
