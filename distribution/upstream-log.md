@@ -5,6 +5,37 @@ left out, and why. The commit last reviewed is in `distribution/upstream.json`; 
 `.claude/skills/upstream-port/SKILL.md`. Read this before a review, so a change that was declined isn't argued
 twice, and add a section after it. Numbers are the upstream's pull requests. Nothing here is shipped.
 
+## 2026-12-28 · `3bee741a..5b90d4e8` (196 commits, 32 mapped files, still 2.0.0) · Job Agent 0.6.6
+
+**Taken, in our own words or code**
+
+| What | Upstream | Where |
+| --- | --- | --- |
+| "Filled" closes a posting only when it reports a hire; an Apply link that lands on the employer's site is a handoff; a deleted channel post says nothing about the job | #9738, #9963, #10174, #8320, #9690 | `job-evaluate` (`liveness.md`) |
+| More boards that repost other employers' jobs | #9283, #9557, #10165 | `scripts/lib/liveness.mjs` |
+| The language in a link after the `#` is no part of the posting | #9850 | `scripts/lib/liveness.mjs` (`linkKey`) |
+| "Snr" is senior, "Jnr" junior, "Semi Senior" the middle level | #10115, #10209 | `scripts/lib/words.mjs` |
+| Notes for Sweden | #8299 | `job-evaluate` (`markets.md`) |
+| A do-not-apply list that can't be read is not an absent one | #8929 | `job-run` |
+| A figure a reworded bullet dropped is named; the finished PDF's text can be selected and copied | #9940, #9038 | `job-tailor` |
+| Contact labels in the email's language | #9556 | `job-outreach` (`application-email.md`) |
+
+**Ours already:** a reply restarts the follow-up clock (#9859), accents folded in a guessed board name (#10022), every place of
+a Lever posting (#10094), a region's code before a country that isn't the US (#9398), Codex's sandbox
+set outright on a scheduled run (#9194), a CV read without inventing or rewriting
+(`cv-ingest`, #6204: `job-profile`).
+
+**Left out, and why**
+
+- The map of who is hiring (#10010) and the registry's plugins (#9681, #9158): as on 2026-12-23.
+- Labels in the profile's language (#9556): ours follow the email's, which follows the posting's.
+- Swedish words on an Apply button (#10203): ours asks the job system or has the agent read the page.
+- A script that reads the PDF back (#9038): it needs Poppler; the skill has the agent look.
+- The fact check's HTML spaces, comments and credential fields (#9941, #9035, #9914): ours reads Markdown and the server's JSON.
+- Accents written two ways in a reply (#10002): the agent matches replies, no script does.
+- A summary and a portfolio in the LaTeX template (#9667), stopping a batch after three failed workers (#9944), the agent
+  inbox, locks, tracker, dashboard, web and employer-list changes: no counterpart here.
+
 ## 2026-12-24 · `ea1dfb3b..3bee741a` (41 commits, still 2.0.0) · Job Agent 0.6.4
 
 **Taken, in our own words or code**

@@ -182,6 +182,18 @@ What a posting's or an offer's terms mean in a given country: how pay is quoted,
 - **Freelance**: an autónomo (self-employed) pays a monthly cuota of about €300–500; rates usually 30–50% above the payroll gross hourly rate.
 - **Pay data**: InfoJobs, Glassdoor, LinkedIn, Levels.fyi, Talent.io.
 
+### Sweden
+
+- **Contracts**: tillsvidareanställning (permanent) is the rule under LAS (the employment protection act); a visstidsanställning (fixed-term) suits a set assignment or a vikariat (cover for someone away), so ask why a senior role has one. Dismissing a permanent employee needs saklig grund (objective grounds); in a redundancy the turordning (last in, first out) usually applies, and the employer may exempt up to three people.
+- **Probation and notice**: provanställning at most 6 months by law, and either side can end it without giving grounds; a kollektivavtal (collective agreement) may set another limit, so check it before flagging a longer one. Uppsägningstid (notice) at least 1 month each way; the employer's grows with service to 6 months, and a contract or agreement can give more.
+- **Pay**: quoted gross per month (månadslön, brutto) in SEK; a 13th month is not the norm. Ask when the yearly lönerevision (pay review) falls.
+- **Pension and benefits**: tjänstepension (occupational pension, paid on top of salary) is worth a line of its own in a comparison: under ITP 1, common for private-sector staff, 4.5% of pay up to a threshold that moves every year and 30% above it. Ask which plan applies. A kollektivavtal often brings it, with insurance and föräldralön (a top-up on parental benefit); an employer without one should say what it offers instead. Friskvårdsbidrag (a wellness allowance) is small.
+- **Leave**: semester 25 days by law, though the first year can have fewer paid; collective agreements and tech employers often give more. Variable pay earns semesterlön (holiday pay) as well.
+- **Clauses to read**: a konkurrensklausul (non-compete): how long, and what it pays; bisyssla (side work), which may need the employer's consent: ask before signing when they have a project of their own.
+- **Unemployment cover and unions**: a-kassa is voluntary and paid by the employee; Unionen, Sveriges Ingenjörer and Akavia are the usual unions in tech.
+- **Applications**: a photo and an age are optional, and a personnummer (personal identity number) does not belong on a CV.
+- **Pay data and official sources**: SCB, Saco lönesök and the unions' statistics; riksdagen.se for LAS and semesterlagen, arbetsformedlingen.se (its job board is Platsbanken).
+
 ### Taiwan
 
 - These figures date from July 2026 and change: verify at law.moj.gov.tw and mol.gov.tw.

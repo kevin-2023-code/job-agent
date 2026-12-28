@@ -40,7 +40,7 @@ Dear <name, or the hiring team>,
 
 - **Language**: the posting's, or the recruiter's when they wrote first. The subject in the same language.
 - **Attachments**: a checklist of only the files that exist (the tailored résumé, a letter if one was written, anything the posting asks for, such as a portfolio or certificates). Don't mention a letter that wasn't written; name what is still missing.
-- **Contact block**: name, phone, email, city, links, from their résumé or saved answers. A detail they don't have stays out.
+- **Contact block**: name, phone, email, city, links, from their résumé or saved answers. Its labels in the email's language, the details as they are. A detail they don't have stays out.
 - **Leave out**: salary unless the posting asks for it; ID numbers; references' details; any claim their records don't support, and any project presented as theirs that they didn't build.
 
 ## A referral request

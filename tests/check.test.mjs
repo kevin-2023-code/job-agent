@@ -58,7 +58,7 @@ test('detectPosting reads the posting links of each supported ATS', () => {
 });
 
 test('aggregators are recognised, ATS hosts are not', () => {
-  for (const url of ['https://www.linkedin.com/jobs/view/4000001', 'https://uk.indeed.com/viewjob?jk=abc', 'https://www.indeed.co.uk/viewjob?jk=abc', 'https://www.builtinnyc.com/job/x/1', 'https://wellfound.com/jobs/1']) {
+  for (const url of ['https://www.linkedin.com/jobs/view/4000001', 'https://uk.indeed.com/viewjob?jk=abc', 'https://www.indeed.co.uk/viewjob?jk=abc', 'https://www.builtinnyc.com/job/x/1', 'https://wellfound.com/jobs/1', 'https://www.builtinchicago.org/job/x/1', 'https://web3.career/engineer-acme/1', 'https://jobspresso.co/job/engineer/']) {
     assert.ok(aggregatorOf(url), url);
   }
   for (const url of ['https://jobs.lever.co/acme/1', 'https://boards.greenhouse.io/acme/jobs/1', 'nonsense']) assert.equal(aggregatorOf(url), '', url);
@@ -269,6 +269,7 @@ test('linkKey: one posting under every link it is shared by, two postings never'
     ['https://careers-acme.icims.com/jobs/1234/data-engineer/job?mode=job&iis=x', 'https://careers-acme.icims.com/jobs/1234/data-engineer/job'],
     ['https://acme.jobs.personio.de/job/1234?language=de&_pc=99#apply', 'https://acme.jobs.personio.com/job/1234'],
     ['https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1234?gh_jid=77', 'https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1234'],
+    ['https://careers.acme.example/#/jobs/1?lang=de', 'https://careers.acme.example/#/jobs/1'],
     ['https://careers-acme.icims.com/jobs/1234/data-engineer/job?gh_jid=77', 'https://careers-acme.icims.com/jobs/1234/data-engineer/job'],
   ];
   for (const [a, b] of same) assert.equal(linkKey(a), linkKey(b), `${a} is ${b}`);
@@ -276,6 +277,7 @@ test('linkKey: one posting under every link it is shared by, two postings never'
     ['https://careers.acme.example/openings?job=1', 'https://careers.acme.example/openings?job=2'],
     ['https://acme.example/careers?ref=8841', 'https://acme.example/careers?ref=8842'],
     ['https://careers.acme.example/#/jobs/1', 'https://careers.acme.example/#/jobs/2'],
+    ['https://careers.acme.example/#/job?id=1&lang=de', 'https://careers.acme.example/#/job?id=2&lang=de'],
     ['https://www.indeed.com/viewjob?jk=abc123', 'https://www.indeed.com/viewjob?jk=abc124'],
     ['https://www.linkedin.com/jobs/view/4000001', 'https://www.linkedin.com/jobs/view/4000002'],
     ['https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1234', 'https://acme.wd5.myworkdayjobs.com/External/job/Boston-MA/Data-Engineer_JR-1235'],

@@ -2,9 +2,9 @@
   "_comment": "Maintainers only. Where each part of the upstream open-source project (see THIRD_PARTY_NOTICES.md) lives in Job Agent, and the upstream commit last ported. scripts/upstream-sync.mjs reads this to list what changed upstream since, and where to port it; what each review took and left out is in upstream-log.md. Not shipped in the plugins or the npm package.",
   "repo": "https://github.com/career-ops-hq/career-ops",
   "synced": {
-    "commit": "3bee741a28ff8980fb824649320bbd60c29e30cf",
+    "commit": "5b90d4e831d553683b18b9d7bccfa41e396a96cb",
     "version": "2.0.0",
-    "date": "2026-12-24"
+    "date": "2026-12-28"
   },
   "watch": [
     "modes/",
@@ -78,6 +78,7 @@
     "modes/expand.md": ["skills/job-profile/SKILL.md"],
     "modes/add.md": ["skills/job-profile/SKILL.md"],
     "modes/master-profile.md": ["skills/job-profile/SKILL.md"],
+    "modes/cv-ingest.md": ["skills/job-profile/SKILL.md"],
     "modes/retro.md": ["skills/job-retro/SKILL.md"],
     "modes/gambit.md": ["skills/job-pitch/SKILL.md"],
     "modes/proposal.md": ["skills/job-pitch/SKILL.md"],
@@ -104,7 +105,7 @@
     "providers/_workplace-type.mjs": ["scripts/lib/remote.mjs"],
     "providers/": ["scripts/lib/boards.mjs"]
   },
-  "markets": ["ar", "at", "da", "de", "es", "fr", "hi", "id", "in", "it", "ja", "ko", "nb", "nl", "pl", "pt", "ru", "sg", "tr", "ua", "vi", "zh", "zh-TW"],
+  "markets": ["ar", "at", "da", "de", "es", "fr", "hi", "id", "in", "it", "ja", "ko", "nb", "nl", "pl", "pt", "ru", "sg", "sv", "tr", "ua", "vi", "zh", "zh-TW"],
   "marketTarget": "skills/job-evaluate/references/markets.md",
   "ignore": ["modes/update.md", "modes/_community-asks.md", "modes/_files.md", "modes/_tracker-tsv.md", "modes/README.md", "modes/_profile.template.md", "modes/_custom.template.md", "modes/_brief.template.md"]
 }
