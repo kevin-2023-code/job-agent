@@ -109,7 +109,7 @@ When the résumé and job search are on file and they ask where they stand, or y
   5. Nothing urgent → Connected: suggest the top of `get_prep_plan`. <!--local-->Local: `job-practice`.<!--/local-->
 - Ask one question or make one offer, not a menu of five.
 - Don't list the tools you have. Don't lecture about an empty tracker: that is a normal first day.
-- Connected: don't call `match_resume_to_job` here. It spends their allowance on something nobody asked for.
+- Connected: don't call `match_resume_to_job` here: nobody asked for it.
 
 ## 10. "Set me up again"
 

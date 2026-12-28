@@ -45,7 +45,7 @@ How to sort, when to reuse, and how each section is built: `references/tailoring
 4. **The file**: `resume_file` (a PDF link that lasts about an hour; if it can't be opened from where you run, `get_application_file` returns the same PDF in its answer). The copy stays in their library (`saved_document`), and `editor_url` opens it on the site for fine-tuning. Keep the filename as returned: the employer sees it.<!--local--> Save a copy to `output/<company>-<role>/` if they want one locally.<!--/local-->
 5. **Coaching instead**, when they'd rather edit it themselves: `match_resume_to_job` gives `suggestions`. Turn each into a specific edit to one of their real bullets, with the fact it rests on, and ask for that fact when you don't have it.
 6. **Their saved résumé is not changed.** If they want a fix to carry over to every future application, that's `update_resume` (show the section first, save on their yes) or, if they keep a<!--local--> local<!--/local--> file, edit it and sync with `update_resume` (`text`); the steps are in `job-sync`.
-7. These use the monthly writing allowance; mention `writing_allowance` when it is low.
+7. These use the monthly writing allowance; mention `writing_allowance` when it is low. Used up on an automatic run: go on with the résumé as it is, and say so in the summary.
 
 ## Local
 

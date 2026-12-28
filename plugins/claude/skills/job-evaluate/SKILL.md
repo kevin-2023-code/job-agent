@@ -26,7 +26,7 @@ One question: is this role worth the candidate's evening? Lead with the verdict,
    How to check, the LinkedIn rule and what to record: `references/liveness.md`.
 3. **Already in play?** `get_job` says `tracked`, `prepare_application` says `already_tracked`, or it is in `list_applications`<!--local--> (connected); locally, `job-agent track find '<company>'`<!--/local-->. If they applied or skipped it, say so first. If they applied to this company before and heard nothing, mention it as context for how much effort to spend; it says nothing about this posting.
 4. **What the candidate wants.** `list_context_notes` for their targets, deal-breakers and constraints.<!--local--> Locally, `profile/profile.yml`. In both modes, `job-agent kb search '<company>'` for their own notes, past loops or a recruiter thread.<!--/local--> Leave the résumé closed until the requirements are weighed (step 8).
-5. **Hard stops, before any scoring.** Their deal-breakers, work authorization, places and companies they won't work for, against the posting (and `eligibility[]` on `get_job`). A hit needs their rule and a sentence in the posting that states the fact. Quote both and ask "This breaks your rule: <rule>. Evaluate it anyway?" before spending research or the AI allowance. On a yes, go on and name the overruled rule in the answer; otherwise stop, with nothing written.
+5. **Hard stops, before any scoring.** Their deal-breakers, work authorization, places and companies they won't work for, against the posting (and `eligibility[]` on `get_job`). A hit needs their rule and a sentence in the posting that states the fact. Quote both and ask "This breaks your rule: <rule>. Evaluate it anyway?" before spending research on it. On a yes, go on and name the overruled rule in the answer; otherwise stop, with nothing written.
    What counts as a rule and as a hit: `references/fit.md`, "Hard stops".
 6. **Through an agency?** When the posting suggests one ("our client", an agency's domain, no employer named), ask which agency it came through before you evaluate or record anything. If they say it is a direct employer, go on.
    How to record an agency's role: `references/fit.md`, "An agency's posting".
@@ -65,7 +65,7 @@ Call `match_resume_to_job` with exactly one of:
 2. `application_id` when it is already tracked.
 3. `job_description` for anything else: a posting found elsewhere (read the page yourself, because the server fetches none) or an emailed JD. Pass the whole text, never a summary. A listing without its full description gives a score on partial text: say so.
 
-It spends the monthly AI allowance. If `get_account` shows little left, say so before scoring. Ask before scoring more than three in a row. For a longer list, use the `match` already on the board's rows (`search_jobs` with `for_me: true`), which is free, and score only the finalists.
+Match checks don't use up the monthly allowance: score as many roles as the question needs. For a long list, the `match` already on the board's rows (`search_jobs` with `for_me: true`) is quicker.
 
 If a stored verdict is enough (`get_job` returned `match`), use it and don't pay again, unless they changed their résumé since.
 
@@ -113,4 +113,4 @@ When they paste a link and nothing else, run it through without stopping between
 
 ## Several postings at once
 
-Quick pass first: title, level, location and deal-breakers, one line each in a short table, from the posting alone. Full evaluations only for the ones they pick. `get_job` with up to ten `job_ids` gives each role's facts, must-haves, stored `match` and whether it is tracked in one call; score only the finalists, and ask before scoring more than three.<!--local--> Locally, the quick pass reads each posting, and `job-agent check <url>` says which are still open.<!--/local--> To weigh the finalists side by side and choose an order: `job-compare`.
+Quick pass first: title, level, location and deal-breakers, one line each in a short table, from the posting alone. Full evaluations only for the ones they pick. `get_job` with up to ten `job_ids` gives each role's facts, must-haves, stored `match` and whether it is tracked in one call; score the ones without a match.<!--local--> Locally, the quick pass reads each posting, and `job-agent check <url>` says which are still open.<!--/local--> To weigh the finalists side by side and choose an order: `job-compare`.

@@ -45,4 +45,4 @@ A tailored résumé, an evaluation and earlier answers fit the posting they were
 
 ## 4. Is it worth it?
 
-A role the candidate named, added or approved is their yes: go ahead. A match check is there when they ask or you are unsure: `match_resume_to_job` with `job_id` or `application_id`, or, for a posting outside the catalog, the page's text as `job_description` (the server fetches no pages). It spends AI allowance. Show the percentage, the band and the top gaps in two lines.
+A role the candidate named, added or approved is their yes: go ahead. A match check is there when they ask or you are unsure: `match_resume_to_job` with `job_id` or `application_id`, or, for a posting outside the catalog, the page's text as `job_description` (the server fetches no pages). Show the percentage, the band and the top gaps in two lines.

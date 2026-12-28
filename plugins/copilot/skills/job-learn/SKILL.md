@@ -65,7 +65,7 @@ The total reads on the usual grade bands: A 85–100, B 70–84, C 55–69, D 40
 
 For "what should I build to get this job?":
 
-1. **The gaps**, from a real check, never from memory: `match_resume_to_job`'s `missing_skills[]` for the posting (it spends their AI allowance; a stored `match` from `get_job` is free), most important first<!--local-->, or the rows marked missing or partial in its requirements table when you evaluated it from their files<!--/local-->. No gaps found means "none found by that check", never "full coverage"; a null `missing_skills` means the skills couldn't be compared.
+1. **The gaps**, from a real check, never from memory: `match_resume_to_job`'s `missing_skills[]` for the posting (or the stored `match` from `get_job`), most important first<!--local-->, or the rows marked missing or partial in its requirements table when you evaluated it from their files<!--/local-->. No gaps found means "none found by that check", never "full coverage"; a null `missing_skills` means the skills couldn't be compared.
 2. **Projects**: one or two per gap, five at most (more gaps than that: the top five, one each). Small: an honest time to an MVP over two weeks means cut it down or drop it. Each: the gap it closes, a one-line pitch phrased as a proposal ("Build a…"), its score with its strongest and weakest dimensions, and its time to an MVP.
 3. **Courses or certifications**: three to five in all, each tied to a gap: name and provider, a free version and a paid one with verified links ("none" only when you confirmed there isn't one), and why it helps for these roles.
 4. **What the caps left out**: name the gaps that got no idea.

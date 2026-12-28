@@ -14,7 +14,7 @@ The same facts for every role, side by side, then an order and the reason for it
 1. **The roles.** Two to five: links, job ids, tracked rows, rows on their to-apply list (`get_shortlist`<!--local-->, or locally `job-agent list`<!--/local-->), or postings already evaluated. More than five: a quick pass first (title, level, location and deal-breakers, one line each), then compare the ones they pick. Ask for any that are missing.
 2. **The same facts for each.**
    - `get_job` with all the `job_ids` at once: the requirements, `eligibility[]`, `pay` as stated, whether it is `tracked`, and any stored `match`.
-   - The score: a stored `match` is free; reuse it. For the rest, `match_resume_to_job` with `job_ids` (up to ten in one call); a role found elsewhere goes in on its own as `job_description`, the whole text. It spends the monthly AI allowance: ask before scoring more than three.
+   - The score: a stored `match` is free; reuse it. For the rest, `match_resume_to_job` with `job_ids` (up to ten in one call); a role found elsewhere goes in on its own as `job_description`, the whole text.
    - The process: `get_company_intel` for each company, with its rounds, how reported loops went and the topic mix, as reported and with counts.
    <!--local-->
    - Locally: the report in `reports/` for each role already evaluated; a role without one gets the `job-evaluate` evaluation first. `job-agent check <url>` says whether each is still open.

@@ -105,7 +105,7 @@ A failed read is not an empty answer. Say it could not be read and retry once. N
 | Error | What to do |
 | --- | --- |
 | `insufficient_scope` | The connection lacks a permission for this tool. Most agents prompt to re-authorize; if yours doesn't, ask the candidate to reconnect and keep that permission ticked. |
-| `ai_allowance_exhausted` | The monthly AI allowance is used up. It affects `match_resume_to_job` and `find_contacts` only; everything else still works. |
+| `ai_allowance_exhausted` | A limit on AI use is reached: the month's allowance, or the day's limit on match checks. Go on without that tool; everything else still works. |
 | `rate_limited` | Stop calling, say when to try again (`retry_after_seconds`), and keep helping with what you already have. |
 | `not_found` | The role or row is gone. Don't guess: search again or ask. |
 | `unavailable` | The read failed: say so and retry once. |

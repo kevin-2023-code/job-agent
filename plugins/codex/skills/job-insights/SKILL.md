@@ -23,7 +23,7 @@ Lead with the one finding worth acting on, and the action it suggests. Everythin
 <!--local-->
 - Locally: `job-agent track stats` (`--json` for the raw numbers), `data/applications.tsv` (status, grade, link, notes), the evaluation reports in `reports/` (the six dimensions, the requirements table, pay, location), `profile/profile.yml` and `profile/cv.md`.
 <!--/local-->
-- A role with no grade or stored match stays ungraded: say how many. Scoring old roles to fill the gap is new work (and spends their AI allowance through `match_resume_to_job`): ask first, and never more than three without their OK.
+- A role with no grade or stored match stays ungraded: say how many. Scoring old roles to fill the gap is new work (`match_resume_to_job`): offer it, and do it when they want it.
 - Old "applied" rows with no movement may be missing an update. List them and ask before reading them as silence.
 - A read that fails is not "no history": say what you couldn't read.
 
