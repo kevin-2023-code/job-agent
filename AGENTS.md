@@ -47,13 +47,13 @@ Whenever you are unsure of something (a form field, a fact about the candidate, 
 
 1. **The server**<!--local--> (when connected)<!--/local-->, which usually has the answer already:
    - About the candidate: `get_application_checklist` (what's on file and what's missing), `get_resume`, `list_context_notes`, `list_my_conversations` (with `conversation_id`: what they already told TrueInterview's Co-pilot), `list_applications`.
-   - About a form field: `prepare_application` again (with `job_url` for a page you're on); a field it marks `filled` is settled. An open question → `draft_answers`. A fact only the candidate has → ask them, then save it with `update_application_answers` so no form asks again.
+   - About a form field: `prepare_application` again (with `job_url` for a page you're on); a field it marks `filled` is settled. An open question → `draft_answers`. A fact only the candidate has → on a run, set the role aside and name the fact once at the end; otherwise ask them. Save the answer with `update_application_answers` so no form asks again.
    - About a role or company: `get_job`, `get_company_intel`, `search_site_content`.
    - About how to run a task: `get_playbook` for that task.
 <!--local-->
 2. **Their files**: `job-agent kb search …`, `profile/`.
 <!--/local-->
-3. **Only then ask the candidate**, all the open questions in one message, and keep the answer (on the server<!--local-->, or in `profile/`<!--/local-->) so it's asked once.
+3. **Only then ask the candidate** (never in the middle of a run or of a form you submit: `job-apply` says what to work out and what to set aside), all the open questions in one message, and keep the answer (on the server<!--local-->, or in `profile/`<!--/local-->) so it's asked once.
 
 Say where an answer came from when it isn't obvious ("from your saved answers", "from your note of 11-20").
 
