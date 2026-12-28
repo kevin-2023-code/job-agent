@@ -84,7 +84,9 @@ List every field in the form's order: free text, dropdowns, yes/no, pay, dates, 
 - `agent_read`: the `form_fields` you sent.
 - `standard`: the fields most forms ask, not this employer's questions. The real form will have more.
 
-For the last one, and wherever the page shows something else:
+`go_no_go` `form_not_read`, or `form.read` false, says nobody has read the employer's form. `ask_the_candidate` is empty then because the questions aren't known, not because there are none.
+
+For a form not read, for `standard`, and wherever the page shows something else:
 
 1. Read the form on the page: every field, in order, on each page as you reach it. With no browser, the candidate pastes the questions.
 2. Call `prepare_application` again with all of them as `form_fields`, in order, up to 250. Per field: `label` as the page prints it, without its placeholder; `key` if the page shows one (the input's name or id); `type`, one of the names in the table above; `required`; `options` for a `select` or `multiselect`, the whole list, word for word; and `max_length` when the control shows a limit. Send no other property and no answers: an unknown one is refused.

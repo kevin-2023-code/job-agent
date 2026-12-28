@@ -23,7 +23,7 @@ Worth a line in the summary, and no reason to wait:
 
 ## 2. Is it still open?
 
-When `form.source` is `employer_form`, `prepare_application` read the employer's own live form, and a gone posting comes back as `go_no_go` `no_go`. Otherwise look at the employer's page.<!--local--> `job-agent check '<url>'` asks the employer's job system first.<!--/local-->
+When `form.source` is `employer_form`, `prepare_application` read the employer's own live form, and a gone posting comes back as `go_no_go` `no_go`. Otherwise, and when `hiring` is `unknown` or `maybe_stopped`, look at the employer's page.<!--local--> `job-agent check '<url>'` asks the employer's job system first.<!--/local-->
 
 - **Open:** a title, the job text or the form's fields, and an Apply path. Apply inside a frame or a pop-up counts: a page that looks empty may hold the posting in its frame.
 - **Moved:** the same role at the same company under a new number is open; go on from there.
