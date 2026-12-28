@@ -510,9 +510,9 @@ test('job-agent facts: exit code, sources, and never the example person', () => 
   const run = workspace({ 'profile/cv.md': CV, 'profile/stories.md': example('stories.example.md'), 'profile/resumes/old.pdf': '%PDF', 'output/a/cv.md': CV.replace('60% less', '65% less'), 'output/a/ok.md': CV });
   const bad = run('facts.mjs', '~/output/a/cv.md');
   assert.equal(bad.status, 1, bad.stderr);
-  assert.match(bad.stdout, /^output\/a\/cv\.md: 7 figures, 4 dates, 3 contacts, 1 degree, 9 roles, 7 skills$/m);
+  assert.match(bad.stdout, /^output[\\/]a[\\/]cv\.md: 7 figures, 4 dates, 3 contacts, 1 degree, 9 roles, 7 skills$/m);
   assert.match(bad.stdout, /line 14 +"65%" +in: …/);
-  assert.match(bad.stdout, /Compared with profile\/cv\.md\. Not read: profile\/resumes\/old\.pdf\./);
+  assert.match(bad.stdout, /Compared with profile[\\/]cv\.md\. Not read: profile[\\/]resumes[\\/]old\.pdf\./);
   assert.equal(run('facts.mjs', '~/output/a/ok.md').status, 0);
   const both = JSON.parse(run('facts.mjs', '--json', '~/output/a/ok.md', '~/output/a/cv.md').stdout);
   assert.deepEqual(both.results.map((r) => r.missing.length), [0, 1]);

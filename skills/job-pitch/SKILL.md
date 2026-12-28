@@ -21,6 +21,8 @@ Two jobs with no posting to apply to: pitching the candidate for a role a compan
 
 A pitch asks a busy person to create a job. Hold it to a stricter bar than an application: a weak one spends an executive's attention and can cool a company the candidate wants to join. Fewer, better pitches.
 
+What to read first and the defaults when it's missing, the research list, every draft and the record to keep: `references/pitch-package.md`.
+
 ### When not to pitch
 
 Say so, and stop, when:
@@ -33,13 +35,13 @@ Say so, and stop, when:
 
 ### 1. Aim
 
-- One quick search to be sure which company. If the name fits several, show two to four with a line each and let them pick.
+- One quick search to be sure which company. If the name fits several, show two to four with a line each and let them pick. Research nothing before that.
 - Already in play? Look for the company in `list_applications` (every page) and call `list_contacts` with `company`<!--local-->, or run `job-agent track find "<company>"` and `job-agent kb search "<company>"`<!--/local-->. An open application, a recent rejection or an earlier pitch there comes first.
 
 ### 2. Find the need
 
 - **What they hire for**: `search_jobs` with `company`; open roles show where they are investing. `get_company_intel` for how they hire and interview.
-- **With a search tool**, a few dated searches, each aimed at several questions: funding stage and amount, headcount, launches and product direction in the last 6–12 months, leadership moves, stated priorities (engineering blog, founder posts, earnings calls), and what customers complain about in public reviews and forums.
+- **With a search tool**, a few dated searches, each aimed at several questions: funding stage and amount, headcount, launches and product direction in the last 6–12 months, leadership arrivals and departures, stated priorities (engineering blog, founder posts, earnings calls), and what customers complain about in public reviews and forums.
 - **Read the negative space**: the gap is what is conspicuously missing given where they are heading (heavy enterprise-sales hiring and a developer product, but nobody in developer relations).
 - **Stage sets the level**: pitch the level their résumé already shows at a company of similar stage; when that is unclear, one level below their highest title.
 
@@ -47,7 +49,7 @@ A deeper company brief: `job-research`.
 
 ### 3. Two or three theses, then stop
 
-For each: a working title; the gap, with its source and date; the strength on their résumé that fills it (quote the line); the level; and how strong the bet is (need, fit and reach together: strong, medium or weak). Recommend one. **Stop until they choose.** Nothing gets drafted before.
+For each: a working title; the gap, with its source and date; the strength on their résumé that fills it (quote the line); the level for a company of this stage; and how strong the bet is (need, fit and reach together: strong, medium or weak). Recommend one. **Stop until they choose.** Nothing gets drafted before.
 
 ### 4. The role thesis
 
@@ -67,7 +69,7 @@ The executive who owns the function the role would sit in: the founder or CEO at
 
 ### 6. The drafts
 
-- **A short note**: hook, bridge, ask. The hook is the cited gap, framed as an opportunity, never a criticism; the bridge, the one proof point that shows they have done this before; the ask, twenty minutes on the gap, never "give me a job". As an email, about 150 words (200 at most) with a subject line; as a LinkedIn message, shorter, with no attachment.
+- **A short note**: hook, bridge, ask. The hook is the cited gap, framed as an opportunity, never a criticism; the bridge, the one proof point that shows they have done this before; the ask, twenty minutes on the gap, never "give me a job". As an email, 150 to 200 words with a subject line; as a LinkedIn message, shorter, with no attachment.
 - **A one-page proposal they can forward**: "The <role>: why now, and why me", with the thesis, their three strongest proof points and a 90-day sketch.
 - **A CV aimed at the role**, if they want one: `job-tailor`, with the role thesis as the description.
 
@@ -78,6 +80,8 @@ Check three things: the **need** (cited and real), the **fit** (each core requir
 - **Send**: all three hold. Hand over the drafts and suggest the channel.
 - **Hold**: the need holds, but the fit or the reach is weak. Say which, and what would fix it (a stronger proof point, the right person). Still hand over the drafts: it is their call, but lead with yours.
 - **Skip**: the need doesn't hold. No send-ready drafts; hand over the research.
+
+Keep one record of the need, the proposed role, the fit, the call and the drafts<!--local-->, in `reports/pitch-<company>-<yyyymmdd>.md`<!--/local-->, with two or three stories ready for the conversation the pitch may open (`job-prep`).
 
 ### 8. After they send it
 
@@ -91,7 +95,7 @@ Only on their word that it went out:
 
 ## A freelance or contract proposal
 
-An Upwork-style job or a client's brief. The proposal answers what the client asked and scopes the work. It is not a cover letter or a note to a recruiter.
+An Upwork-style job or a client's brief. The proposal answers what the client asked and scopes the work. It is not a cover letter or a note to a recruiter. Several briefs at once, a brief from a role already evaluated, and the writing rules: `references/proposal.md`.
 
 1. **The brief**: the page, or their pasted text, whole. List every question the client asks, in their order, plus any the platform asks separately at submission, even when they repeat the brief. No questions: the two or three things the client cares about most.
 2. **The proof**: from their records only (`get_resume`, saved answers, `list_context_notes`<!--local-->, `profile/cv.md`, `profile/stories.md` and `job-agent kb search "<topic>"`<!--/local-->). Lead with the single most relevant thing they shipped, with a live link when their résumé or profile has one. Name the real project and their real part in it.

@@ -37,7 +37,9 @@ Then one verdict:
 - **Don't**: the better path, and why.
 - **Do it with a timebox**: at most so many weeks, the essentials only.
 
-Several on the table: the ones that close the biggest gaps between their résumé and their targets come first.
+Several on the table: the ones that close the biggest gaps between their résumé and their targets come first. Take the order from the gap map in `job-insights` (it needs five scored roles); without one, from the gaps between their résumé and the postings for their target roles that you read. For someone aiming at production AI platform roles, that might read: evaluating and testing models, then observability, cost against reliability, governance and safety, enterprise architecture.
+
+The condensed plan for a timebox names what to skip, not only what to do, and the week they stop whatever the state.
 
 ## A portfolio project
 
@@ -54,7 +56,7 @@ Score it out of 100, each dimension from its full points down to zero:
 
 The total reads on the usual grade bands: A 85–100, B 70–84, C 55–69, D 40–54, F below 40. Give a line of reason per dimension; the weakest one names the fix.
 
-- **Build** (B or better): week one, an MVP with its core metric; week two, polish and an interview pack: a one-pager (the product, the architecture, the metrics and how it was evaluated), a live link or a two-minute walkthrough, and a short postmortem (what worked, what didn't, what they would change).
+- **Build** (B or better), with a milestone for each week: week one, an MVP with its core metric; week two, polish and an interview pack: a one-pager (the product, the architecture, the metrics and the plan for evaluating it), a live link or a two-minute walkthrough, and a short postmortem (what worked, what didn't, how each problem was handled, what they would change).
 - **Pivot** to a variant that scores a grade higher: name it and score it.
 - **Skip** (D or F, with no better variant): say why, and what to do with the time instead.
 - A C with no better variant: worth it only if it is quick or they have a reason.
@@ -63,10 +65,12 @@ The total reads on the usual grade bands: A 85–100, B 70–84, C 55–69, D 40
 
 For "what should I build to get this job?":
 
-1. **The gaps**, from a real check, never from memory: `match_resume_to_job`'s `missing_skills[]` for the posting (it spends their AI allowance; a stored `match` from `get_job` is free)<!--local-->, or the rows marked missing or partial in its requirements table when you evaluated it from their files<!--/local-->. No gaps found means "none found by that check", never "full coverage"; a null `missing_skills` means the skills couldn't be compared.
+1. **The gaps**, from a real check, never from memory: `match_resume_to_job`'s `missing_skills[]` for the posting (it spends their AI allowance; a stored `match` from `get_job` is free), most important first<!--local-->, or the rows marked missing or partial in its requirements table when you evaluated it from their files<!--/local-->. No gaps found means "none found by that check", never "full coverage"; a null `missing_skills` means the skills couldn't be compared.
 2. **Projects**: one or two per gap, five at most (more gaps than that: the top five, one each). Small: an honest time to an MVP over two weeks means cut it down or drop it. Each: the gap it closes, a one-line pitch phrased as a proposal ("Build a…"), its score with its strongest and weakest dimensions, and its time to an MVP.
 3. **Courses or certifications**: three to five in all, each tied to a gap: name and provider, a free version and a paid one with verified links ("none" only when you confirmed there isn't one), and why it helps for these roles.
 4. **What the caps left out**: name the gaps that got no idea.
+
+What to check before the list, how each idea and course is shown, and what to write when a fee or link can't be verified: `references/project-ideas.md`.
 
 Every idea is **unbuilt**. Nothing on the list goes on their résumé, in a form or in a story until they have built it and added it through `job-profile`.
 

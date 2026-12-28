@@ -5,6 +5,39 @@ left out, and why. The commit last reviewed is in `distribution/upstream.json`; 
 `.claude/skills/upstream-port/SKILL.md`. Read this before a review, so a change that was declined isn't argued
 twice, and add a section after it. Numbers are the upstream's pull requests. Nothing here is shipped.
 
+## 2026-12-28 · Full-depth port of `5b90d4e8`
+
+Every mode was compared with its skill rule by rule and the gaps closed, mostly in new `references/` files beside each
+`SKILL.md` (listed in `distribution/upstream.json`). Of 829 rules checked, 176 were complete, 314 thin, 275 missing, 63 not
+applicable, and 1 conflicted with ours, which stays: upstream never suggests editing the scoring, while the candidate may
+edit the weights here.
+
+**Now taken, against an earlier "left out" or "no counterpart"**
+
+- A request inbox for runs (`job-run`, `requests.md`; notes on the account, or `data/inbox.md`).
+- The LaTeX layout has a summary section (part of #9667).
+- The triage brief is rebuilt when the candidate's pay changes (#8483).
+
+**Lighter than the upstream on purpose:** `job-apply` and `job-run` leave more to the agent. A run asks for no approval, doesn't
+stop after repeated failures (#9944) and passes over no role for its grade or a suspicious look; the summary names these.
+The skills say nothing about checks for a person (`tests/apply-freedom.test.mjs`).
+
+**Left out, and why**
+
+- Plumbing: command lines, paths, flags and exit codes, locks and merge mechanics, report numbers, machine summaries and
+  payload files, caches, hash manifests, spend tiers and model routing, per-CLI setup, runner scripts, terminal windows and
+  job cards, session titles.
+- Community and web: the shared map of who is hiring and the registry (as before), share suggestions, the hired wall,
+  community asks, the dashboard, web callouts, the browser extension and git commits of saved postings.
+- Needs a script we don't have: a parser per company's careers page, a template picker, a phone contact export. The
+  upstream's cut-offs for reusing a résumé and its ATS deductions live in scripts that aren't in its checkout, so the skill
+  describes the criteria.
+- Ours differs on purpose: the candidate's signed-in browser rather than an isolated one; who submits is `apply_by`, not
+  always the candidate; nothing is read behind a login; letters and résumés follow the posting's language; a tailored
+  résumé only on the candidate's yes; requirement importance is weighted in the score; no letter grade for the ATS score
+  and no made-up conviction score (A–F means job fit); no bonus or penalty by contract type; a comparison with other offers
+  only when the offers are real; one question at a time only in the profile interview; no link that promotes the upstream.
+
 ## 2026-12-28 · `3bee741a..5b90d4e8` (196 commits, 32 mapped files, still 2.0.0) · Job Agent 0.6.6
 
 **Taken, in our own words or code**
