@@ -14,7 +14,7 @@ The server's `triage_inbox` prompt asks for this same flow in one message. If th
 
 ## What you need
 
-- **A mail tool.** If none is connected, say so and offer the manual route: they paste the email, and you classify it the same way.
+- **A mail tool.** If none is connected, say so and offer the manual route: they paste the email with its subject, sender and date, and you classify it the same way. With no subject or sender, take it all as the body and ask for the date before proposing a change that depends on it.
 - **The TrueInterview MCP** for the tracker. Without it you can still classify, but nothing gets logged<!--local--> on TrueInterview: log it in the local tracker instead (`job-agent track set`, `job-agent track note`)<!--/local-->.
 
 ## Workflow
@@ -33,6 +33,10 @@ The server's `triage_inbox` prompt asks for this same flow in one message. If th
    - **Requisition or job id** ("Req 12345", "JR-10423", "Job ID 88214"): against the row's link and note. Different ids are different roles, even under the same title.
    - **Date**: a reply can't come before the application went in, and one that comes after a rejection on that row may be about another role.
 
+   - **The sender**: a person already named in the row's notes or contacts, or an address at the employer's own domain, supports a match; it never makes one alone.
+
+   A rejection that names no role, with several open rows at that company: one email, and one proposed change per row, only for rows applied to before the email's date. When the email has no reliable date, or names any role, don't spread it: ask which.
+
    With more than one possible row, list them best first with the reason for each. If you aren't sure which row, ask: never guess.
 
 6. **Propose in one table:**
@@ -43,11 +47,11 @@ The server's `triage_inbox` prompt asks for this same flow in one message. If th
    | Datadog, SWE II | Nov 2 | Applied | OA | "Complete this CodeSignal assessment within 7 days" |
    | Figma, PM | Oct 30 | Applied | Rejected | "decided to move forward with other candidates" |
 
-   Keep the evidence to one short quote. List deadlines. Add a line for "seen, no change", and anything you couldn't place. Put first anything that waits on the candidate (times to pick, a form, documents): a reply from them is due within one business day.
+   Keep the evidence to one short quote. Start with the count ("3 replies need a look"), and number the rows so they can answer with numbers. Two emails that point to different outcomes for one row are not proposed: show both and ask. List deadlines. Add a line for "seen, no change", and anything you couldn't place. Put first anything that waits on the candidate (times to pick, a form, documents): a reply from them is due within one business day.
 
-7. **Ask which to apply:** all, some or none.
+7. **Ask which to apply:** all, some (by number) or none. Only a clear yes counts: silence, an unclear answer or a number that isn't in the table changes nothing, and the proposals stay for later. Never answer for them.
 
-8. **Write only what they confirmed.**
+8. **Write only what they confirmed.** If a row changed since you showed the table, show it again instead of writing over it. An email already recorded (its date and outcome are in the row's note) isn't recorded twice, even if the status moved on since.
    - Row exists: `track_application` with `application_id`, `status`, `interview_round`, `next_interview_date`, and a short `note`.
    - No row: `track_application` with `company`, `role`, `status`, and a short `note`.
    <!--local-->
@@ -55,7 +59,7 @@ The server's `triage_inbox` prompt asks for this same flow in one message. If th
    <!--/local-->
    - Say what changed, one line each.
 
-9. **Offer the next step.** An interview invite or OA is the moment that matters: offer `get_prep_plan` with that `company`, or hand off to ``job-prep``. Point out any deadline. Remind them that replying, booking or starting the assessment is theirs to do. A reply from the employer restarts the follow-up clock at the new stage (`job-followup`); a reply they want written for them: "Drafting replies", below.
+9. **Offer the next step.** An interview invite or OA is the moment that matters: offer `get_prep_plan` with that `company`, or hand off to `job-prep`. Point out any deadline. Remind them that replying, booking or starting the assessment is theirs to do. A reply from the employer restarts the follow-up clock at the new stage (`job-followup`); a reply they want written for them: "Drafting replies", below.
 
 ## Classification
 
@@ -67,8 +71,13 @@ The server's `triage_inbox` prompt asks for this same flow in one message. If th
 | **Offer** | "pleased to offer", "offer letter", compensation details, a deadline to accept | `status: "offer"`, the deadline in the note |
 | **Request for information** | They ask for something: availability, documents, references, a form, salary expectations, work authorization | No change. A reply from the candidate is due: list it first |
 | **Recruiter outreach** | A recruiter writing first, no application behind it | No change. Offer `status: "saved"` only if they want to pursue it |
+| **Answered, no decision** | A person wrote back: "passed your résumé to the team", "we'll be in touch next week" | No change to the status. A dated note: the company answered, which restarts the follow-up clock |
 | **Application received** | "We received your application", an automatic acknowledgement, no decision | `status: "applied"` only if the row is missing or still saved |
 | **Other or unclear** | Unrelated mail, newsletters, job alerts, a "we'll update you soon", anything ambiguous | No change. Mention only if it looks important |
+
+The same signs in other languages count the same. In Chinese: 简历通过 or 邀您面试 (an invitation; still needs the evidence below), 很遗憾 or 暂不匹配 (a rejection), 邀请投递 or 立即投递 (a job alert asking them to apply: noise, not an answer). Quote the evidence in its own language.
+
+When an email fits two classes, the one that needs something from the candidate comes first; when it fits none, it is unclear, never the nearest guess.
 
 Rules for edge cases:
 

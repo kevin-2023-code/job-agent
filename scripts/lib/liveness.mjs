@@ -29,7 +29,7 @@ const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 // Job boards that copy other employers' postings. Their copy can stay up long after the
 // employer closed the role, so it proves nothing either way.
 const TLD = '(?:com|[a-z]{2}|co\\.[a-z]{2}|com\\.[a-z]{2})';
-const AGGREGATOR = new RegExp(`(?:^|\\.)(linkedin\\.com|indeed\\.${TLD}|glassdoor\\.${TLD}|ziprecruiter\\.${TLD}|monster\\.${TLD}|simplyhired\\.${TLD}|careerbuilder\\.${TLD}|adzuna\\.${TLD}|dice\\.com|wellfound\\.com|angel\\.co|builtin[a-z]*\\.com|welcometothejungle\\.com|otta\\.com|jobright\\.ai|talent\\.com|jooble\\.org|remoteok\\.(?:com|io)|weworkremotely\\.com|himalayas\\.app|lensa\\.com|jobgether\\.com)$`, 'i');
+const AGGREGATOR = new RegExp(`(?:^|\\.)(linkedin\\.com|indeed\\.${TLD}|glassdoor\\.${TLD}|ziprecruiter\\.${TLD}|monster\\.${TLD}|simplyhired\\.${TLD}|careerbuilder\\.${TLD}|adzuna\\.${TLD}|dice\\.com|wellfound\\.com|angel\\.co|builtin[a-z]*\\.(?:com|org)|welcometothejungle\\.com|otta\\.com|jobright\\.ai|talent\\.com|jooble\\.org|remoteok\\.(?:com|io)|weworkremotely\\.com|himalayas\\.app|lensa\\.com|jobgether\\.com|jobspresso\\.co|web3\\.career|cryptojobslist\\.com|cryptocurrencyjobs\\.co|realworkfromanywhere\\.com|removiet\\.com|jobs\\.solana\\.com)$`, 'i');
 
 const toUrl = (input) => {
   try { return input instanceof URL ? input : new URL(String(input ?? '').trim()); } catch { return null; }
@@ -137,6 +137,7 @@ const ATS_HOST = /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruite
 const ID_PARAM = /^(?:job|jobid|job_id|jid|pid|id|req|reqid|req_id|jobreqid|career_job_req_id|requisition|requisitionid|vacancy|vacancyid|position|positionid|posting|postingid|opening|openingid|opportunityid|gh_jid|ashby_jid)$/i;
 const OWNER_PARAM = /^(?:company|cid|ccid|client|clientid|clientkey|tenant|org|portal)$/i;
 const NOISE_PARAM = /^(?:utm_.*|gh_src|[gmtd]clid|gbraid|wbraid|fbclid|msclkid|igshid|mc_[ce]id|_hs(?:enc|mi)|hs.*tracking|trk.*|tracking.*|ref(?:id|errer|erral)?|rltr|source|src|sourceid|lever-(?:source|origin).*|ashby_(?!jid$).*|jobsite|campaign.*|sid|session.*|lang|language|locale|hl|in_iframe|embed|mode|mobile)$/i;
+const LANGUAGE_PARAM = /^(?:lang|language|locale|hl)$/i;
 // Beside an id, how a list was searched or shown, and what an ad network counts.
 const VIEW_PARAM = /^(?:page.*|pg|start|offset|limit|size|rows|sort.*|q|query|keywords?|search.*|loc|location.*|radius|distance|zip.*|lat.*|lng|lon.*|ts|timestamp|t|v|ver|version|cb|step|_.*|rx_.*|jr_id|bid)$/i;
 // "/jobs/4123", "/job/R0012345", a UUID; not a year.
@@ -166,7 +167,10 @@ function readLink(url) {
     ? ID_PARAM.test(k) || OWNER_PARAM.test(k) || (/\d/.test(v) && !NOISE_PARAM.test(k) && !VIEW_PARAM.test(k))
     : !NOISE_PARAM.test(k) || isRef([k, v])));
   const query = kept.map(([k, v]) => `${k.toLowerCase()}=${v}`).sort().join('&');
-  const route = /^#!?\//.test(u.hash) ? u.hash : ''; // a page that keeps its address after the #
+  // A page that keeps its address after the #: the language it is shown in is no part of the posting there either.
+  const [at, asked = ''] = /^#!?\//.test(u.hash) ? u.hash.split(/\?(.*)/s) : [''];
+  const said = asked.split('&').filter((p) => p && !LANGUAGE_PARAM.test(p.split('=')[0])).join('&');
+  const route = at + (said ? `?${said}` : '');
   return {
     key: host + path + (query ? `?${query}` : '') + route,
     id: ids.length > 0 || kept.some(isRef) || PATH_ID.test(path + route.slice(1)),

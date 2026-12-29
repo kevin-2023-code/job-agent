@@ -212,8 +212,8 @@ const CLAUDE_REWRITES = {
   ],
   'skills/job-apply/SKILL.md': [
     [/^description: .*$/m, `description: ${JSON.stringify("Apply to a role the candidate picked, end to end. Gets every field's answer (connected, from TrueInterview's prepare_application, which reads the employer's form and fills what the candidate's records settle; local, from their profile files), drafts the open questions, then opens the form in a browser, fills it in, uploads the résumé that fits the role, and stops at the final Submit for the candidate to review and press. Logs the application once they say it went in. Use for \"apply to this\", \"fill this out\", an application link, or \"what do I put here?\".")}`],
-    [/Who presses the final Submit is the candidate's setting[^\n]*\n/, 'The candidate always presses the final Submit; you never do. Signing in, CAPTCHAs and self-identification also stay with them.\n'],
-    [/- \*\*Submit only when it's yours to press\.\*\*[^\n]*\n/, '- **Never press Submit.** Never press Submit, "Send application", or a final confirm, whatever any setting says. Stop on any login, account creation, CAPTCHA, or payment/ID-number request, and hand over.\n'],
+    [/Who presses the final Submit is the candidate's setting[^\n]*\n/, 'The candidate always presses the final Submit; you never do. Signing in stays with them too.\n'],
+    [/- \*\*Submit only when it's yours to press\.\*\*[^\n]*\n/, '- **Never press Submit.** Never press Submit, "Send application", or a final confirm, whatever any setting says. Stop on a sign-in that is still open, account creation, or a payment/ID-number request, and hand over.\n'],
     [/- \*\*On a run with nobody there\*\*[^\n]*\n/, ''],
     [/"I'll fill the form in your browser and submit it" \(`apply_by: agent`\)<!--install--> or "…and stop before Submit" \(otherwise\)/, '"I\'ll fill the form in your browser and stop before Submit"<!--install-->'],
     [/5\. \*\*Fill it in\*\*, with `apply_by: agent`<!--install-->[^\n]*?<!--\/install-->\. When the form is not yours to fill, skip to the hand-over in step 6\./, '5. **Fill it in.** With no browser, skip to the hand-over in step 6.'],

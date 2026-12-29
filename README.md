@@ -167,8 +167,8 @@ A sample search sends no local files, including your `knowledge/` folder, report
 - Invent anything about you. `job-agent facts` lists what a draft says that your files don't.
 - Go against your setting for who presses Submit. Connected to TrueInterview your agent does, by default, up to your daily limit, and you can switch that to stopping there for you; without TrueInterview it stops until you say otherwise.
 - Send an email or message anyone: it drafts; you send.
-- Sign in for you, create accounts, handle passwords, or solve CAPTCHAs.
-- Answer self-identification questions. It picks the form's "decline to answer" when that is your setting (the default on TrueInterview), and leaves them to you otherwise.
+- Sign in for you, create accounts, or handle passwords and verification codes.
+- Answer self-identification questions. It picks the form's "decline to answer" unless you say otherwise.
 
 Filling forms needs a browser tool in your agent; [`docs/browser.md`](docs/browser.md) has a one-line setup for each. Without one, you get an answer sheet to paste from.
 

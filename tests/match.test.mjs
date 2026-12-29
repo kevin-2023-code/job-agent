@@ -30,7 +30,9 @@ test('one word, however it is spaced', () => {
 test('one word under its other name', () => {
   all((t) => hasKeyword(t, 'ML engineer'), [['Machine Learning Engineer', true], ['Senior ML Engineer', true], ['HTML Engineer', false]]);
   all((t) => hasKeyword(t, 'Go'), [['Golang Developer', true], ['Go Developer', true], ['Google Cloud Engineer', false], ['Mongo DBA', false]]);
-  all((t) => hasKeyword(t, 'senior engineer'), [['Sr. Engineer', true], ['Sr Engineer', true], ['Junior Engineer', false]]);
+  all((t) => hasKeyword(t, 'senior engineer'), [['Sr. Engineer', true], ['Sr Engineer', true], ['Snr. Engineer', true], ['Junior Engineer', false], ['Semi Senior Engineer', false]]);
+  all((t) => hasKeyword(t, 'junior'), [['Jnr Developer', true], ['Jr. Developer', true]]);
+  all((t) => hasKeyword(t, 'semi senior'), [['Desarrollador Semi-Senior', true], ['Senior Developer', false]]);
   all((t) => hasKeyword(t, 'Node.js'), [['NodeJS Developer', true], ['Node Developer', true]]);
   assert.equal(matchesFilters({ title: 'Sr. Data Engineer' }, { title_exclude: ['senior'] }), false);
   assert.equal(matchesFilters({ title: 'Data Engineer' }, { title_exclude: 'senior' }), true, 'a filter without its brackets');

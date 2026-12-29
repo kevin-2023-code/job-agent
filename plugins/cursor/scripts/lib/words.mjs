@@ -13,7 +13,7 @@ const ALIASES = [
   'postgres|postgresql', 'k8s|kubernetes', 'js|javascript', 'ts|typescript', 'go|golang', 'c#|csharp', '.net|dotnet', 'mongo|mongodb', 'aws|amazon web services', 'gcp|google cloud|google cloud platform', 'azure|microsoft azure',
   'react|react.js|reactjs', 'node|node.js|nodejs', 'vue|vue.js|vuejs', 'next.js|nextjs', 'express|express.js|expressjs', 'angular|angularjs', 'sklearn|scikit-learn', 'pytorch|torch', 'elasticsearch|elastic',
   'ml|machine learning', 'ai|artificial intelligence', 'nlp|natural language processing', 'llm|large language model', 'ci/cd|continuous integration', 'etl|extract transform load', 'api|application programming interface', 'rest|restful',
-  'senior|sr', 'junior|jr', 'nyc|new york|new york city', 'sf|san francisco', 'us|usa|united states', 'uk|united kingdom',
+  'senior|sr|snr', 'junior|jr|jnr', 'nyc|new york|new york city', 'sf|san francisco', 'us|usa|united states', 'uk|united kingdom',
   'honors|honours|hons|cum laude', 'high honors|high honours|magna cum laude', 'highest honors|highest honours|summa cum laude',
 ].map((g) => g.split('|'));
 // A filter's phrase, and the same one with a word of it written the other way: "ML engineer" is also "machine
@@ -28,7 +28,8 @@ function forms(keyword) {
   }
   return FORMS.get(k);
 }
-const plain = (s) => fold(s).replace(/(?<![a-z0-9])([sj]r)\./g, '$1'); // "Sr. Engineer"
+// "Sr. Engineer", "Snr. Engineer"; "Semi Senior" is Latin America's name for the middle level, not a senior's.
+const plain = (s) => fold(s).replace(/(?<![a-z0-9])([sj]n?r)\./g, '$1').replace(/(?<![a-z0-9])semi[\s-]?senior(?![a-z0-9])/g, 'mid level');
 
 // The word on its own, so "intern" doesn't find "internal tools".
 export const hasWord = (text, word) => forms(word).some((w) => new RegExp(`(?:^|[^a-z0-9])${spaced(w)}(?:[^a-z0-9]|$)`).test(plain(text)));

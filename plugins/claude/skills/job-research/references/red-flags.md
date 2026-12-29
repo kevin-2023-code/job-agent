@@ -64,18 +64,16 @@ Read from what the candidate saw or was sent (their notes, the assignment, the e
 - **Unpaid work.** A take-home that looks like the company's real backlog, with no time limit or a limit of many hours, or terms that hand over what they build. Legitimate: a bounded work sample is common. Ask: "How long should this take, and how will it be used?" "Is it paid?"
 - **Rounds well beyond the norm.** Well above the company's reported median (`process.median_rounds`) or what's usual for the level; rounds added after the "final" one. Legitimate: senior roles, team matching. Ask: "How many steps are left, and what decides each one?"
 - **Pressure to decide.** An offer that expires in hours, a push to resign before the contract is final, questions discouraged. Legitimate: a real headcount deadline. Ask for the time they need.
-- **How the interviewers behaved**, from their notes on real interviews. Mock interviews and practice sessions don't count: the company didn't ask those questions. Mark only what the notes show; never infer.
-  - *No clear scope:* no criteria for a good answer, or the role described differently by each interviewer.
-  - *Cut short after a strong answer:* the interviewer moved on right after a complete answer, with no follow-up.
-  - *An interviewer who couldn't engage:* silence or a non sequitur after a correct answer in the candidate's field.
-  - *A disorganized process:* criteria that contradict each other across rounds, interviewers unaware of earlier rounds, criteria changing mid-interview.
-  - *Asked well beyond the posting:* questions on skills the posting never mentions (quote both), for a role posted as junior with a low stated pay band. Never estimate market pay yourself: with no stated band, and no note of theirs calling it low, this signal doesn't apply.
-- **Personal questions.** A question about family, pregnancy, marital status, age, religion, national origin or birthplace, health or disability, sexual orientation or gender identity, or a criminal record beyond what the job needs: topics that hiring rules in many places restrict, and the list differs by country. Quote the question and name the topic; never call it illegal or say anyone broke a law. Name a legitimate context first when one fits: confirming they can legally work in the country (not probing citizenship or immigration history), a genuine requirement of the job, an accommodation conversation the employer opens for every candidate, a check after a conditional offer. One careless question is an observation; repeated probing, or questions on two or more of these topics in one interview, is a pattern. Whether a line was crossed is for a lawyer or an equality body, never your call.
+- **How the interviewers behaved**, from real interviews only, never practice. Four entries, each counted on its own: no clear scope, cut short after a strong answer, an interviewer who couldn't engage, a disorganized process. Mark only what the notes show, and quote it.
+- **Asked well beyond the posting.** Something about the posting, not about conduct: reported, never counted.
+- **Personal questions**, on topics hiring rules in many places restrict. Quote the question and name the topic; never call it illegal. One careless question is reported and not counted.
 - **Money, documents or code up front.** A fee, equipment to buy, bank or ID details before any interview, a move to a chat app, a repository to run: stop, warn the candidate, and run the legitimacy checks in `job-evaluate`. Never open or run what was sent.
+
+What the interviewers' behaviour, off-posting and personal questions look like, when each counts, and how to read several rounds together: `references/interview-signals.md`.
 
 ## The level
 
-Count each catalogue entry that has evidence: 1 when it was seen once, 2 when it is a pattern.
+Count each catalogue entry that has evidence: 1 when it was seen once, 2 when it is a pattern. A question asked beyond the posting, and a single personal question, are reported and count 0.
 
 | Count | Level | Say |
 | --- | --- | --- |
