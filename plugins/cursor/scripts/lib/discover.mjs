@@ -2,9 +2,9 @@
 // same public board APIs `job-agent scan` reads (one request per name, a deadline on each),
 // and add the best board to portals.yml without rewriting the rest of the file.
 
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { BOARDS } from './boards.mjs';
+import { writeWhole } from './files.mjs';
 import { matchesFilters } from './match.mjs';
 import { failure } from './net.mjs';
 import { parseYaml } from './yaml-lite.mjs';
@@ -234,8 +234,6 @@ export function writeToPortals(file, entry, note = '') {
   if (JSON.stringify(after) !== JSON.stringify(expected)) {
     throw new Error('adding the entry would change portals.yml in an unexpected way; add it by hand');
   }
-  const tmp = join(dirname(file), `.${basename(file)}.${process.pid}.tmp`);
-  writeFileSync(tmp, next);
-  renameSync(tmp, file);
+  writeWhole(file, next);
   return { written: true, already: null };
 }
