@@ -9,7 +9,7 @@ import { FETCHERS } from './lib/boards.mjs';
 import { hold, writeWhole } from './lib/files.mjs';
 import { listOf, matchesFilters, strangePlaces, unknownPlaces } from './lib/match.mjs';
 import { readList } from './lib/apply-list.mjs';
-import { linkKey } from './lib/liveness.mjs';
+import { linkKey } from './lib/links.mjs';
 import { readTracker } from './lib/tracker.mjs';
 import { readSeen, rememberSeen, seenId, formatSeen } from './lib/seen.mjs';
 

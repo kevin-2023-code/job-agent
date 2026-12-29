@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FETCHERS, payRange, paySentence } from '../scripts/lib/boards.mjs';
-import { detectPosting, postingKey } from '../scripts/lib/liveness.mjs';
+import { detectPosting, postingKey } from '../scripts/lib/links.mjs';
 
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 

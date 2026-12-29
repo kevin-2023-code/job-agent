@@ -4,9 +4,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-  EXIT, aggregatorOf, checkPosting, detectPosting, formatCheck, historyFor, historyLine, linkKey, readHistory, titleKey, withHistory,
-} from '../scripts/lib/liveness.mjs';
+import { detectPosting, linkKey, titleKey } from '../scripts/lib/links.mjs';
+import { EXIT, aggregatorOf, checkPosting, formatCheck, historyFor, historyLine, readHistory, withHistory } from '../scripts/lib/liveness.mjs';
 import { PKG_ROOT } from '../scripts/lib/paths.mjs';
 import { formatSeen, readSeen, rememberSeen, seenId } from '../scripts/lib/seen.mjs';
 

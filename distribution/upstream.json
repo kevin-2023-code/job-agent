@@ -98,7 +98,7 @@
     "liveness-core.mjs": ["scripts/lib/liveness.mjs", "skills/job-evaluate/references/liveness.md"],
     "liveness-api.mjs": ["scripts/lib/liveness.mjs"],
     "liveness-browser.mjs": ["skills/job-evaluate/references/liveness.md", "skills/job-apply/references/preflight.md"],
-    "url-key.mjs": ["scripts/lib/liveness.mjs"],
+    "url-key.mjs": ["scripts/lib/links.mjs"],
     "role-matcher.mjs": ["scripts/lib/same-job.mjs"],
     "title-keywords.mjs": ["scripts/lib/words.mjs"],
     "reply-matcher.mjs": ["skills/job-track/references/inbox.md"],
