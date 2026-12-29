@@ -81,7 +81,7 @@ export const isSlug = (s) => typeof s === 'string' && SLUG.test(s);
 const clean = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim() : '');
 
 // The boards worth trying first, first. boards.mjs says where each one is and how to read it.
-export const ATS_ORDER = ['greenhouse', 'ashby', 'lever', 'workable', 'smartrecruiters', 'recruitee'];
+export const ATS_ORDER = Object.keys(BOARDS).sort((a, b) => BOARDS[a].rank - BOARDS[b].rank);
 
 // The probes for one company, in the order they are worth trying, capped at MAX_PROBES.
 export function plannedProbes(name, slug) {

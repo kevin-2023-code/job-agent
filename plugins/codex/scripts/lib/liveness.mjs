@@ -6,6 +6,7 @@
 // board's list leaves out may be unlisted, and open to whoever has its link.
 
 import { existsSync, readFileSync } from 'node:fs';
+import { BOARDS } from './boards.mjs';
 import { companyKey } from './discover.mjs';
 import { GH_HOSTS, detectPosting, linkKey, postingKey, safe, seenKey, titleKey, toUrl } from './links.mjs';
 import { failure } from './net.mjs';
@@ -13,7 +14,7 @@ import { failure } from './net.mjs';
 export const UA = 'job-agent';
 export const EXIT = { open: 0, closed: 1, unknown: 2 };
 export const REPOST_WINDOW_DAYS = 90;
-export const SUPPORTED = 'Greenhouse, Lever, Ashby, SmartRecruiters, Workable and Recruitee';
+export const SUPPORTED = new Intl.ListFormat('en-GB').format(Object.values(BOARDS).map((b) => b.name));
 const TIMEOUT_MS = 10_000;
 const SLOW_TIMEOUT_MS = 20_000; // Ashby's board API is slow to answer
 const DAY = 86_400_000;

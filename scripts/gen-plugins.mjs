@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadRegistry, agentDoc, agentsIndex } from './lib/agents.mjs';
+import { BOARDS } from './lib/boards.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const HARNESSES = ['claude', 'codex', 'cursor', 'copilot'];
@@ -157,6 +158,11 @@ function rootFiles() {
   };
 }
 
+// The address of each system's boards, for an agent that asks by itself: without what only the script needs
+// (Ashby's pay figures, where the next page starts).
+const BOARD_APIS = Object.values(BOARDS)
+  .map((b) => `${b.name} \`${b.url('<board>').replace(/[?&](?:includeCompensation=true|offset=0)$/, '')}\``).join(', ');
+
 // The Claude directory refuses a plugin whose text tells Claude or the user to add an MCP
 // server the plugin doesn't declare, and the publisher attests that the plugin runs no
 // code outside its declared MCP servers. So the Claude build ships no scripts and its
@@ -168,7 +174,7 @@ const CLAUDE_SCRIPTS_SECTION = `## Scripts
 This build of the plugin ships no code and runs none. Where a skill says \`job-agent <command>\`, do that step with your own tools instead:
 
 - \`where\` / \`init\`: the workspace is the current folder if it holds \`profile/\`, else \`~/job-agent\`; create \`profile/\`, \`knowledge/\`, \`data/\`, \`reports/\` and \`output/\` there when they're missing.
-- \`scan\`: fetch the public job-board API of each company in \`portals.yml\` (Greenhouse \`https://boards-api.greenhouse.io/v1/boards/<board>/jobs\`, Lever \`https://api.lever.co/v0/postings/<board>?mode=json\`, Ashby \`https://api.ashbyhq.com/posting-api/job-board/<board>\`, SmartRecruiters \`https://api.smartrecruiters.com/v1/companies/<board>/postings?limit=100\`, Workable \`https://apply.workable.com/api/v1/widget/accounts/<board>\`, Recruitee \`https://<board>.recruitee.com/api/offers/\`), keep the postings that match its filters and that \`data/applications.tsv\` doesn't already hold, and list them.
+- \`scan\`: fetch the public job-board API of each company in \`portals.yml\` (${BOARD_APIS}), keep the postings that match its filters and that \`data/applications.tsv\` doesn't already hold, and list them.
 - \`check\`: read that one posting from the same public APIs (Greenhouse \`…/boards/<board>/jobs/<id>\`, Lever \`https://api.lever.co/v0/postings/<board>/<id>\`, SmartRecruiters \`…/companies/<board>/postings/<id>\`, Workable \`https://apply.workable.com/api/v2/accounts/<board>/jobs/<code>\`, Ashby and Recruitee: the board above, looking for it). Closed is Greenhouse's or Workable's 404 for the posting, or \`active: false\` on SmartRecruiters. A posting missing from the others can be unlisted and still open to people with its link: open the link to decide. Anything you could not read is unknown, never closed.
 - \`discover\`: try the company's likely board names (lowercase, without Inc, LLC, GmbH or Ltd, joined and hyphenated) on those board APIs, and add the one that answers with its jobs to \`portals.yml\` once the candidate agrees.
 - \`schedule\`: this build sets up no daily run; the candidate starts each run.

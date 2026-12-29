@@ -1,6 +1,8 @@
 // Which posting a link names, and which role a title names: what the scan, the check, the tracker and the
 // to-apply list compare jobs by. All of it is read from the text itself; no site is asked.
 
+import { BOARDS } from './boards.mjs';
+
 export const toUrl = (input) => {
   try { return input instanceof URL ? input : new URL(String(input ?? '').trim()); } catch { return null; }
 };
@@ -79,15 +81,15 @@ export function detectPosting(input) {
 
 // One posting's identity across links: the vendor plus its posting id, the same id
 // `job-agent scan` remembers in data/seen.json (gh:<board>:<id> there).
-const PREFIX = { greenhouse: 'gh', lever: 'lv', ashby: 'ab', smartrecruiters: 'sr', workable: 'wk', recruitee: 'rc' };
 export function postingKey(p) {
   if (!p?.ats || !p.id) return '';
-  return `${PREFIX[p.ats]}:${String(p.ats === 'recruitee' ? `${p.board}/${p.id}` : p.id).toLowerCase()}`;
+  return `${BOARDS[p.ats].prefix}:${String(p.ats === 'recruitee' ? `${p.board}/${p.id}` : p.id).toLowerCase()}`;
 }
 
 export function seenKey(id) {
-  const m = /^(gh|lv|ab|sr|wk|rc):([^:]*):(.+)$/.exec(String(id));
-  return m ? `${m[1]}:${(m[1] === 'rc' ? `${m[2]}/${m[3]}` : m[3]).toLowerCase()}` : '';
+  const [, prefix, board, key] = /^([a-z]+):([^:]*):(.+)$/.exec(String(id)) ?? [];
+  const ats = Object.keys(BOARDS).find((a) => BOARDS[a].prefix === prefix);
+  return ats ? postingKey({ ats, board, id: key }) : '';
 }
 
 // Systems whose links carry the posting's id among parts that change (a language, a title, the
@@ -104,7 +106,7 @@ const NAMED = [
 ];
 // The last word of a page that lists openings, and the job systems whose pages do when they name no posting.
 const LISTS = /^(?:[a-z]{2}(?:[-_][a-z]{2})?|(?:[a-z]+-)?(?:careers?|jobs?|openings?|positions?|vacanc(?:y|ies)|roles?|opportunities|listings?)|(?:join|work)(?:-.*)?|(?:job)?search|about(?:-us)?|company|teams?|hiring|karriere|stellen(?:angebote)?|emplois?|carrieres?|recrutement|empleos?|vagas|vacatures)?(?:\.\w{2,5})?$/i;
-const ATS_HOST = /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|workable\.com|recruitee\.com|myworkday(?:jobs|site)\.com)$/;
+const ATS_HOST = new RegExp(`(?:^|\\.)(?:${Object.values(BOARDS).map((b) => b.domain.replaceAll('.', '\\.')).join('|')}|myworkday(?:jobs|site)\\.com)$`);
 // A parameter that names the posting, one that names the employer on a host many share, and those
 // that only say how someone got there or how to show the page.
 const ID_PARAM = /^(?:job|jobid|job_id|jid|pid|id|req|reqid|req_id|jobreqid|career_job_req_id|requisition|requisitionid|vacancy|vacancyid|position|positionid|posting|postingid|opening|openingid|opportunityid|gh_jid|ashby_jid)$/i;

@@ -7,7 +7,7 @@
 // Exit code: 0 open, 1 closed, 2 unknown (also for a link it can't check); the highest of several.
 
 import { PATHS, parseArgs, readYaml } from './lib/paths.mjs';
-import { EXIT, checkPosting, formatCheck, readHistory, withHistory } from './lib/liveness.mjs';
+import { EXIT, SUPPORTED, checkPosting, formatCheck, readHistory, withHistory } from './lib/liveness.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 // A switch: `--json <url>` would otherwise take the link as its value.
@@ -18,7 +18,7 @@ if (!urls.length || args.help) {
   console.log(`job-agent check <url>… [--json]
 
 Is a posting still open? Asks the ATS's public API, never the page:
-Greenhouse, Lever, Ashby, SmartRecruiters, Workable and Recruitee links.
+${SUPPORTED} links.
 Quote each link: job-agent check 'https://jobs.lever.co/acme/1234abcd'
 
 Exit code: 0 open, 1 closed, 2 unknown; of several links, the highest. "closed" needs

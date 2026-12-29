@@ -7,16 +7,18 @@
 // the write failed), 2 bad usage.
 
 import { existsSync } from 'node:fs';
+import { BOARDS } from './lib/boards.mjs';
 import { PATHS, parseArgs, readYaml } from './lib/paths.mjs';
-import { MAX_PROBES, SMALL_BOARD, discoverBoards, entryLine, findInPortals, isSlug, portalsEntry, sameCompany, writeToPortals } from './lib/discover.mjs';
+import { ATS_ORDER, MAX_PROBES, SMALL_BOARD, discoverBoards, entryLine, findInPortals, isSlug, portalsEntry, sameCompany, writeToPortals } from './lib/discover.mjs';
+
+const named = (systems, type) => new Intl.ListFormat('en-GB', { type }).format(systems.map((ats) => BOARDS[ats].name));
 
 const USAGE = `job-agent discover "<Company>" [--slug <board>] [--write] [--json]
 
-Finds the company's public job board on Greenhouse, Ashby, Lever, Workable, SmartRecruiters or Recruitee
+Finds the company's public job board on ${named(ATS_ORDER, 'disjunction')}
 (at most ${MAX_PROBES} boards) and shows what it lists. --write adds the best board to
 portals.yml; --slug <board> tries one board name you found on the careers page.`;
 
-const SYSTEMS = { greenhouse: 'Greenhouse', ashby: 'Ashby', lever: 'Lever', workable: 'Workable', smartrecruiters: 'SmartRecruiters', recruitee: 'Recruitee' };
 const read = (file) => {
   try { return { data: readYaml(file) }; } catch (e) { return { data: null, error: e.message }; }
 };
@@ -71,8 +73,8 @@ async function main(argv) {
     }, null, 2));
   } else {
     const label = (b) => `${b.ats.padEnd(15)} ${b.slug}`;
-    const asked = Object.entries(SYSTEMS).filter(([ats]) => found.tried.some((b) => b.ats === ats)).map(([, system]) => system);
-    const rows = [`${name}: tried ${found.slugs.join(', ')} on ${new Intl.ListFormat('en-GB').format(asked)}`, ''];
+    const asked = ATS_ORDER.filter((ats) => found.tried.some((b) => b.ats === ats));
+    const rows = [`${name}: tried ${found.slugs.join(', ')} on ${named(asked, 'conjunction')}`, ''];
     for (const b of found.boards) {
       const match = b.matching === null ? '' : `, ${b.matching} match your filters`;
       rows.push(`  ${label(b)}  ${b.count} open role${b.count === 1 ? '' : 's'}${match}`);
