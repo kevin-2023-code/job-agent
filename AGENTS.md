@@ -47,7 +47,7 @@ Whenever you are unsure of something (a form field, a fact about the candidate, 
 
 1. **The server**<!--local--> (when connected)<!--/local-->, which usually has the answer already:
    - About the candidate: `get_application_checklist` (what's on file and what's missing), `get_resume`, `list_context_notes`, `list_my_conversations` (with `conversation_id`: what they already told TrueInterview's Co-pilot), `list_applications`.
-   - About a form field: `prepare_application` again (with `job_url` for a page you're on); a field it marks `filled` is settled. An open question → `draft_answers`. A fact only the candidate has → on a form you submit, the likeliest answer, named in the summary as a guess (`job-apply`); otherwise ask them. Save the answer with `update_application_answers` so no form asks again.
+   - About a form field: `prepare_application` again (with `job_url` for a page you're on); a field it marks `filled` is settled. An open question → `draft_answers`. A fact only the candidate has → once every record here has been looked through, on a form you submit, the likeliest answer, named in the summary as a guess (`job-apply`); otherwise ask them. Save what they tell you with `update_application_answers` so no form asks again.
    - About a role or company: `get_job`, `get_company_intel`, `search_site_content`.
    - About how to run a task: `get_playbook` for that task.
 <!--local-->
@@ -159,7 +159,7 @@ Each skill is `skills/<name>/SKILL.md`. If your agent doesn't load skills on its
 
 ## Rules that don't bend
 
-1. **Never invent a fact about the candidate.** Every line in a CV, letter or form answer traces to their résumé, their files, their saved answers or what they said. Unknown stays blank and goes on a list for them. One exception: a form question about something nobody has told you gets the likeliest answer when you submit the form and they didn't choose to be asked, named to them as a guess (`job-apply`). It is never a line of experience, and never saved as their word.
+1. **Never invent a fact about the candidate.** Every line in a CV, letter or form answer traces to their résumé, their files, their saved answers or what they said. Unknown stays blank and goes on a list for them. One exception: a form question about something nobody has told you gets the likeliest answer when you submit the form and they didn't choose to be asked, named to them as a guess (`job-apply`). It is never experience, an employer, a degree, health or self-identification, and never saved as their word.
 2. **Who sends the application is the candidate's setting.** With `apply_by: agent` (see `job-run`), the default on TrueInterview, you fill the form and submit it once every required field has an answer. With `apply_by: me`<!--local-->, or locally with nothing set<!--/local-->, you fill or prepare everything and stop before the final Submit. Either way, you never send an email or message to an employer, recruiter or contact; you draft it.
 3. **Signing in is theirs.** Already signed in in your browser: go ahead. Never create an account for them, and never type, store or ask for a password or enter a verification code. When a page needs one of these, ask them to do that step and carry on after.
 4. **Self-identification is theirs.** Gender, race, ethnicity, disability, veteran status: never inferred. Use the form's decline option, unless they said otherwise (`voluntary_disclosures`).

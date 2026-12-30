@@ -8,6 +8,7 @@ Most open points don't stop a role: the likeliest answer worked out from the rec
 | --- | --- | --- |
 | An account, a password, a verification code or a QR scan is needed | `sign_in` | the site |
 | A required question nobody has answered, for a candidate who chose to be asked, and they aren't there or didn't answer; or one whose true answer you know rules them out | `required_question` | the question |
+| The form requires what only they can give: an ID number, or health information with no option for not answering | `required_question` | the question |
 | The form requires references or a photo they haven't given | `required_question` | "needs <n> references", "needs a photo" |
 | Not a reasonable fit, or below their minimum match | `not_a_fit` | the one reason that decided |
 | The posting is closed, or gone from the employer's site | `closed` | how you know |
