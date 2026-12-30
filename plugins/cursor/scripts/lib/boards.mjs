@@ -112,11 +112,14 @@ const leverPay = (x) => {
 
 // --- the boards ------------------------------------------------------------------------------
 
-// `read` returns the postings of one answer, each with the vendor's own id as `key`, or null when
-// the answer is not a board.
+// The job systems the commands know, in the order they are named in. `prefix` starts a posting's id in
+// data/seen.json, its links are on `domain`, and `rank` is the system's turn when `discover` looks for a
+// company's board, the likeliest first. `read` returns the postings of one answer, each with the vendor's
+// own id as `key`, or null when the answer is not a board.
+// A new one also needs its links (links.mjs) and its own question (liveness.mjs): a test asks for both.
 export const BOARDS = {
   greenhouse: {
-    prefix: 'gh',
+    name: 'Greenhouse', prefix: 'gh', domain: 'greenhouse.io', rank: 1,
     url: (b) => `https://boards-api.greenhouse.io/v1/boards/${b}/jobs`,
     read: (j, board) => (Array.isArray(j?.jobs) ? j.jobs.map((x) => {
       const [title, location] = [clean(x?.title), clean(x?.location?.name)];
@@ -124,7 +127,7 @@ export const BOARDS = {
     }) : null),
   },
   lever: {
-    prefix: 'lv',
+    name: 'Lever', prefix: 'lv', domain: 'lever.co', rank: 3,
     url: (b) => `https://api.lever.co/v0/postings/${b}?mode=json`,
     // Its European customers' boards are on a host of their own.
     elsewhere: (url) => url.replace('api.lever.co', 'api.eu.lever.co'),
@@ -135,7 +138,7 @@ export const BOARDS = {
     }) : null),
   },
   ashby: {
-    prefix: 'ab',
+    name: 'Ashby', prefix: 'ab', domain: 'ashbyhq.com', rank: 2,
     slow: true,
     url: (b) => `https://api.ashbyhq.com/posting-api/job-board/${b}?includeCompensation=true`,
     read: (j, board) => (Array.isArray(j?.jobs) ? j.jobs.filter((x) => x?.isListed !== false).map((x) => {
@@ -149,7 +152,7 @@ export const BOARDS = {
     }) : null),
   },
   smartrecruiters: {
-    prefix: 'sr',
+    name: 'SmartRecruiters', prefix: 'sr', domain: 'smartrecruiters.com', rank: 5,
     // A page at a time. Its API answers an empty list for ANY name, real or not, so an empty
     // answer proves nothing.
     page: 100,
@@ -165,7 +168,7 @@ export const BOARDS = {
     }) : null),
   },
   workable: {
-    prefix: 'wk',
+    name: 'Workable', prefix: 'wk', domain: 'workable.com', rank: 4,
     inTurn: true,
     url: (b) => `https://apply.workable.com/api/v1/widget/accounts/${b}`,
     // A role open in several places comes back once per place, under one code: one posting.
@@ -189,7 +192,7 @@ export const BOARDS = {
     },
   },
   recruitee: {
-    prefix: 'rc',
+    name: 'Recruitee', prefix: 'rc', domain: 'recruitee.com', rank: 6,
     ownHost: true, // each company has its own address, and an unknown one leads to the vendor's site
     url: (b) => `https://${b.toLowerCase()}.recruitee.com/api/offers/`,
     // "(Sample)" is the vendor's own demo posting on an account that never hired through it.

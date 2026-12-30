@@ -3,7 +3,7 @@
 // yes to another.
 
 import { companyKey, nameWords } from './discover.mjs';
-import { linkKey, namesPosting, titleKey, whatLink } from './liveness.mjs';
+import { linkKey, namesPosting, titleKey, whatLink } from './links.mjs';
 
 const plain = (name) => String(name ?? '').trim().toLowerCase();
 const legal = (name) => nameWords(name).join(' ') || plain(name); // "Stripe, Inc." is "Stripe"

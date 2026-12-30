@@ -6,7 +6,7 @@ import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { addRow, readList, setSkip } from '../scripts/lib/apply-list.mjs';
-import { namesPosting } from '../scripts/lib/liveness.mjs';
+import { namesPosting } from '../scripts/lib/links.mjs';
 import { PKG_ROOT } from '../scripts/lib/paths.mjs';
 import { likeness } from '../scripts/lib/same-job.mjs';
 import { readTracker, stats, statusOf, wasSent } from '../scripts/lib/tracker.mjs';

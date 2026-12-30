@@ -2,9 +2,9 @@
 // same public board APIs `job-agent scan` reads (one request per name, a deadline on each),
 // and add the best board to portals.yml without rewriting the rest of the file.
 
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { BOARDS } from './boards.mjs';
+import { writeWhole } from './files.mjs';
 import { matchesFilters } from './match.mjs';
 import { failure } from './net.mjs';
 import { parseYaml } from './yaml-lite.mjs';
@@ -81,7 +81,7 @@ export const isSlug = (s) => typeof s === 'string' && SLUG.test(s);
 const clean = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim() : '');
 
 // The boards worth trying first, first. boards.mjs says where each one is and how to read it.
-export const ATS_ORDER = ['greenhouse', 'ashby', 'lever', 'workable', 'smartrecruiters', 'recruitee'];
+export const ATS_ORDER = Object.keys(BOARDS).sort((a, b) => BOARDS[a].rank - BOARDS[b].rank);
 
 // The probes for one company, in the order they are worth trying, capped at MAX_PROBES.
 export function plannedProbes(name, slug) {
@@ -234,8 +234,6 @@ export function writeToPortals(file, entry, note = '') {
   if (JSON.stringify(after) !== JSON.stringify(expected)) {
     throw new Error('adding the entry would change portals.yml in an unexpected way; add it by hand');
   }
-  const tmp = join(dirname(file), `.${basename(file)}.${process.pid}.tmp`);
-  writeFileSync(tmp, next);
-  renameSync(tmp, file);
+  writeWhole(file, next);
   return { written: true, already: null };
 }

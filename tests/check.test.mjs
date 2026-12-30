@@ -4,9 +4,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-  EXIT, aggregatorOf, checkPosting, detectPosting, formatCheck, historyFor, historyLine, linkKey, readHistory, titleKey, withHistory,
-} from '../scripts/lib/liveness.mjs';
+import { BOARDS, FETCHERS } from '../scripts/lib/boards.mjs';
+import { ATS_ORDER } from '../scripts/lib/discover.mjs';
+import { detectPosting, linkKey, postingKey, seenKey, titleKey, whatLink } from '../scripts/lib/links.mjs';
+import { EXIT, aggregatorOf, checkPosting, formatCheck, historyFor, historyLine, readHistory, withHistory } from '../scripts/lib/liveness.mjs';
 import { PKG_ROOT } from '../scripts/lib/paths.mjs';
 import { formatSeen, readSeen, rememberSeen, seenId } from '../scripts/lib/seen.mjs';
 
@@ -55,6 +56,29 @@ test('detectPosting reads the posting links of each supported ATS', () => {
     'ftp://jobs.lever.co/acme/x',
     'not a url',
   ]) assert.equal(detectPosting(url), null, url);
+});
+
+test('every system the scan reads has its links, its turn in discover, and a question for the check', async () => {
+  const board = { // with one posting, as each system answers
+    greenhouse: { jobs: [{ id: 1, title: 'Engineer' }] },
+    lever: [{ id: 'a-1', text: 'Engineer' }],
+    ashby: { jobs: [{ id: 'b-2', title: 'Engineer' }] },
+    smartrecruiters: { content: [{ id: '3', name: 'Engineer' }] },
+    workable: { jobs: [{ shortcode: 'C4', title: 'Engineer' }] },
+    recruitee: { offers: [{ slug: 'engineer', title: 'Engineer' }] },
+  };
+  assert.deepEqual(Object.keys(board), Object.keys(BOARDS));
+  assert.deepEqual(ATS_ORDER.map((ats) => BOARDS[ats].rank), Object.keys(BOARDS).map((_, i) => i + 1));
+  assert.equal(new Set(Object.values(BOARDS).map((b) => b.prefix)).size, Object.keys(BOARDS).length, 'no two share a prefix');
+  for (const [ats, { name, domain }] of Object.entries(BOARDS)) {
+    const [job] = await withFetch(() => json(board[ats]), () => FETCHERS[ats]({ name: 'Acme', board: 'acme' }));
+    assert.equal(detectPosting(job.url)?.ats, ats, job.url);
+    assert.equal(postingKey(detectPosting(job.url)), seenKey(job.id), 'the check knows the posting by the id the scan keeps');
+    assert.equal(whatLink(new URL('/acme', job.url)), 'list', `a page on ${domain} that names no posting`);
+    const { r, calls } = await check(job.url, () => json({}, 500));
+    assert.deepEqual([r.ats, r.key, r.reason], [ats, seenKey(job.id), `${name} answered HTTP 500`]);
+    assert.ok(new URL(calls[0].url).hostname.endsWith(domain), calls[0].url);
+  }
 });
 
 test('aggregators are recognised, ATS hosts are not', () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdtempSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -173,6 +173,17 @@ test('writeToPortals appends once, in the format scan reads, and leaves every ot
   assert.equal(writeToPortals(file, { name: 'Acme Robotics, Inc.', ats: 'greenhouse', board: 'acmerobotics' }).written, false);
   assert.equal(writeToPortals(file, { name: 'Something Else', ats: 'lever', board: 'ACME-ROBOTICS' }).written, false);
   assert.equal(readFileSync(file, 'utf8'), after);
+});
+
+test('a portals.yml kept elsewhere stays a link, and a private one private', { skip: process.platform === 'win32' }, () => {
+  const real = tempPortals(PORTALS);
+  chmodSync(real, 0o600);
+  const file = join(mkdtempSync(join(tmpdir(), 'ja-discover-')), 'portals.yml');
+  symlinkSync(real, file);
+  assert.equal(writeToPortals(file, { name: 'Acme Robotics', ats: 'lever', board: 'acme-robotics' }).written, true);
+  assert.ok(lstatSync(file).isSymbolicLink());
+  assert.match(readFileSync(real, 'utf8'), /\{ name: Acme Robotics, ats: lever, board: acme-robotics \}/);
+  assert.equal(statSync(real).mode & 0o777, 0o600);
 });
 
 test('addToPortalsText handles an empty list, no list, a block list, CRLF and no final newline', () => {
