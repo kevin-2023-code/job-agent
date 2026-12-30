@@ -2,12 +2,12 @@
 
 Every role a run looks at ends as applied, ready for the candidate to send, waiting for their approval, or could-not-apply. Connected, `get_shortlist`'s `how_to_work` wins over this table.
 
-Most open points don't stop a role: a neutral honest answer, a sensible one worked out from the records, or a line in the summary is enough. These are the cases that end as could-not-apply:
+Most open points don't stop a role: the likeliest answer worked out from the records, and a line in the summary, is enough. These are the cases that end as could-not-apply:
 
 | What happened | Kind | Note after the kind |
 | --- | --- | --- |
 | An account, a password, a verification code or a QR scan is needed | `sign_in` | the site |
-| A required question has no true answer, and the candidate isn't there or didn't answer | `required_question` | the question |
+| A required question nobody has answered, for a candidate who chose to be asked, and they aren't there or didn't answer; or one whose true answer you know rules them out | `required_question` | the question |
 | The form requires references or a photo they haven't given | `required_question` | "needs <n> references", "needs a photo" |
 | Not a reasonable fit, or below their minimum match | `not_a_fit` | the one reason that decided |
 | The posting is closed, or gone from the employer's site | `closed` | how you know |
