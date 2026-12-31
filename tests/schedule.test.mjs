@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   AGENT_ORDER, AGENT_RUNNERS, CRON_MARK, LABEL, RUN_PROMPT,
-  codexPlugins, codexServers, cronLine, geminiPolicy, isDue, jobAgentCommands, launchdPlist, launcher, localDate, mergeCrontab, nextRun, isOpencode1, opencodeConfig, opencodePermission,
+  claudeReadRules, codexPlugins, codexServers, cronLine, geminiPolicy, isDue, jobAgentCommands, launchdPlist, launcher, localDate, mergeCrontab, nextRun, isOpencode1, opencodeConfig, opencodePermission,
   parseDays, parseTime, runPrompt, systemdUnits, utf16le, windowsTaskXml,
 } from '../scripts/lib/schedule.mjs';
 
@@ -134,6 +134,21 @@ test('Claude Code: refuses what the allow list does not name, and names only wha
   assert.ok(allowed.includes('mcp__playwright'));
   assert.ok(allowed.includes('Bash(node /j.mjs *)'));
   assert.ok(!allowed.includes('Bash'), 'no bare Bash');
+  // A bare Read, Glob or Grep is the whole disk: a page the run reads could have it fetch a key.
+  for (const tool of ['Read', 'Glob', 'Grep', 'Edit', 'Write']) assert.ok(!allowed.includes(tool), `no bare ${tool}`);
+  for (const rule of allowed.filter((r) => /^(Glob|Grep|Edit|Write)\(/.test(r))) assert.match(rule, /^\w+\(\.\/\*\*\)$/);
+});
+
+test('Claude Code: a run reads its workspace, the pack and the installed skills, and nothing else', () => {
+  const rest = ['Read(~/.claude/skills/**)', 'Read(~/.claude/plugins/cache/**)', 'Read(./**)', 'Glob(./**)', 'Grep(./**)'];
+  assert.deepEqual(claudeReadRules('/home/a/.job-agent/bin/job-agent.mjs', '/home/a'), ['Read(~/.job-agent/**)', ...rest]);
+  // From the root of the disk Claude Code wants two slashes; a home folder that only starts alike is another one.
+  assert.deepEqual(claudeReadRules('/opt/job-agent/bin/job-agent.mjs', '/home/a'), ['Read(//opt/job-agent/**)', ...rest]);
+  assert.deepEqual(claudeReadRules('/home/ab/pack/bin/job-agent.mjs', '/home/a'), ['Read(//home/ab/pack/**)', ...rest]);
+  assert.deepEqual(claudeReadRules('C:\\Users\\Al Bo\\.job-agent\\bin\\job-agent.mjs', 'C:\\Users\\Al Bo'), ['Read(~/.job-agent/**)', ...rest]);
+  assert.deepEqual(claudeReadRules('D:\\tools\\job-agent\\bin\\job-agent.mjs', 'C:\\Users\\Al'), ['Read(//d/tools/job-agent/**)', ...rest]);
+  // A command file at the root of the disk never makes the whole disk the pack.
+  assert.deepEqual(claudeReadRules('/j.mjs', '/home/a'), rest);
 });
 
 test('Claude Code: the TrueInterview tools are allowed however the server was added', () => {

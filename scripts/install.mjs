@@ -23,12 +23,13 @@
 //      step left per agent.
 // Everything is user-level and reversible with `job-agent uninstall`.
 
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, copyFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { homedir, platform } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { PKG_ROOT, parseArgs } from './lib/paths.mjs';
 import { PACK_HOME, copyPack } from './lib/pack.mjs';
+import { hasKey, isOurSkill, mcpAddress } from './lib/setup-checks.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 // --local: the candidate wants their own data only, no TrueInterview.
@@ -37,7 +38,8 @@ const MODE = args._[0] === 'uninstall' ? 'uninstall' : 'install';
 const HOME = homedir();
 const WIN = platform() === 'win32';
 const MAC = platform() === 'darwin';
-const URL_ = typeof args.url === 'string' ? args.url : 'https://trueinterview.io/api/mcp';
+const URL_ = mcpAddress(args.url);
+if (!URL_) { console.error('--url takes TrueInterview\'s own address (https://trueinterview.io/…) or a server on this computer (http://localhost:3000/…).'); process.exit(1); }
 const SERVER = 'trueinterview';
 const WORKSPACE = process.env.JOB_AGENT_HOME || join(HOME, 'job-agent');
 const DRY = Boolean(args['dry-run']);
@@ -57,7 +59,7 @@ function run(cmd, cmdArgs, { interactive = false } = {}) {
   step(`$ ${cmd} ${cmdArgs.join(' ')}`);
   if (DRY) return { status: 0, stdout: '' };
   // npm-installed CLIs are .cmd shims on Windows, which need a shell. Our arguments are
-  // fixed words and a URL, so nothing here needs quoting.
+  // fixed words and an address mcpAddress() let through, so nothing here needs quoting.
   const opts = { stdio: interactive ? 'inherit' : 'pipe', encoding: 'utf8' };
   return WIN ? spawnSync([cmd, ...cmdArgs].join(' '), { ...opts, shell: true }) : spawnSync(cmd, cmdArgs, opts);
 }
@@ -75,6 +77,7 @@ function mergeJson(path, keyPath, name, entry) {
   let node = data;
   for (const k of keyPath) node = node[k] ??= {};
   if (JSON.stringify(node[name]) === JSON.stringify(entry)) { step(`ok   ${path} already has ${name}`); return true; }
+  if (hasKey(node[name])) { step(`ok   ${path} already has ${name}, with a key of its own`); return true; }
   node[name] = entry;
   step(`write ${path}`);
   if (DRY) return true;
@@ -199,18 +202,37 @@ function installSkills(dir) {
   if (doneDirs.has(dir)) { step(`skills already in ${dir}`); return; }
   doneDirs.add(dir);
   for (const s of SKILLS) {
-    step(`skill ${join(dir, s)}`);
+    const to = join(dir, s);
+    if (existsSync(to) && !isOurSkill(to)) setAside(dir, s);
+    step(`skill ${to}`);
     if (DRY) continue;
-    rmSync(join(dir, s), { recursive: true, force: true });
-    cpSync(join(PKG_ROOT, 'skills', s), join(dir, s), { recursive: true });
+    rmSync(to, { recursive: true, force: true });
+    cpSync(join(PKG_ROOT, 'skills', s), to, { recursive: true });
   }
+}
+
+// A skill of the candidate's own under one of our names (`job-prep`) is moved, never written over:
+// beside the skills folder, where no agent loads it as a second one. Uninstall puts it back.
+const asideFolder = (dir) => join(dirname(dir), 'skills-replaced-by-job-agent');
+function setAside(dir, s) {
+  let to = join(asideFolder(dir), s);
+  for (let n = 2; existsSync(to); n++) to = join(asideFolder(dir), `${s}-${n}`);
+  step(`move ${join(dir, s)} (yours) → ${to}`);
+  if (DRY) return;
+  mkdirSync(asideFolder(dir), { recursive: true });
+  renameSync(join(dir, s), to);
 }
 
 function removeSkills(dir) {
   for (const s of SKILLS) {
     if (!existsSync(join(dir, s))) continue;
+    if (!isOurSkill(join(dir, s))) { step(`keep ${join(dir, s)} (yours)`); continue; }
     step(`remove ${join(dir, s)}`);
     if (!DRY) rmSync(join(dir, s), { recursive: true, force: true });
+    const own = join(asideFolder(dir), s);
+    if (!existsSync(own)) continue;
+    step(`move ${own} back → ${join(dir, s)}`);
+    if (!DRY) renameSync(own, join(dir, s));
   }
 }
 

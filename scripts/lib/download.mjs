@@ -17,12 +17,10 @@ const toUrl = (input) => {
   try { return new URL(String(input ?? '').trim()); } catch { return null; }
 };
 
-/** Is this a file link of TrueInterview's: its own site, or (a server before MCP 1.40) a signed link into its file storage? */
+/** Is this a file link of TrueInterview's own site? Not of its subdomains: some show what a candidate's own code serves. */
 export function isFileLink(input) {
   const u = toUrl(input);
-  if (!u || u.protocol !== 'https:' || u.port || u.username || u.password) return false;
-  if (u.hostname === 'trueinterview.io' || u.hostname.endsWith('.trueinterview.io')) return true;
-  return /^[a-z0-9]{20}\.supabase\.co$/.test(u.hostname) && u.pathname.startsWith('/storage/v1/object/sign/');
+  return u?.protocol === 'https:' && u.hostname === 'trueinterview.io' && !u.port && !u.username && !u.password;
 }
 
 const TYPES = [
@@ -44,7 +42,7 @@ export function fileName(wanted, ext) {
 const nameInLink = (url) => {
   const u = toUrl(url);
   const last = u?.pathname.split('/').at(-1) ?? '';
-  try { return u?.searchParams.get('download') || decodeURIComponent(last); } catch { return last; }
+  try { return decodeURIComponent(last); } catch { return last; }
 };
 
 // The address names no candidate; the answer's header has the file's own name.

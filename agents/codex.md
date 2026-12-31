@@ -38,7 +38,7 @@ npx -y github:kevin-2023-code/job-agent schedule install --agent codex --time 9:
 
 Or say "run my job search every day at 9" and Codex sets it up. It registers one daily run with your computer's own scheduler (launchd on a Mac, a systemd timer or cron on Linux, Task Scheduler on Windows). Each run starts Codex without a window, allows only the tools a run needs (TrueInterview, a browser, your workspace's files and the job-agent commands), stops after two hours, and leaves its log and summary in `runs/` in your workspace. A run missed while the computer slept catches up later that day; the computer has to be on and you signed in to it. `schedule status` shows it, `schedule run --now` tries it once, `schedule remove` deletes it.
 
-A scheduled Codex run approves the TrueInterview and browser tools for that run only. If its log in `runs/` shows tool calls cancelled, update Codex: some versions cancel MCP calls in `codex exec`.
+A scheduled Codex run writes only in your workspace, but Codex lets it read the rest of your disk. It approves the TrueInterview and browser tools for that run only. If its log in `runs/` shows tool calls cancelled, update Codex: some versions cancel MCP calls in `codex exec`.
 
 ## 5. Choose how it works
 

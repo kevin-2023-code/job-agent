@@ -13,4 +13,5 @@ Include what you found, how to reproduce it, and the version or commit. We aim t
 
 - The installer writes only to user-level agent folders and configs it names in its output (`--dry-run` lists them), backs up any JSON config before editing it, and `uninstall` reverses it.
 - Scripts make network requests only to the public job-board APIs listed in the README and, through your agent, to the TrueInterview MCP server.
+- A daily run is allowed the tools it needs and no more, as far as the agent can be held to that (README, "Run it every day on your computer"). While one is going, `job-agent` refuses the commands that change the installation, the connection or the schedule, and any file outside the workspace.
 - Nothing in this repository stores or sends passwords, tokens or payment details.

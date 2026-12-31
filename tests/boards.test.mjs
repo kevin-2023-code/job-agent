@@ -94,6 +94,13 @@ test('pay in short: one end missing, one figure, nothing', () => {
   assert.equal(paySentence(`Salary: €70,000 ${'and more words '.repeat(20)}`).length <= 161, true);
 });
 
+test('a board that answers with a megabyte of digits does not hold the scan', () => {
+  const started = Date.now();
+  paySentence('9'.repeat(1_000_000));
+  paySentence('9 '.repeat(500_000));
+  assert.ok(Date.now() - started < 1000, `${Date.now() - started} ms`);
+});
+
 test('Ashby: hybrid beats the remote tick, and every location counts', async () => {
   const { jobs } = await scan('ashby', acme, () => json({ jobs: [
     { id: 'x', title: 'Engineer', location: 'London', secondaryLocations: [{ location: 'Berlin' }], workplaceType: 'Hybrid', isRemote: true, jobUrl: 'https://jobs.ashbyhq.com/acme/x' },

@@ -115,7 +115,7 @@ Command-line agents (Claude Code, Codex, Gemini CLI, Copilot CLI, OpenCode, Curs
 job-agent schedule install --agent claude --time 8:00
 ```
 
-Each day at that time it starts your agent without a window, with the run procedure and only the tools a run needs (TrueInterview, a browser, files in your workspace and the `job-agent` commands; no blanket approval), and writes the log and the agent's summary to `~/job-agent/runs/`. A run missed while the computer was asleep or off is caught up once, later the same day. `job-agent schedule status` shows the next run and the last result, `schedule run --now` runs it right away, and `schedule remove` takes it off. What each run does is your mode on TrueInterview (or `agent:` in `profile/profile.yml` without it), as above.
+Each day at that time it starts your agent without a window, with the run procedure and only the tools a run needs (TrueInterview, a browser, files in your workspace and the `job-agent` commands; no blanket approval), and writes the log and the agent's summary to `~/job-agent/runs/`. Some agents can't be held that narrow: a Codex run writes only in your workspace but can read the rest of your disk, a Copilot run on Windows may start any `node` command, and Cursor follows its own `~/.cursor/cli-config.json`. A run missed while the computer was asleep or off is caught up once, later the same day. `job-agent schedule status` shows the next run and the last result, `schedule run --now` runs it right away, and `schedule remove` takes it off. What each run does is your mode on TrueInterview (or `agent:` in `profile/profile.yml` without it), as above.
 
 ## Skills
 

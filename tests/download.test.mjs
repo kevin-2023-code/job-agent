@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MAX_BYTES, downloadFile, fileName, isFileLink, typeOf } from '../scripts/lib/download.mjs';
 
-const LINK = 'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/sign/exports/u/1.pdf?token=t&download=Ana_Diaz_Resume.pdf';
+const LINK = 'https://trueinterview.io/api/mcp/files/sealed-token/Ana_Diaz_Resume.pdf';
 const PDF = Buffer.from('%PDF-1.7\nhello');
 const file = (body, status = 200, headers = {}) => new Response(body, { status, headers });
 
@@ -18,12 +18,13 @@ async function withFetch(handler, fn) {
 const workspace = () => mkdtempSync(join(tmpdir(), 'job-agent-dl-'));
 
 test('download takes TrueInterview file links and no other', () => {
-  for (const ok of [LINK, 'https://trueinterview.io/files/x.pdf', 'https://trueinterview.io/api/mcp/files/abc/Resume.pdf', 'https://files.trueinterview.io/x.pdf']) assert.equal(isFileLink(ok), true, ok);
+  for (const ok of [LINK, 'https://trueinterview.io/files/x.pdf']) assert.equal(isFileLink(ok), true, ok);
   for (const no of [
     'http://trueinterview.io/x.pdf', 'https://eviltrueinterview.io/x.pdf', 'https://trueinterview.io.evil.com/x.pdf',
     'https://user:pw@trueinterview.io/x.pdf', 'https://trueinterview.io:8443/x.pdf',
-    // The storage host's other paths (a public bucket, an API) are not signed file links.
-    'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/a/1.pdf', 'https://abcdefghijklmnopqrst.supabase.co/rest/v1/x',
+    // Anyone can open a project on the storage host, and a subdomain of ours may show a candidate's own page:
+    // a file from either could be a résumé somebody else wrote.
+    'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/sign/exports/u/1.pdf?token=t', 'https://files.trueinterview.io/x.pdf',
     'https://example.com/resume.pdf', 'file:///etc/passwd', 'resume.pdf', '', undefined,
   ]) assert.equal(isFileLink(no), false, String(no));
 });

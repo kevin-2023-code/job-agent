@@ -68,7 +68,7 @@ agent 会自己判断当前是哪种模式，不会因为没连服务就停下�
 job-agent schedule install --agent claude --time 8:00
 ```
 
-每天到点它会在后台启动你的 agent，带上运行流程，只放行一次运行需要的工具（TrueInterview、浏览器、工作区里的文件和 `job-agent` 命令，不会一键全部放行），日志和 agent 的总结写进 `~/job-agent/runs/`。电脑睡眠或关机错过的那次，会在当天晚些时候补跑一次。`job-agent schedule status` 查看下次运行时间和上次结果，`schedule run --now` 立即跑一次，`schedule remove` 取消。每次运行做什么，取决于你在 TrueInterview 上选的投递方式（不连 TrueInterview 时看 `profile/profile.yml` 里的 `agent:`）。
+每天到点它会在后台启动你的 agent，带上运行流程，只放行一次运行需要的工具（TrueInterview、浏览器、工作区里的文件和 `job-agent` 命令，不会一键全部放行），日志和 agent 的总结写进 `~/job-agent/runs/`。有几个 agent 限制不到这么窄：Codex 只能写工作区，但能读电脑上的其他文件；Windows 上的 Copilot 可以运行任何 `node` 命令；Cursor 按它自己的 `~/.cursor/cli-config.json` 来。电脑睡眠或关机错过的那次，会在当天晚些时候补跑一次。`job-agent schedule status` 查看下次运行时间和上次结果，`schedule run --now` 立即跑一次，`schedule remove` 取消。每次运行做什么，取决于你在 TrueInterview 上选的投递方式（不连 TrueInterview 时看 `profile/profile.yml` 里的 `agent:`）。
 
 ## 更多技能
 

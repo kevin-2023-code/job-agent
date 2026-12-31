@@ -97,9 +97,10 @@ const MONEY = /(?:[$€£¥₹]|\b(?:USD|EUR|GBP|CAD|AUD|NZD|CHF|SGD|INR|JPY|PLN
 const PAY_WORD = /\b(?:salary|salaries|base|pay|compensation|wage|rate|ote|earnings)\b/i;
 const EXTRA = /\b(?:bonus|stipend|allowance|equity|reimburse\w*|budget|401\(?k\)?|referral)\b/i;
 // A pay section written as prose: its first sentence with an amount, in the employer's words. A
-// bonus or a stipend is not the pay, unless the sentence says it is part of it.
+// bonus or a stipend is not the pay, unless the sentence says it is part of it. The section is a few
+// lines; the limit keeps a board's megabyte of digits from holding the scan for minutes.
 export function paySentence(text) {
-  const hit = String(text ?? '').split(/(?<=[.!?])\s+(?=[\p{Lu}\d$€£¥])|[\r\n•]+/u).map(clean)
+  const hit = String(text ?? '').slice(0, 4000).split(/(?<=[.!?])\s+(?=[\p{Lu}\d$€£¥])|[\r\n•]+/u).map(clean)
     .find((s) => MONEY.test(s) && (PAY_WORD.test(s) || !EXTRA.test(s))) ?? '';
   return hit.length <= 160 ? hit : `${hit.slice(0, 160).replace(/\s+\S*$/, '')}…`;
 }

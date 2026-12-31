@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { exampleContacts } from './lib/example.mjs';
 import { pkg, parseArgs } from './lib/paths.mjs';
 import { renderMarkdown } from './lib/markdown.mjs';
+import { outsideRun } from './lib/run-guard.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const input = args._[0];
@@ -17,6 +18,9 @@ if (!input || !existsSync(input)) {
   console.error('Usage: node scripts/cv-pdf.mjs <file.md> [--out file.pdf] [--letter] [--html-only]');
   process.exit(1);
 }
+
+const refused = outsideRun([input, typeof args.out === 'string' ? args.out : '']);
+if (refused) { console.error(refused); process.exit(1); }
 
 const md = readFileSync(input, 'utf8');
 const left = exampleContacts(md);

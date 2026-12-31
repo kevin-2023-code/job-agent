@@ -5,6 +5,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { writeWhole } from './files.mjs';
 
 const clean = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim();
+// A spreadsheet runs a cell that starts like a formula, and a posting's title is the employer's to write:
+// =IMAGE("https://…"&A1) would send the row out. Written with an apostrophe in front, read without it.
+// A quote before the sign changes nothing: the spreadsheet takes the quotes off first.
+const guarded = (v) => (/^"*[=+\-@]/.test(v) && !/^[+-]?[\d\s.,%()-]+$/.test(v) ? `'${v}` : v);
+const unguarded = (v) => (/^'"*[=+\-@]/.test(v) ? v.slice(1) : v);
 // A spreadsheet puts a cell with a comma, a quote or a line break in quotes: "Acme, Inc.".
 const CELL = /("(?:[^"\t]|"")*"(?=[\t\r\n]|$)|[^\t\r\n]*)(\t|\r\n?|\n|$)/g;
 const unquote = (cell) => (/^"(?=[^]*(?:,|""|[\r\n]))[^]*"$/.test(cell) ? cell.slice(1, -1).replaceAll('""', '"') : cell).replace(/\s*[\r\n]+\s*/g, ' ');
@@ -49,7 +54,7 @@ export function readTable(file, needs) {
   }
   return numbered(lines.map((cells) => {
     const row = {};
-    for (const [i, c] of columns.entries()) if (c && columns.indexOf(c) === i) row[c] = cells[i] ?? '';
+    for (const [i, c] of columns.entries()) if (c && columns.indexOf(c) === i) row[c] = unguarded(cells[i] ?? '');
     // What stands in a column without a name, or under a name used twice, is kept too.
     cells.forEach((v, i) => { if (v.trim() && (!columns[i] || columns.indexOf(columns[i]) !== i)) row[`column ${i + 1}`] = v; });
     return row;
@@ -58,7 +63,7 @@ export function readTable(file, needs) {
 
 export function writeTable(file, columns, rows) {
   const all = [...new Set([...columns, ...rows.flatMap(Object.keys)])].filter(Boolean);
-  writeWhole(file, [all.join('\t'), ...rows.map((r) => all.map((c) => clean(r[c])).join('\t'))].join('\n') + '\n');
+  writeWhole(file, [all.join('\t'), ...rows.map((r) => all.map((c) => guarded(clean(r[c]))).join('\t'))].join('\n') + '\n');
 }
 
 export const nextId = (rows) => String(rows.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) + 1);

@@ -11,6 +11,7 @@ import { extname, join, relative, resolve } from 'node:path';
 import { EXAMPLE_CONTACTS, isExample, ownStories } from './lib/example.mjs';
 import { PATHS, WORKSPACE, ws } from './lib/paths.mjs';
 import { draftText } from './lib/answers.mjs';
+import { outsideRun } from './lib/run-guard.mjs';
 import { careerRecords, checkDraft, languageOf, profileRecords, readRecords, storyRecords } from './lib/facts.mjs';
 
 const USAGE = `job-agent facts <draft>… [--source <file>]… [--posting <file>] [--json]
@@ -48,6 +49,8 @@ for (let i = 0; i < argv.length; i++) {
   else drafts.push(a);
 }
 if (help || !drafts.length) { console.log(USAGE); process.exit(help ? 0 : 2); }
+const refused = outsideRun([...drafts, ...sources, posting]);
+if (refused) stop(refused);
 
 const isText = (file) => ['.md', '.txt', '.json', '.yml', '.yaml', ''].includes(extname(file).toLowerCase());
 function read(file) {

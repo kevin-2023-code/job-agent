@@ -22,6 +22,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { throughProxy } from '../scripts/lib/net.mjs';
 import { PKG_ROOT, WORKSPACE } from '../scripts/lib/paths.mjs';
+import { refusedInRun } from '../scripts/lib/run-guard.mjs';
 
 const COMMANDS = { changed: 'changed.mjs', install: 'install.mjs', uninstall: 'install.mjs', init: 'setup.mjs', setup: 'setup.mjs', scan: 'scan.mjs', check: 'check.mjs', discover: 'discover.mjs', track: 'track.mjs', list: 'apply-list.mjs', agent: 'agent-setup.mjs', download: 'download.mjs', facts: 'facts.mjs', pdf: 'cv-pdf.mjs', kb: 'kb.mjs', schedule: 'schedule.mjs', doctor: 'doctor.mjs' };
 const WEB = new Set(['scan', 'check', 'discover', 'download']); // the ones that fetch
@@ -107,6 +108,9 @@ if (cmd === '--version' || cmd === '-v' || cmd === 'version') {
   console.log(USAGE[cmd]);
 } else if (asking && COMMANDS[cmd]) {
   process.exit(spawnSync(process.execPath, [join(PKG_ROOT, 'scripts', COMMANDS[cmd]), '--help'], { stdio: 'inherit' }).status ?? 1);
+} else if (COMMANDS[cmd] && refusedInRun(cmd)) {
+  console.error(refusedInRun(cmd));
+  process.exit(1);
 } else if (cmd === 'where') {
   console.log(WORKSPACE);
 } else if (COMMANDS[cmd]) {

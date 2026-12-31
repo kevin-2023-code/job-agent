@@ -163,6 +163,26 @@ export function jobAgentCommands(jobAgent, home = '') {
   return ['job-agent', ...forms.map((f) => `node ${f}`)];
 }
 
+/**
+ * The files a Claude Code run may read without asking: the workspace it starts in, the pack
+ * (its skills name files there), and the skills where they are installed. A bare `Read`, `Glob`
+ * or `Grep` is the whole disk, and a run reads pages strangers wrote: text on one could have it
+ * read a key and type it into a form. Claude Code reads `~/x` from the home folder and `//x`
+ * from the root of the disk.
+ */
+export function claudeReadRules(jobAgent, home = '') {
+  const slashes = (p) => p.replace(/\\/g, '/');
+  const pack = slashes(jobAgent).replace(/\/(?:bin\/)?[^/]*$/, '');
+  const base = slashes(home).replace(/\/$/, '');
+  const packFolder = base && pack.startsWith(`${base}/`)
+    ? `~${pack.slice(base.length)}`
+    : `/${pack.replace(/^([A-Za-z]):/, (_, drive) => `/${drive.toLowerCase()}`)}`;
+  return [
+    ...[...(pack ? [packFolder] : []), '~/.claude/skills', '~/.claude/plugins/cache'].map((folder) => `Read(${folder}/**)`),
+    'Read(./**)', 'Glob(./**)', 'Grep(./**)',
+  ];
+}
+
 /** MCP server names in a Codex config.toml (`[mcp_servers.<name>]`). */
 export function codexServers(toml) {
   const names = new Set();
@@ -243,8 +263,8 @@ export const AGENT_RUNNERS = {
     args({ prompt, jobAgent, home }) {
       const allowed = [
         ...CLAUDE_SERVERS.map((s) => `mcp__${s}`),
-        'Read', 'Glob', 'Grep', 'WebFetch', 'WebSearch',
-        'Edit(./**)', 'Write(./**)',
+        ...claudeReadRules(jobAgent, home), 'Edit(./**)', 'Write(./**)',
+        'WebFetch', 'WebSearch',
         ...jobAgentCommands(jobAgent, home).map((c) => `Bash(${c} *)`),
       ];
       return ['-p', prompt, '--permission-mode', 'dontAsk', '--allowedTools', allowed.join(','), '--output-format', 'json'];
@@ -257,7 +277,8 @@ export const AGENT_RUNNERS = {
     label: 'Codex',
     bin: 'codex',
     // exec runs one prompt and turns down every approval request; the sandbox keeps writes in
-    // the workspace (with network on, for job-agent scan and check), and only the TrueInterview
+    // the workspace (with network on, for job-agent scan and check; it does not keep reads there,
+    // which the README says), and only the TrueInterview
     // and browser servers configured here get their tool calls approved: those in config.toml,
     // and the one the Job Agent plugin brings (Codex keeps a plugin's servers under the plugin's
     // id). Codex splits a -c key on every dot and reads no quotes in it, so the id goes in bare.
