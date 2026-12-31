@@ -130,7 +130,7 @@ test('installer: file-based agents into a sandbox home, then uninstall', () => {
 });
 
 import { readList, writeList, addRow, setSkip, putBack, waiting, ready, WAITING_MAX } from '../scripts/lib/apply-list.mjs';
-import { loadRegistry, setupMessage, agentDoc, keyConfigText } from '../scripts/lib/agents.mjs';
+import { loadRegistry, setupMessage, localSetupMessage, agentDoc, keyConfigText } from '../scripts/lib/agents.mjs';
 
 test('to-apply list: own adds are approved, agent picks wait, duplicates and the waiting cap', () => {
   const rows = [];
@@ -161,11 +161,12 @@ test('agents: every agent has a page; chat agents get one short message that poi
   for (const id of ['claude-code', 'codex', 'cursor', 'gemini', 'opencode', 'muse', 'qwen', 'manus', 'grok', 'workbuddy', 'other']) assert.ok(ids.includes(id), id);
   for (const a of reg.agents) {
     const doc = agentDoc(a, reg);
+    assert.ok(doc.indexOf('submits applications by itself') < doc.indexOf('## 1.'), `${a.id}: the default is said before the first step`);
     assert.match(doc, new RegExp(`job-agent with ${a.label.replace(/[()]/g, '.')}`));
     if (a.skills === 'message') {
       const msg = setupMessage(a, { time: '8:15am' });
       // Short enough to read before sending: the procedure itself is served, so no copy of it goes stale.
-      assert.ok(msg.split(/\s+/).length < 380, `${a.id}: ${msg.split(/\s+/).length} words`);
+      assert.ok(msg.split(/\s+/).length < 400, `${a.id}: ${msg.split(/\s+/).length} words`);
       assert.match(msg, /get_shortlist first and follow its how_to_work/);
       assert.match(msg, /set nothing up/);
       assert.match(msg, /Never state anything about me/);
@@ -173,6 +174,14 @@ test('agents: every agent has a page; chat agents get one short message that poi
       // It says what the agent does with nothing set, before the candidate sends it.
       assert.match(msg, /Unless I change those settings, you find the roles and submit the applications yourself, at a match of 60 or more, up to 30 a day\./);
       assert.doesNotMatch(msg, /<!--/);
+      assert.match(msg, /my résumé, answers and applications are kept there/);
+      // The way without an account: nothing connects, guesses are answered and shown, the candidate decides on Submit.
+      const own = localSetupMessage(a);
+      assert.doesNotMatch(own, /get_shortlist|prepare_application|https?:/);
+      assert.match(own, /Don't connect to TrueInterview/);
+      assert.match(own, /without stopping to ask me/);
+      assert.match(own, /Stop before Submit/);
+      assert.ok(doc.includes(own.trimEnd()), `${a.id}: the page carries the local message`);
       assert.ok(!/Bearer/.test(msg), `${a.id}: the message must not carry a key`);
       if (a.schedule === 'daily') assert.match(msg, /unless you already have one for it or my mode is list_only \(I add the roles and ask\): every day at 8:15am/);
     }

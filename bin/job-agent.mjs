@@ -28,11 +28,12 @@ const WEB = new Set(['scan', 'check', 'discover', 'download']); // the ones that
 // How each command is used. Asking (`--help`) never runs one: `install --help` once installed, and
 // `uninstall --help` removed. check, discover, download and facts print their own.
 const USAGE = {
-  install: `job-agent install [--agents claude,codex,...] [--local] [--no-login] [--schedule 9:00] [--dry-run]
+  install: `job-agent install [--agents claude,codex,...] [--local | --connect] [--no-login] [--schedule 9:00] [--dry-run]
 
 Sets up every agent found on this computer: the skills, the TrueInterview connection and its sign-in.
   --agents     only these agents
-  --local      the skills only, without TrueInterview
+  --local      the skills only, without TrueInterview; later installs keep to it
+  --connect    connect TrueInterview after an earlier --local
   --no-login   leave the sign-in for later
   --schedule   also set up the daily run, at this time
   --dry-run    say what it would do and change nothing`,
@@ -78,7 +79,8 @@ Reads the public job boards of the companies in portals.yml and adds new posting
   remove <id>…`,
   agent: `job-agent agent                               the agents it knows
 job-agent agent <id> [--time 8:00am]          the setup steps for one, with the message a chat agent needs
-job-agent agent <id> --message                only that message`,
+job-agent agent <id> --message                only that message
+job-agent agent <id> --message --local        the message that uses no TrueInterview account`,
   pdf: `job-agent pdf <file.md> [--out file.pdf] [--letter] [--html-only]
 
 Makes a PDF of a CV or letter written in Markdown. Without a browser to print with, it leaves the HTML page.`,

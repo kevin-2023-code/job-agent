@@ -203,7 +203,7 @@ function install() {
   if (agent === 'cursor') log('Cursor CLI: allow the TrueInterview and browser tools in ~/.cursor/cli-config.json, or the run is refused them.');
   log(`Sign in to TrueInterview in ${runner.label} once if you haven't (a run without a window can't open the sign-in page), and add a browser tool for filling forms (docs/browser.md).`);
   log(`\nTry it now:  job-agent schedule run --now     Remove it:  job-agent schedule remove`);
-  log('What each run does (find, pick for your approval, apply; who presses Submit; daily cap) follows your settings on https://trueinterview.io/agent/start.');
+  log('What each run does (find, pick for your approval, apply; who presses Submit; daily cap) follows your settings on https://trueinterview.io/agent/start, or `agent:` in profile/profile.yml without TrueInterview.');
 }
 
 // ---------- remove ----------

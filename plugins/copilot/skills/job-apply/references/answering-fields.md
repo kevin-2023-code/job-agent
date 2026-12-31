@@ -14,7 +14,7 @@ Connected, the status and answer `prepare_application` gives a field decide. Thi
 
 **No required question is left without an answer.** List what you worked out in the summary, each guess by name, so they can correct it once and for all. Leave a role out over a question only when you know that the true answer rules them out, or when it wants what only they can give (an ID number, a photo, a reference).
 
-**When they are asked instead:** they chose it (`answer_mode: ask_when_unsure`, "Ask me when unsure"), or they send the form themselves. Then an open question goes to them, or on the sheet; with nobody there the role is set aside as `required_question`, with the question in the note.
+**When they are asked instead:** they chose it (`answer_mode: ask_when_unsure`, "Ask me when unsure"), or they send the form themselves. Then an open question goes to them, or on the sheet; with nobody there the role is set aside as `required_question`, with the question in the note.<!--local--> In local mode, who presses Submit changes nothing here: they are asked only with `agent.answer_mode: ask_when_unsure` in `profile/profile.yml`. Otherwise every required question gets its answer from their files, or the likeliest one, marked "guess" on the sheet so they can check it before they press Submit.<!--/local-->
 
 Never make up a fact: experience, skills, employers, degrees, scores, numbers. A yes about a skill or a year of experience rests on a line of the résumé.
 

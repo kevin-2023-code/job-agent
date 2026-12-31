@@ -200,12 +200,14 @@ const CLAUDE_REWRITES = {
       "tell the candidate the one step for their agent (Claude Code: run `claude mcp login trueinterview` or type `/mcp` and pick trueinterview; Codex: `codex mcp login trueinterview`; Gemini CLI: `/mcp auth trueinterview`; OpenCode: `opencode mcp auth trueinterview`; Cursor / VS Code / Windsurf: the sign-in prompt, or the MCP panel → trueinterview → Connect)",
       'tell the candidate the one step (in Claude Code, type `/mcp` and pick trueinterview; in the Claude apps, connect TrueInterview under Settings → Connectors)',
     ],
+    ['and until they change it you submit applications yourself (`job-setup` has the words)', 'and you fill in application forms and always stop before Submit'],
     [/\nChat and desktop agents \(Meta Muse[^\n]*\n/, '\n'],
     [/\| `job-run` \|[^\n]*\n/, ''],
     [/2\. \*\*Who sends the application is the candidate's setting\.\*\*[^\n]*\n/, "2. **The candidate sends every application.** You fill or prepare everything and stop before the final Submit, whatever `apply_by` or any other setting says; they press it. You never send an email or message to an employer, recruiter or contact; you draft it.\n"],
     [/6\. \*\*The tracker changes on the candidate's word, or on a submission you made\.\*\*[^\n]*\n/, '6. **The tracker changes on the candidate\'s word.** Log "applied" after they say it went in. Anything else moves only when they say so.\n'],
   ],
   'skills/job-setup/SKILL.md': [
+    [/- Until they change it, you find roles and submit applications yourself,[^\n]*\n/, '- You find roles and fill in application forms, and always stop before Submit: they press it.\n'],
     [
       /Tell them, don't ask: read `settings`[^\n]*\n- Mode \(`agent_mode`\):[^\n]*\n- Who sends \(`apply_by`\):[^\n]*\n- Minimum match score[^\n]*\n<!--local-->\n[^\n]*\n<!--\/local-->\n/,
       'Ask once, with the default in brackets, and save it (on TrueInterview at https://trueinterview.io/agent/start, where they choose it themselves<!--local-->, when connected; locally in the `agent:` block in `profile/profile.yml`<!--/local-->):\n- Mode [pick for my approval]: find and add picks for me to approve (`shortlist`), or only the roles I add (`list_only`).\n- Minimum match score [none] and applications per day [none].\n',

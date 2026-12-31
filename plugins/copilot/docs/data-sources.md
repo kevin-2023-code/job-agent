@@ -51,7 +51,7 @@ Any other agent with remote MCP support:
 
 ## Local (always on)
 
-Your own files in the workspace (`job-agent where`): résumé, preferences, stories, `knowledge/`, the companies in `portals.yml` and the public job boards behind them, plus web search if your agent has it. When TrueInterview isn't connected, these cover every skill. When it is, `knowledge/` and the watch list still add what only you have.
+Your own files in the workspace (`job-agent where`): résumé, preferences, stories, `knowledge/`, the companies in `portals.yml` and the public job boards behind them, plus web search if your agent has it. When TrueInterview isn't connected, these cover every skill, forms included: your agent answers every required question from them, gives the likeliest answer to what they don't say, marks it as a guess, and stops before Submit unless you set `apply_by: agent`. `job-agent install --local` keeps it this way. When it is, `knowledge/` and the watch list still add what only you have.
 
 `knowledge/` is the part that compounds: past interview notes, brag docs, reviews, recruiter emails, a friend's notes on a team. See `knowledge/README.md` in your workspace.
 

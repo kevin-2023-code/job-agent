@@ -4,6 +4,10 @@
 
 Runs when you ask, or every day on your computer (step 4). It applies with a Playwright MCP server or Claude in Chrome (start it with `claude --chrome`); Chrome uploads files up to 10 MB. For the daily run, a Playwright MCP server is the dependable choice, since it needs no Chrome window. Allow the browser on the job sites so it doesn't stop to ask on each one.
 
+**Know before you start.** This setup uses a TrueInterview account, which keeps your résumé, preferences, form answers and applications. Until you change it, the agent submits applications by itself: a match of 60 or more, up to 30 a day. To press Submit yourself or approve each pick first, set it on https://trueinterview.io/agent/start before the first run.
+
+No account? Add `--local` to the install line in step 1: your files stay on your computer, Claude Code answers the forms from them and stops before Submit.
+
 ## 1. Install the skills and the TrueInterview connection
 
 ```bash

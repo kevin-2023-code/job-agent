@@ -2,9 +2,10 @@
 // One-stop install: the skill pack, the TrueInterview MCP and sign-in, for every agent on
 // this machine.
 //
-//   job-agent install [--agents claude,codex,...] [--dry-run] [--local] [--no-login] [--url <mcp url>]
+//   job-agent install [--agents claude,codex,...] [--dry-run] [--local | --connect] [--no-login] [--url <mcp url>]
 //                     [--schedule 9:00]
-// No prompts: TrueInterview is connected by default; --local skips it. --schedule also sets
+// No prompts: TrueInterview is connected by default; --local skips it, and is
+// remembered (apply.data_source in profile.yml) until --connect. --schedule also sets
 // up the daily run (job-agent schedule install) with the first agent CLI that can run it.
 //   job-agent uninstall [--agents ...] [--dry-run]   (also removes the daily run)
 //
@@ -29,10 +30,9 @@ import { homedir, platform } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { PKG_ROOT, parseArgs } from './lib/paths.mjs';
 import { PACK_HOME, copyPack } from './lib/pack.mjs';
+import { savedSource, saveSource } from './lib/data-source.mjs';
 
 const args = parseArgs(process.argv.slice(2));
-// --local: the candidate wants their own data only, no TrueInterview.
-if (args.local) args['no-mcp'] = true;
 const MODE = args._[0] === 'uninstall' ? 'uninstall' : 'install';
 const HOME = homedir();
 const WIN = platform() === 'win32';
@@ -41,6 +41,12 @@ const URL_ = typeof args.url === 'string' ? args.url : 'https://trueinterview.io
 const SERVER = 'trueinterview';
 const WORKSPACE = process.env.JOB_AGENT_HOME || join(HOME, 'job-agent');
 const DRY = Boolean(args['dry-run']);
+const PROFILE = join(WORKSPACE, 'profile', 'profile.yml');
+// --local: the candidate wants their own data only, no TrueInterview. An update run without the
+// flag keeps to that choice, so it never connects them behind their back; --connect undoes it.
+if (args.local && args.connect) { console.error('Use --local or --connect, not both.'); process.exit(1); }
+const LOCAL = Boolean(args.local) || (!args.connect && savedSource(PROFILE) === 'local');
+if (LOCAL) args['no-mcp'] = true;
 const SKILLS = readdirSync(join(PKG_ROOT, 'skills')).filter((d) => existsSync(join(PKG_ROOT, 'skills', d, 'SKILL.md')));
 const APPDATA = process.env.APPDATA || join(HOME, 'AppData', 'Roaming');
 const vscodeUser = WIN ? join(APPDATA, 'Code', 'User') : MAC ? join(HOME, 'Library', 'Application Support', 'Code', 'User') : join(HOME, '.config', 'Code', 'User');
@@ -264,12 +270,18 @@ log('\nPack and workspace');
 copyPackStep();
 if (!DRY) spawnSync(process.execPath, [join(PKG_ROOT, 'scripts', 'setup.mjs')], { stdio: 'ignore', env: { ...process.env, JOB_AGENT_HOME: WORKSPACE } });
 step(`workspace ${WORKSPACE} (your files; existing ones are kept)`);
+if (args.local || args.connect) {
+  const source = args.local ? 'local' : 'trueinterview';
+  if (DRY || saveSource(PROFILE, source)) step(`apply.data_source: ${source} in ${PROFILE}`);
+  else step(`could not update ${PROFILE}: set data_source: ${source} under apply: by hand`);
+} else if (LOCAL) step('local mode, as you chose before (--connect to use TrueInterview)');
 
 const left = [];
 for (const k of chosen) {
   const a = AGENTS[k];
   log(`\n${a.label}`);
   installSkills(a.skills);
+  if (args.local) a.removeMcp(); // an earlier install may have connected it
   if (args['no-mcp']) continue;
   a.addMcp();
   if (!args['no-login'] && a.login && process.stdin.isTTY && !DRY) {
@@ -310,7 +322,9 @@ if (left.length && !args['no-mcp']) {
 const first = ['claude', 'codex', 'gemini', 'copilot', 'opencode'].find((k) => chosen.includes(k));
 log(`\nNext: ${first ? `run   ${first} "set me up"   (or open any of your agents and say "set me up")` : 'open your agent and say "set me up"'}.`);
 log(args['no-mcp']
-  ? 'It builds your profile from your résumé in your local workspace.'
+  ? 'It builds your profile from your résumé in your local workspace, answers forms from it, and stops before Submit.'
   : 'It signs you in if needed, then saves your résumé and application preferences to your TrueInterview account.');
+if (LOCAL) log('Local mode: nothing goes to TrueInterview. To connect it later: job-agent install --connect');
+else if (!args['no-mcp']) log('Until you change it, your agent submits applications itself (a match of 60 or more, up to 30 a day). To press Submit yourself, tell it, or set it on https://trueinterview.io/agent/start. For no account at all: job-agent install --local');
 if (!scheduled) log('Daily run: say "run my job search every day at 9" to your agent, or: job-agent schedule install --time 9:00');
 log(`Your files: ${WORKSPACE}    Remove everything: npx -y github:kevin-2023-code/job-agent uninstall`);

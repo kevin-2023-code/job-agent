@@ -6,6 +6,21 @@ Tell it what you want and it finds the roles worth your time, checks that each p
 
 [中文说明](README.zh-CN.md)
 
+## Know before you install
+
+There are two ways to run it. The default connects a TrueInterview account and lets your agent apply on its own. If you want neither, choose local.
+
+| | Connected (default) | Local (`--local`) |
+| --- | --- | --- |
+| Where your résumé, preferences, answers and tracker are kept | In your TrueInterview account | In files on your computer |
+| Where the jobs come from | TrueInterview's live postings, plus the companies you list | Public job boards of the companies you list, and web search |
+| Which roles it applies to | The ones it finds, at a match of 60 or more, up to 30 a day | The ones you approve |
+| Who presses Submit | **Your agent**, until you change it | **You**, until you change it |
+| A question you never answered | It gives the likeliest answer and lists it as a guess | The same, and you see the guesses before you submit |
+| Where you change this | [trueinterview.io/agent/start](https://trueinterview.io/agent/start), or tell your agent | `agent:` in `profile/profile.yml`, or tell your agent |
+
+In both, the employer gets what is on the form, and your AI provider sees what your agent reads. Neither creates accounts, types passwords or makes up experience. The plugin for Claude always stops before Submit. [What is sent where](#data-and-services).
+
 ## Install
 
 Copy one line into a terminal and press Enter. It needs no answers from you.
@@ -47,7 +62,8 @@ The agent signs you in if you aren't yet (new users create a free account on the
 
 | Option (add after `install`) | |
 | --- | --- |
-| `--local` | use only your own files, no TrueInterview |
+| `--local` | use only your own files, no TrueInterview. Remembered: a later install doesn't connect it |
+| `--connect` | connect TrueInterview after an earlier `--local` |
 | `--agents claude,codex` | only these agents |
 | `--dry-run` | print every file and command, change nothing |
 | `--no-login` | connect now, sign in later |
@@ -76,14 +92,14 @@ Or clone the repo and open the folder in your agent: `AGENTS.md`, `CLAUDE.md`, `
 
 ## How it works
 
-**TrueInterview is the default** and connects without asking. Every skill also works without it:
+**TrueInterview is the default**, and the installer connects it unless you add `--local`. Every skill also works without it:
 
 - **Connected.** With the [TrueInterview](https://trueinterview.io) MCP signed in, the agent gets live postings across companies ranked for you, how each company actually interviews (rounds, topics, recently reported questions), fit scores, your résumé and saved answers, every application form read and answered from your records, and a tracker shared with the website. A free account works.
 - **Local.** Without TrueInterview, your agent uses your résumé, preferences, a `knowledge/` folder of your interview notes and research, and the public Greenhouse, Lever, Ashby, SmartRecruiters, Workable and Recruitee boards of the companies you list. If you ask to try free US sample jobs, it sends only the job title to thejobsapi.com.
 
 The agent checks which mode it's in and never stops because the server is missing.
 
-**When it isn't sure, it looks it up instead of guessing or asking you.** A form field it can't answer, a fact about you, how a company interviews: connected, it checks your saved answers, résumé, notes, earlier conversations and the company's record on TrueInterview first, then your local files, and only then asks you, once, and saves the answer so no form asks again. [`docs/data-sources.md`](docs/data-sources.md) has the details, including what is sent where.
+**When it isn't sure, it looks it up instead of guessing or asking you.** A form field it can't answer, a fact about you, how a company interviews: connected, it checks your saved answers, résumé, notes, earlier conversations and the company's record on TrueInterview first, then your local files. On a form, what nothing answers gets the likeliest answer, in both modes, and is listed for you as a guess; correct it once and later forms use your answer. Prefer to be asked? Say so, or set `answer_mode: ask_when_unsure`. [`docs/data-sources.md`](docs/data-sources.md) has the details, including what is sent where.
 
 ## Use it with Muse, Qwen, Manus…
 
@@ -99,7 +115,9 @@ Chat and desktop agents have no skills folder, so job-agent gives each one **a s
 | Any other MCP agent | [agents/other.md](agents/other.md) | daily, or when you ask |
 | Claude Code, Codex, Cursor, Copilot CLI, Gemini CLI, OpenCode | [agents/](agents/README.md) | every day with `job-agent schedule` (below), or when you ask |
 
-The pattern for each:
+No TrueInterview account? Each chat agent's page also has a local message (`job-agent agent <id> --message --local`): it works from the résumé you give it, asks for your approval first and stops before Submit.
+
+The pattern for each, with an account:
 
 1. **Connect.** Agents that support MCP sign-in just sign in. The others take a key you make for that agent on [trueinterview.io/agent/start](https://trueinterview.io/agent/start): it's shown once, goes into the agent's connector or credential settings, and never into a chat. A new key for the same agent replaces the old one.
 2. **Send the setup message**, printed by `job-agent agent <id> --message --time 8:00am` or copied from the agent's page.
