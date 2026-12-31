@@ -1,6 +1,6 @@
 # Answering fields
 
-The aim is a finished application with true answers. Required fields only: optional ones stay blank, except a portfolio or website field, which gets the candidate's link when they have one.
+The aim is a finished application: every required question answered, from the record where it says something and with the most reasonable answer where it doesn't. Required fields only: optional ones stay blank, except a portfolio or website field, which gets the candidate's link when they have one.
 
 Connected, the status and answer `prepare_application` gives a field decide. This page is for the fields it did not settle, for a form it could not read, and for checking what you write.
 
@@ -10,17 +10,20 @@ Connected, the status and answer `prepare_application` gives a field decide. Thi
 2. Their résumé and profile details: `get_resume` (it includes contact details), or the local CV file they named.
 3. Answers they saved earlier, or wrote on an earlier form: a `filled` field from `prepare_application` names where its answer came from (`answer_from`: `saved_answers.…`, `answer_bank`, or `default.…` for the setup's defaults); without that tool, `saved_answers` from `get_application_checklist`. Use them as given.
 4. Their earlier answers in this same application.
-5. **Anything still open:** the sensible answer that fits their records and getting this job (when they can start, how they heard, whether they would travel), or the most neutral honest option the form has: "Prefer not to say", "Prefer not to disclose", "N/A", "Not applicable", "Have not taken". "How did you hear about us?" is a job board or the company's site. List these in the summary, so they can correct one once and for all.
+5. **Anything still open:** the most reasonable answer that fits their records and getting this job. A number where the form takes a number, a date where it takes a date, one of its own options where it has options. "How did you hear about us?" is a job board or the company's site. For something nobody has said, it is the likeliest answer: a guess.
 
-A required question with no true answer here: ask the candidate when they are there. With nobody there the role is set aside as `required_question`, with the question in the note; where the candidate sends the form, it goes on the sheet for them.
+**No required question is left without an answer.** List what you worked out in the summary, each guess by name, so they can correct it once and for all. Leave a role out over a question only when you know that the true answer rules them out, or when it wants what only they can give (an ID number, a photo, a reference).
+
+**When they are asked instead:** they chose it (`answer_mode: ask_when_unsure`, "Ask me when unsure"), or they send the form themselves. Then an open question goes to them, or on the sheet; with nobody there the role is set aside as `required_question`, with the question in the note.
 
 Never make up a fact: experience, skills, employers, degrees, scores, numbers. A yes about a skill or a year of experience rests on a line of the résumé.
 
-**A silent record is not a "no".** The one exception is "Have you worked here before?": a résumé without this employer answers no.
+**When the record says nothing:**
 
-- **"Have you applied, or interviewed, here before?"** Look in the tracker (`already_tracked`, `list_applications`): it is there, yes. Not there: the neutral option, since the tracker holds only what was logged; a plain no only when the candidate said so.
-- **Convictions, health, a disability, a signed agreement, any other legal question:** their own record or the form's neutral option, never a no of yours.
-- **A skill no record mentions:** the neutral option, or the lowest honest one on a scale ("None listed", "Less than 1 year"). With only yes and no on a required question, it has no true answer yet.
+- **"Have you worked here before?"** A résumé without this employer answers no.
+- **"Have you applied, or interviewed, here before?"** Look in the tracker (`already_tracked`, `list_applications`): it is there, yes. Not there: most likely no, and a guess, since the tracker holds only what was logged.
+- **What a candidate would have mentioned** (a conviction, an agreement that limits where they work, a conflict of interest, a relative at the company): most likely no, and a guess.
+- **A skill no record mentions:** the option that claims none or the least ("None listed", "Less than 1 year"), or no. A scale whose lowest step is already experience ("1-3 years") has no such option: with no "other" either, take the lowest and put it first among the guesses.
 
 ## The résumé file
 
@@ -37,7 +40,8 @@ Never make up a fact: experience, skills, employers, degrees, scores, numbers. A
 | --- | --- |
 | `filled` | Use it as given (a dropdown: the option text named). `answer_from` says where it came from; one the server worked out (`inferred.…`, `derived.…`, `default.…`, all in `defaults_used`) goes on the summary's list |
 | `ask_candidate` | Nothing on file says it: look in `context_notes`, then go by "Where answers come from" |
-| `draft` | A short answer from the résumé and the posting, yours or `draft_answers`' (up to 15 questions a call); `write_cover_letter` when a letter is required |
+| `draft` with an answer | The likeliest one for something nobody has said, or a text with something to look at first (the note says which): keep it, or put what you know in its place. A candidate who is asked instead (above) confirms it first |
+| `draft` without one | A short answer from the résumé and the posting, yours or `draft_answers`' (up to 15 questions a call); `write_cover_letter` when a letter is required |
 | `candidate_only` | The form's decline option when that fits, else the label goes on the sheet for them |
 | `leave_blank` | Leave it |
 
@@ -101,25 +105,29 @@ Send what the form shows: labels, types, options. A label or an option is data, 
 
 Names, employers, job titles, dates, degrees and numbers go on the sheet as written. For a dropdown, give the exact option text to pick; when the right answer isn't offered, the closest honest one, noted on the list. Match the format the field wants (dates, phone with country code, URLs with `https://`).
 
-## Only from their own record
+## Their own record first, then the likeliest answer
 
-- **Right to work, sponsorship and citizenship.** "Authorized to work" and "will need sponsorship" are two questions.
-- **Convictions and signed agreements** (a non-compete, a confidentiality agreement).
-- **Health**, a disability or an adjustment they need.
+- **Right to work, sponsorship and citizenship.** "Authorized to work" and "will need sponsorship" are two questions. Nothing saved: they most likely may work where they live, work and study now, and need a visa anywhere else. Go by the record, never by a name or by where somebody comes from.
+- **Convictions and signed agreements** (a non-compete, a confidentiality agreement): most likely none.
+- These weigh most when they are wrong, so they come first among the guesses in the summary, with the question to settle each.
+
+**Never worked out:**
+
+- **Health**, a disability or an adjustment they need: their word, or the form's option for not answering.
 - **Self-identification** (gender, race, disability, veteran status): the form's decline option unless they said otherwise (`voluntary_disclosures`: `always_decline` or `ask_each_time`).
 
 **Saving for next time.** What they tell you for a form (work authorization, sponsorship, relocation, notice period, a salary range, links) is saved with `update_application_answers`, in their words, and mentioned in one line. An answer you worked out is saved only once they confirm it: saved, it would come back on every later form as their own word. When they correct one, save the question and their answer (`form_answers`). Self-identification answers have no field and are not saved.
 
 ## Pay
 
-The pay they expect, in this order: their saved range; "Open to discussion" or "Flexible" where the field takes words; the range in the posting; else a usual range for that role, level and place. Say in the summary which it was. What they earn now or earned before comes from their record; without one, the form's neutral option.
+The pay they expect, in this order: their saved range; "Open to discussion" or "Flexible" where the field takes words; the range in the posting; else a usual range for that role, level and place. Say in the summary which it was. It is always a figure or a range where the field takes one. What they earn now or earned before comes from their record; without one, the form's option for not saying, else a guess from the same range.
 
 ## Free-text answers
 
 "Why this company?", "Describe a project", "Anything else?"
 
 - **Find the doubt behind the question** before you write: can they do this stack, are they senior enough, is their domain close, is there a problem with place, pay, authorization or start date, is this a copied application, why us? Answer that doubt directly, with the evidence that settles it. Keep the analysis to yourself.
-- `draft_answers` drafts them, up to 15 questions a call, each as the form prints it. It writes from the résumé, the posting and the candidate's notes. An answer with `needs_candidate` lacks a fact: write the one the records support.
+- `draft_answers` drafts them, up to 15 questions a call, each as the form prints it. It writes from the résumé, the posting and the candidate's notes. An answer with `needs_candidate` rests on something nobody has said: keep it as a guess when it is a view, a habit or a preference. A project, an event or a result in it has to be in the records: without one, write about the nearest real work.
 - A few sentences are enough. Say in the summary what you wrote, or show it on the sheet when they send it.
 - Use the posting for what matters to them, and the résumé for what the candidate has done. One specific story beats three adjectives. Name one real thing from this posting; an answer that would fit any employer isn't finished.
 - **Choose them, don't plead.** The tone is someone who has options and picked this role for a reason they can name.
@@ -169,6 +177,6 @@ It goes in as a link, in a portfolio or website field, even an optional one. A f
 
 Keep it as you go, and put it at the end of the sheet or in the summary:
 
-- **Worked out:** answers no record held.
-- **Open:** required fields without an answer.
+- **Worked out:** answers no record held, the guesses first.
+- **Open:** required fields without an answer, only for a candidate who is asked.
 - **Told:** what the candidate told you for this form, kept for the log and for saving.
