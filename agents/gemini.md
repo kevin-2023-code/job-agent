@@ -4,6 +4,10 @@
 
 Runs when you ask, or every day on your computer (step 4). Applying needs a browser MCP (see docs/browser.md); without one it gets each role ready and you submit it.
 
+**Know before you start.** This setup uses a TrueInterview account, which keeps your résumé, preferences, form answers and applications. Until you change it, the agent submits applications by itself: a match of 60 or more, up to 30 a day. To press Submit yourself or approve each pick first, set it on https://trueinterview.io/agent/start before the first run.
+
+No account? Add `--local` to the install line in step 1: your files stay on your computer, Gemini CLI answers the forms from them and stops before Submit.
+
 ## 1. Install the skills and the TrueInterview connection
 
 ```bash

@@ -7,7 +7,11 @@ Job Agent runs in two modes, and every skill works in both:
 - **Connected**: the TrueInterview MCP tools are in your tool list (`get_account`, `search_jobs`, `prepare_application`, …). This is the default install: the plugin registers the server, and the candidate signs in once in the browser. Use these tools first for everything they cover: they hold live postings across companies, real interview reports, the candidate's résumé and saved answers, fit scoring, form reading and the tracker, and they keep all of it in sync across the candidate's devices and agents.
 - **Local**: no TrueInterview tools (not installed, not signed in, or the candidate prefers not to). Everything still works from the candidate's own files in the workspace, the public job boards in `portals.yml`, and web search if you have it.
 
-**TrueInterview is the default. Don't ask whether to use it.** At the start of a session, if `get_account` exists, call it:
+<!--local-->
+**A candidate who chose local stays local.** When `profile/profile.yml` has `apply.data_source: local`, work in local mode, call no TrueInterview tool even if they are in your list, and don't suggest connecting.
+<!--/local-->
+
+**Otherwise TrueInterview is the default. Don't ask whether to use it, and say plainly what it means** before the first sign-in: their résumé, preferences and answers are kept in their TrueInterview account, and until they change it you submit applications yourself (`job-setup` has the words). At the start of a session, if `get_account` exists, call it:
 - Signed in → connected mode.
 - Not signed in → start sign-in now, as part of the task: tell the candidate the one step for their agent (Claude Code: run `claude mcp login trueinterview` or type `/mcp` and pick trueinterview; Codex: `codex mcp login trueinterview`; Gemini CLI: `/mcp auth trueinterview`; OpenCode: `opencode mcp auth trueinterview`; Cursor / VS Code / Windsurf: the sign-in prompt, or the MCP panel → trueinterview → Connect). A new user creates a free account in that same browser page. Carry on locally only while they finish it.
 - The tool isn't there at all → local mode, and offer the one-line install (`npx -y github:kevin-2023-code/job-agent install`) once.
@@ -47,13 +51,13 @@ Whenever you are unsure of something (a form field, a fact about the candidate, 
 
 1. **The server**<!--local--> (when connected)<!--/local-->, which usually has the answer already:
    - About the candidate: `get_application_checklist` (what's on file and what's missing), `get_resume`, `list_context_notes`, `list_my_conversations` (with `conversation_id`: what they already told TrueInterview's Co-pilot), `list_applications`.
-   - About a form field: `prepare_application` again (with `job_url` for a page you're on); a field it marks `filled` is settled. An open question → `draft_answers`. A fact only the candidate has → once every record here has been looked through, on a form you submit, the likeliest answer, named in the summary as a guess (`job-apply`); otherwise ask them. Save what they tell you with `update_application_answers` so no form asks again.
+   - About a form field: `prepare_application` again (with `job_url` for a page you're on); a field it marks `filled` is settled. An open question → `draft_answers`. A fact only the candidate has → once every record here has been looked through, on a form you submit<!--local-->, and on every form in local mode<!--/local-->, the likeliest answer, named in the summary as a guess (`job-apply`); otherwise ask them. Save what they tell you with `update_application_answers` so no form asks again.
    - About a role or company: `get_job`, `get_company_intel`, `search_site_content`.
    - About how to run a task: `get_playbook` for that task.
 <!--local-->
 2. **Their files**: `job-agent kb search …`, `profile/`.
 <!--/local-->
-3. **Only then ask the candidate** (never in the middle of a run or of a form you submit: `job-apply` says how to answer what no record holds), all the open questions in one message, and keep the answer (on the server<!--local-->, or in `profile/`<!--/local-->) so it's asked once.
+3. **Only then ask the candidate** (never in the middle of a run or of a form you submit<!--local-->, or of any form in local mode<!--/local-->: `job-apply` says how to answer what no record holds), all the open questions in one message, and keep the answer (on the server<!--local-->, or in `profile/`<!--/local-->) so it's asked once.
 
 Say where an answer came from when it isn't obvious ("from your saved answers", "from your note of 11-20").
 
@@ -159,7 +163,7 @@ Each skill is `skills/<name>/SKILL.md`. If your agent doesn't load skills on its
 
 ## Rules that don't bend
 
-1. **Never invent a fact about the candidate.** Every line in a CV, letter or form answer traces to their résumé, their files, their saved answers or what they said. Unknown stays blank and goes on a list for them. One exception: a form question about something nobody has told you gets the likeliest answer when you submit the form and they didn't choose to be asked, named to them as a guess (`job-apply`). It is never experience, an employer, a degree, health or self-identification, and never saved as their word.
+1. **Never invent a fact about the candidate.** Every line in a CV, letter or form answer traces to their résumé, their files, their saved answers or what they said. Unknown stays blank and goes on a list for them. One exception: a form question about something nobody has told you gets the likeliest answer when you submit the form<!--local--> (in local mode, whoever submits it)<!--/local--> and they didn't choose to be asked, named to them as a guess (`job-apply`). It is never experience, an employer, a degree, health or self-identification, and never saved as their word.
 2. **Who sends the application is the candidate's setting.** With `apply_by: agent` (see `job-run`), the default on TrueInterview, you fill the form and submit it once every required field has an answer. With `apply_by: me`<!--local-->, or locally with nothing set<!--/local-->, you fill or prepare everything and stop before the final Submit. Either way, you never send an email or message to an employer, recruiter or contact; you draft it.
 3. **Signing in is theirs.** Already signed in in your browser: go ahead. Never create an account for them, and never type, store or ask for a password or enter a verification code. When a page needs one of these, ask them to do that step and carry on after.
 4. **Self-identification is theirs.** Gender, race, ethnicity, disability, veteran status: never inferred. Use the form's decline option, unless they said otherwise (`voluntary_disclosures`).

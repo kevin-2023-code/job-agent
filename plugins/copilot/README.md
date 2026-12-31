@@ -5,6 +5,7 @@ Generated from [Job Agent](https://github.com/kevin-2023-code/job-agent) by `scr
 Open-source job-search skills: find and score roles, check that a posting is real and still open, tailor your résumé, apply on company sites the way you set it (your agent submits, or stops at Submit for you), work a to-apply list on a daily schedule, track applications, follow up, research companies, prep for interviews and weigh offers.
 
 - **Connected:** the plugin registers the TrueInterview MCP server (`https://trueinterview.io/api/mcp`). Sign in once in the browser for live jobs across companies, real interview data, fit scores, form answers from your saved records, and a tracker shared with the website.
+  Your résumé, preferences, form answers and applications are kept in your TrueInterview account.
 - **Local:** without signing in, every skill works from your own files in `~/job-agent` (or `$JOB_AGENT_HOME`): résumé, preferences, `knowledge/`, and the public job boards of the companies you list.
 
 Start by saying **"set me up"**. See the repository README for everything else.

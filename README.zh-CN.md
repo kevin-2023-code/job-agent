@@ -6,6 +6,21 @@
 
 [English](README.md)
 
+## 安装前先了解
+
+有两种用法。默认会连接 TrueInterview 账号，并由 agent 自动投递；两样都不想要，就选本地模式。
+
+| | 连接模式（默认） | 本地模式（`--local`） |
+| --- | --- | --- |
+| 简历、偏好、表单答案、投递记录存在哪 | 你的 TrueInterview 账号 | 你自己电脑上的文件 |
+| 岗位从哪来 | TrueInterview 的实时岗位，加上你列出的公司 | 你列出的公司的公开招聘页，加上网页搜索 |
+| 投哪些岗位 | 它自己找到的，匹配分 60 以上，每天最多 30 个 | 你批准过的 |
+| 谁按提交 | **agent**，除非你改掉 | **你自己**，除非你改掉 |
+| 遇到你没回答过的问题 | 填最可能的答案，并列出来注明是推测 | 一样，而且你提交前就能看到哪些是推测 |
+| 在哪里改 | [trueinterview.io/agent/start](https://trueinterview.io/agent/start)，或直接告诉 agent | `profile/profile.yml` 里的 `agent:`，或直接告诉 agent |
+
+两种模式下，雇主都会收到表单上的内容，你的 AI 服务商都能看到 agent 读取的内容；都不会替你注册账号、输入密码或编造经历。Claude 插件版始终停在提交前。[哪些数据发到哪里](#数据与服务)。
+
 ## 安装
 
 复制一行到终端里回车，中途不需要你回答任何问题。
@@ -36,25 +51,26 @@ claude "set me up"
 
 agent 会先确认你已登录（新用户在同一个页面注册免费账号），然后读取你的简历，把它推断不出来的问题一次问完，再把简历和投递偏好保存到你的 TrueInterview 账号。之后你的任何改动（改了简历、换了偏好、投出了申请）都会在工作流程中自动上传。
 
-- 只用自己的数据、不连 TrueInterview：PowerShell 先运行 `$env:JOB_AGENT_ARGS="--local"`，终端用 `curl … | sh -s -- --local`。
+- 只用自己的数据、不连 TrueInterview：PowerShell 先运行 `$env:JOB_AGENT_ARGS="--local"`，终端用 `curl … | sh -s -- --local`。这个选择会被记住，之后重装也不会自动连接；想连接时加 `--connect`。
 - 卸载：`npx -y github:kevin-2023-code/job-agent uninstall`（个人文件会保留）。
 - 也可以用各 agent 自带的插件系统安装，见英文 README。
 
 ## 两种模式
 
-**默认连接 TrueInterview，不会先问你**。不连也能用全部功能：
+**默认连接 TrueInterview**，安装时加 `--local` 就不连。不连也能用全部功能：
 
 - **连接模式**：登录 TrueInterview MCP 后，agent 能拿到按你匹配度排序的跨公司实时岗位；每家公司真实的面试流程、考点和近期被问到的题；匹配度评分；你的简历和常用表单答案；对每份申请表逐项读取并用你的资料作答；以及和网站同步的投递记录。免费账号就能用。
 - **本地模式**：不登录也能用。agent 会用到你的简历、偏好、`knowledge/` 文件夹里的面试笔记和调研，以及你列出的公司在 Greenhouse、Lever、Ashby、SmartRecruiters、Workable、Recruitee 上的公开招聘页。只有当你主动要求试搜免费的美国职位样本时，agent 才会把职位名称发给 thejobsapi.com。
 
 agent 会自己判断当前是哪种模式，不会因为没连服务就停下来。
 
-**遇到不确定的内容，它会先查，而不是猜或者直接问你**。比如申请表里答不上的字段、关于你的某个信息、某家公司怎么面试：连接模式下，它会先查 TrueInterview 上你保存的答案、简历、笔记、以前的对话和这家公司的面试记录，再查本地文件；都查不到才问你，而且只问一次，答案会保存下来，之后的表单不会再问。
+**遇到不确定的内容，它会先查，而不是猜或者直接问你**。比如申请表里答不上的字段、关于你的某个信息、某家公司怎么面试：连接模式下，它会先查 TrueInterview 上你保存的答案、简历、笔记、以前的对话和这家公司的面试记录，再查本地文件；填表时都查不到的，两种模式都会填最可能的答案，并列出来注明是推测；你纠正一次，之后的表单就用你的答案。想让它先问你，直接告诉它，或设置 `answer_mode: ask_when_unsure`。
 
 ## 配合 Muse、千问、Manus 等使用
 
 聊天类和桌面类 agent 没有技能文件夹，所以 job-agent 给每个 agent 准备**一段设置消息**：连上 TrueInterview，写明始终要遵守的规则，并按你选的时间建一个每日定时任务。运行流程和你的设置都在 TrueInterview 账号上，每次运行时现读，之后改设置不需要重新发消息。
 
+- 不想注册 TrueInterview 账号：每个聊天类 agent 的页面里都有一段本地模式的设置消息（`job-agent agent muse --message --local`），只用你给它的简历，先让你批准，并停在提交前。
 - 每个 agent 的步骤：[`agents/`](agents/README.md)（Meta Muse、Manus、Grok、千问办公、WorkBuddy、其他 MCP agent）。
 - 连接：支持 MCP 登录的 agent 直接登录；其他的在 [trueinterview.io/agent/start](https://trueinterview.io/agent/start) 为这个 agent 生成一把 key（只显示一次），填进 agent 的连接器或凭据设置，不要发在聊天里。
 - 设置消息：`job-agent agent qwen --message --time 9:00am` 打印，或从对应页面复制。
